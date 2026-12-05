@@ -67,3 +67,24 @@ fn a_minimized_window_that_is_revealed_is_left_alone() {
     assert_eq!(h.active(0), vec![1]);
     assert_eq!(h.tiler.focused_window(), Some(wid(1)));
 }
+
+#[test]
+fn a_managed_window_revealed_on_a_workspace_out_of_view_stays_there() {
+    // Arrange -- window 1 is on workspace 1, and the user went to
+    // workspace 2; a reveal of window 1 comes in late, from when mosaico
+    // showed it again before the switch
+    let mut h = Harness::new(1, &[(1, 0)]);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    h.action(Action::GoToWorkspace(2));
+    let window = h.window(1);
+    window.visible = true;
+    window.cloaked = false;
+    window.minimized = false;
+
+    // Act
+    h.event(WindowEvent::Revealed { window: wid(1) });
+
+    // Assert
+    assert_eq!(h.active(0), Vec::<u64>::new());
+    assert_eq!(h.workspace(0, 0).windows(), &[wid(1)]);
+}

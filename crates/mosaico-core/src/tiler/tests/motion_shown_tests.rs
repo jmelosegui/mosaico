@@ -130,3 +130,18 @@ fn a_show_that_landed_is_forgotten_before_it_is_reported() {
     // Assert
     assert_eq!(tiled(&manager, 0), [2]);
 }
+
+#[test]
+fn a_reveal_reported_while_a_show_is_on_its_way_leaves_the_window_in_the_layout() {
+    // Arrange -- window 1's restore is on its way, so it is still
+    // minimized, when a reveal of it is reported, left from an earlier
+    // switch that cloaked it (#278).
+    let (_platform, mut manager) = shown_on_its_way(HidingBehaviour::Minimize);
+    manager.handle_event(&WindowEvent::Revealed { window: wid(1) });
+
+    // Act
+    manager.handle_action(&Action::Retile);
+
+    // Assert -- a reveal is not the restore landing
+    assert_eq!(tiled(&manager, 0), vec![2, 1]);
+}
