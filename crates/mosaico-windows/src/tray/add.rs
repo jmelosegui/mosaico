@@ -13,3 +13,7 @@ pub(super) fn add_icon(
     notify(NIM_ADD, "show the tray icon")?;
     notify(NIM_SETVERSION, "set up the tray icon")
 }
+
+#[cfg(test)]
+#[path = "add_tests.rs"]
+mod tests;
