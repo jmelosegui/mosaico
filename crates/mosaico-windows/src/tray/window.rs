@@ -139,7 +139,12 @@ impl TrayWindow {
                 }
                 AddNext::RetryIn(after) => {
                     let ms = u32::try_from(after.as_millis()).unwrap_or(u32::MAX);
-                    SetTimer(Some(self.hwnd), RETRY_TIMER, ms, None);
+                    // Only the shell's next restart adds the icon then.
+                    if SetTimer(Some(self.hwnd), RETRY_TIMER, ms, None) == 0 {
+                        mosaico_core::log_warn!(
+                            "Could not start the timer that asks the shell again for the tray icon"
+                        );
+                    }
                 }
             }
         }
