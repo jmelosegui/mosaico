@@ -9,7 +9,7 @@ mod source;
 
 pub use badge::{PAUSED_BADGE, paint_paused};
 pub use controller::Tray;
-pub use presence::{ADD_RETRY, AddNext, IconPresence};
+pub use presence::{ADD_RETRY, AddNext, Delivery, IconPresence};
 pub use shortcuts::{Shortcuts, TrayPaths};
 pub use source::{TrayControl, TraySource, TrayWatch};
 

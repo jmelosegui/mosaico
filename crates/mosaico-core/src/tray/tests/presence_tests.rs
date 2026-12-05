@@ -72,3 +72,33 @@ fn a_late_retry_the_shell_refuses_for_an_icon_it_has_leaves_it_shown() {
     assert_eq!(next, AddNext::Wait);
     assert!(presence.is_shown());
 }
+
+#[test]
+fn updates_wait_for_the_icon_and_notices_before_it_are_dropped() {
+    // Arrange -- the shell has refused the icon so far
+    let mut presence = IconPresence::default();
+    presence.added(false);
+
+    // Act
+    let before = (presence.update(), presence.notice());
+    presence.added(true);
+    let after = (presence.update(), presence.notice());
+
+    // Assert
+    assert_eq!(before, (Delivery::Keep, Delivery::Drop));
+    assert_eq!(after, (Delivery::Now, Delivery::Now));
+}
+
+#[test]
+fn updates_wait_again_while_a_restarted_shell_has_no_icon() {
+    // Arrange
+    let mut presence = IconPresence::default();
+    presence.added(true);
+
+    // Act
+    presence.shell_restarted();
+
+    // Assert
+    assert_eq!(presence.update(), Delivery::Keep);
+    assert_eq!(presence.notice(), Delivery::Drop);
+}

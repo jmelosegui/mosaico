@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, Sender};
 
-use mosaico_core::tray::{AddNext, IconPresence, TrayCommand, TrayNotice, TrayState};
+use mosaico_core::tray::{AddNext, Delivery, IconPresence, TrayCommand, TrayNotice, TrayState};
 use mosaico_core::{Error, Result};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::Shell::{
@@ -181,17 +181,16 @@ impl TrayWindow {
     pub(super) fn handle_requests(&mut self) {
         while let Ok(request) = self.inbox.try_recv() {
             let done = match request {
-                // An icon the shell does not have yet shows the latest
-                // state once it is added, and misses the notices before.
-                Request::Update(state) if !self.presence.is_shown() => {
-                    self.state = state;
-                    Ok(())
-                }
-                Request::Notify(_) if !self.presence.is_shown() => Ok(()),
                 Request::Update(state) => {
                     self.state = state;
-                    notify_icon(NIM_MODIFY, &self.data(), "update the tray icon")
+                    match self.presence.update() {
+                        Delivery::Now => {
+                            notify_icon(NIM_MODIFY, &self.data(), "update the tray icon")
+                        }
+                        Delivery::Keep | Delivery::Drop => Ok(()),
+                    }
                 }
+                Request::Notify(_) if self.presence.notice() != Delivery::Now => Ok(()),
                 Request::Notify(notice) => {
                     let mut data = self.data();
                     data.uFlags |= NIF_INFO;

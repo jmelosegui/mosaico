@@ -17,6 +17,17 @@ pub enum AddNext {
     RetryIn(Duration),
 }
 
+/// What a source does with an update or a notice for its icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Delivery {
+    /// Sends it to the shell now.
+    Now,
+    /// Keeps it, to show once the shell has the icon.
+    Keep,
+    /// Drops it.
+    Drop,
+}
+
 /// Whether the icon is in the notification area, for a source whose
 /// shell can refuse to add it.
 ///
@@ -48,6 +59,28 @@ impl IconPresence {
             AddNext::Wait
         } else {
             AddNext::RetryIn(ADD_RETRY)
+        }
+    }
+
+    /// What to do with an update of the icon's state. One made while the
+    /// shell does not have the icon is kept, so the icon shows the latest
+    /// state once it is added.
+    pub fn update(&self) -> Delivery {
+        if self.shown {
+            Delivery::Now
+        } else {
+            Delivery::Keep
+        }
+    }
+
+    /// What to do with a notice beside the icon. One made while the shell
+    /// does not have the icon is dropped: it would tell about something
+    /// already past by the time the icon shows.
+    pub fn notice(&self) -> Delivery {
+        if self.shown {
+            Delivery::Now
+        } else {
+            Delivery::Drop
         }
     }
 
