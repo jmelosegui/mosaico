@@ -29,6 +29,7 @@ impl Tiler {
             }
             WindowEvent::Destroyed { window } => {
                 self.adopt_rejected.remove(&window);
+                self.opening.remove(&window);
                 self.filling.forget(window);
                 self.reconnect.forget(window);
                 self.hidden_how.forget(window);

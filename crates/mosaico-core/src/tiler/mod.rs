@@ -146,6 +146,10 @@ pub struct Tiler {
     /// Windows the rules rejected, not judged again for later events.
     /// Cleared when the rules change; removed when the window is destroyed.
     adopt_rejected: HashSet<WindowId>,
+    /// Windows reported created and not taken in yet: new windows, which
+    /// open on the focused monitor whatever report takes them in.
+    /// Removed when the window is taken in or destroyed.
+    opening: HashSet<WindowId>,
     min_sizes: min_sizes::MinSizes,
     floats: floating::Floats,
 }
