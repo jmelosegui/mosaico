@@ -58,7 +58,9 @@ impl Applier {
     fn posted_seen(&mut self, event: &WindowEvent, platform: &mut dyn Platform, now: Instant) {
         let posted = &mut self.posted;
         match *event {
-            WindowEvent::Restored { window } | WindowEvent::Created { window } => {
+            WindowEvent::Restored { window }
+            | WindowEvent::Created { window }
+            | WindowEvent::Revealed { window } => {
                 posted.reported(window, ShowState::Shown);
             }
             WindowEvent::Hidden { window } => posted.reported(window, ShowState::Hidden),

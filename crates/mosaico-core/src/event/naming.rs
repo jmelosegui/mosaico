@@ -18,6 +18,7 @@ impl WindowEvent {
             | Self::Moved { window, .. }
             | Self::Minimized { window }
             | Self::Restored { window }
+            | Self::Revealed { window }
             | Self::TitleChanged { window }
             | Self::LocationChanged { window } => Some(window),
             Self::DisplayChanged | Self::WorkAreaChanged => None,
@@ -36,6 +37,7 @@ impl WindowEvent {
             Self::Moved { .. } => "Moved",
             Self::Minimized { .. } => "Minimized",
             Self::Restored { .. } => "Restored",
+            Self::Revealed { .. } => "Revealed",
             Self::TitleChanged { .. } => "TitleChanged",
             Self::LocationChanged { .. } => "LocationChanged",
             Self::DisplayChanged => "DisplayChanged",
