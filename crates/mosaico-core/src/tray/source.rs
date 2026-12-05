@@ -28,6 +28,9 @@ use super::{TrayCommand, TrayNotice, TrayState};
 ///   with the latest state, without being asked.
 /// - [`TrayControl::update`] and [`TrayControl::notify`] return without
 ///   waiting, and the source applies them in the order it was asked to.
+///   While the shell has not taken the icon yet, an update is kept and
+///   shown once it does, and a notice is dropped: it would tell about
+///   something already past by then.
 /// - Once the watch has stopped, the icon is gone, nothing more is sent
 ///   and the source has dropped `commands`. A receiver that went away is
 ///   not an error: commands are dropped until the watch stops. `start`
