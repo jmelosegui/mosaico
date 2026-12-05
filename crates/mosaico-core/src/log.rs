@@ -129,9 +129,15 @@ fn start(config: &LogConfig, log_dir: Option<&Path>) {
         Some(dir) if config.enabled => Logger::open(config, min_level, dir),
         _ => None,
     };
+    // A log that should be on but could not be opened is recorded as off,
+    // so saving the same settings again retries, as `reconfigure` does.
+    let applied = LogConfig {
+        enabled: logger.is_some(),
+        ..config.clone()
+    };
     let sink = Sink {
         dir: log_dir.map(Path::to_path_buf),
-        config: config.clone(),
+        config: applied,
         logger,
     };
     let early = {
