@@ -112,6 +112,19 @@ pub enum WindowEvent {
         window: WindowId,
     },
 
+    /// A window that was out of view came into view without being shown
+    /// again.
+    ///
+    /// Reported when the system lets a window be seen only after it was
+    /// reported shown, as some applications show a window before they let
+    /// it be drawn. A platform that cannot keep a shown window out of view
+    /// never reports it. Also reported for the windows the tiler itself
+    /// hid this way and shows again.
+    Revealed {
+        /// The window.
+        window: WindowId,
+    },
+
     /// A window's title changed.
     ///
     /// Comes in bursts. Also reported for windows that were never

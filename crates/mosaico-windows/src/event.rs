@@ -3,9 +3,9 @@ use mosaico_core::event::DragStart;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
     EVENT_OBJECT_CREATE, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE,
-    EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_SHOW, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND,
-    EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZESTART,
-    SPI_SETWORKAREA, WM_DISPLAYCHANGE, WM_SETTINGCHANGE,
+    EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND,
+    EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MOVESIZEEND,
+    EVENT_SYSTEM_MOVESIZESTART, SPI_SETWORKAREA, WM_DISPLAYCHANGE, WM_SETTINGCHANGE,
 };
 
 /// Object ID indicating the event applies to the window itself,
@@ -48,6 +48,9 @@ pub(crate) fn translate(event: u32, hwnd: HWND, id_object: i32) -> Option<Window
         e if e == EVENT_OBJECT_NAMECHANGE => Some(WindowEvent::TitleChanged { window }),
         // The remaining events are strict: only top-level windows.
         _ if !is_window => None,
+        // A window shown while DWM cloaks it, as Telegram is when opened
+        // from the tray, only comes into view when it is uncloaked (#278).
+        e if e == EVENT_OBJECT_UNCLOAKED => Some(WindowEvent::Revealed { window }),
         e if e == EVENT_OBJECT_DESTROY => Some(WindowEvent::Destroyed { window }),
         e if e == EVENT_OBJECT_HIDE => Some(WindowEvent::Hidden { window }),
         e if e == EVENT_SYSTEM_FOREGROUND => Some(WindowEvent::Focused { window }),

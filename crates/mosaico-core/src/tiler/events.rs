@@ -11,6 +11,7 @@ impl Tiler {
     pub(super) fn handle_event(&mut self, plan: &mut Plan, event: &WindowEvent) {
         match *event {
             WindowEvent::Created { window } => self.on_created(plan, window),
+            WindowEvent::Revealed { window } => self.on_revealed(plan, window),
             WindowEvent::Restored { window } => {
                 if self.adopt_rejected.contains(&window) {
                     return;

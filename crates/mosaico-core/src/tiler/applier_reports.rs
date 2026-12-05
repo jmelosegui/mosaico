@@ -58,6 +58,8 @@ impl Applier {
     fn posted_seen(&mut self, event: &WindowEvent, platform: &mut dyn Platform, now: Instant) {
         let posted = &mut self.posted;
         match *event {
+            // A reveal is not one: it says the window came into view, not
+            // that a show or a restore posted to it got there (#278).
             WindowEvent::Restored { window } | WindowEvent::Created { window } => {
                 posted.reported(window, ShowState::Shown);
             }
