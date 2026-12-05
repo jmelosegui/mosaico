@@ -40,7 +40,7 @@ impl Logger {
             file,
             path,
             min_level,
-            max_bytes: config.max_file_mb * 1024 * 1024,
+            max_bytes: max_bytes(config),
             written,
         })
     }
@@ -48,7 +48,7 @@ impl Logger {
     /// Applies a new minimum level and size limit to the lines after.
     pub(super) fn configure(&mut self, config: &LogConfig, min_level: Level) {
         self.min_level = min_level;
-        self.max_bytes = config.max_file_mb * 1024 * 1024;
+        self.max_bytes = max_bytes(config);
     }
 
     /// Writes a line if `level` is at or above the configured minimum.
@@ -92,6 +92,13 @@ impl Logger {
 /// A line as written to the log: `HH:MM:SS [LEVEL] message`.
 pub(super) fn line(level: Level, args: fmt::Arguments<'_>) -> String {
     format!("{} [{}] {args}\n", timestamp(), level.as_str())
+}
+
+/// The size in bytes the log rotates at. A limit too large to count in
+/// bytes is as good as none, and must not wrap to zero, which turns
+/// rotation off.
+fn max_bytes(config: &LogConfig) -> u64 {
+    config.max_file_mb.saturating_mul(1024 * 1024)
 }
 
 fn timestamp() -> String {

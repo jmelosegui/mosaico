@@ -175,9 +175,9 @@ pub fn reconfigure(config: &LogConfig) {
     if sink.config == *config {
         return;
     }
-    sink.config = config.clone();
     let min_level = Level::parse(&config.level);
     if !config.enabled {
+        sink.config = config.clone();
         if let Some(mut logger) = sink.logger.take() {
             logger.write(Level::Info, format_args!("Logging turned off"));
         }
@@ -188,6 +188,11 @@ pub fn reconfigure(config: &LogConfig) {
         (Some(logger), _) => logger.configure(config, min_level),
         (None, Some(dir)) => sink.logger = Logger::open(config, min_level, &dir),
         (None, None) => {}
+    }
+    // Settings that could not be applied, such as a log file that could
+    // not be opened, are not recorded, so saving them again retries.
+    if sink.logger.is_some() {
+        sink.config = config.clone();
     }
     if let Some(logger) = sink.logger.as_mut() {
         logger.write(
