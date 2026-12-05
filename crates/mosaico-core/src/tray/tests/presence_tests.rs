@@ -56,3 +56,19 @@ fn an_icon_the_shell_adds_needs_nothing_more() {
     assert_eq!(next, AddNext::Wait);
     assert!(presence.is_shown());
 }
+
+#[test]
+fn a_late_retry_the_shell_refuses_for_an_icon_it_has_leaves_it_shown() {
+    // Arrange -- a retry already queued when the icon was added runs
+    // anyway, and the shell refuses to add an icon it already has.
+    let mut presence = IconPresence::default();
+    presence.added(false);
+    presence.added(true);
+
+    // Act
+    let next = presence.added(false);
+
+    // Assert -- no retries against the icon on screen.
+    assert_eq!(next, AddNext::Wait);
+    assert!(presence.is_shown());
+}
