@@ -9,9 +9,8 @@ use mosaico_core::tray::{AddNext, IconPresence, TrayCommand, TrayNotice, TraySta
 use mosaico_core::{Error, Result};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::Shell::{
-    NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIIF_INFO, NIM_ADD, NIM_DELETE,
-    NIM_MODIFY, NIM_SETVERSION, NOTIFY_ICON_MESSAGE, NOTIFYICON_VERSION_4, NOTIFYICONDATAW,
-    Shell_NotifyIconW,
+    NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIIF_INFO, NIM_DELETE, NIM_MODIFY,
+    NIM_SETVERSION, NOTIFY_ICON_MESSAGE, NOTIFYICON_VERSION_4, NOTIFYICONDATAW, Shell_NotifyIconW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     ChangeWindowMessageFilterEx, CreateWindowExW, DestroyWindow, KillTimer, MSGFLT_ALLOW,
@@ -19,6 +18,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::w;
 
+use super::add::add_icon;
 use super::class::{CLASS_NAME, TASKBAR_CREATED, register_class};
 use super::decode::copy_wide;
 use super::icon::Icons;
@@ -148,10 +148,13 @@ impl TrayWindow {
 
     /// Adds the icon to the notification area.
     fn add(&self) -> Result<()> {
-        let mut data = self.data();
-        notify_icon(NIM_ADD, &data, "show the tray icon")?;
-        data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
-        notify_icon(NIM_SETVERSION, &data, "set up the tray icon")
+        add_icon(|message, operation| {
+            let mut data = self.data();
+            if message == NIM_SETVERSION {
+                data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
+            }
+            notify_icon(message, &data, operation)
+        })
     }
 
     /// The icon, its tooltip and where it reports, for the current state.
