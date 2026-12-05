@@ -12,8 +12,11 @@ use super::{TrayCommand, TrayNotice, TrayState};
 /// # Contract for platform implementations
 ///
 /// - `start` shows the icon with the tooltip, the icon variant and the
-///   menu of `state`, and returns once it is shown. It fails, and sends
-///   nothing, when the icon cannot be shown.
+///   menu of `state`, and returns once it is shown. A shell that is not
+///   ready refuses the icon, as at logon: then `start` returns at once
+///   and the icon shows with the latest state as soon as the shell takes
+///   it, see [`IconPresence`](super::IconPresence). It fails, and sends
+///   nothing, only when the source itself cannot be set up.
 /// - A click on the icon sends [`TrayCommand::DEFAULT`]. The menu, opened
 ///   the way the platform opens the menus of these icons, lists
 ///   [`TrayState::menu`] in order with the default entry marked, and
@@ -25,6 +28,9 @@ use super::{TrayCommand, TrayNotice, TrayState};
 ///   with the latest state, without being asked.
 /// - [`TrayControl::update`] and [`TrayControl::notify`] return without
 ///   waiting, and the source applies them in the order it was asked to.
+///   While the shell has not taken the icon yet, an update is kept and
+///   shown once it does, and a notice is dropped: it would tell about
+///   something already past by then.
 /// - Once the watch has stopped, the icon is gone, nothing more is sent
 ///   and the source has dropped `commands`. A receiver that went away is
 ///   not an error: commands are dropped until the watch stops. `start`

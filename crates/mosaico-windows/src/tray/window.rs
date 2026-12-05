@@ -2,48 +2,39 @@
 //! it.
 
 use std::cell::RefCell;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, Sender};
-use std::sync::{Mutex, PoisonError};
 
-use mosaico_core::tray::{TrayCommand, TrayNotice, TrayState};
+use mosaico_core::tray::{AddNext, Delivery, IconPresence, TrayCommand, TrayNotice, TrayState};
 use mosaico_core::{Error, Result};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::Shell::{
-    NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIIF_INFO, NIM_ADD, NIM_DELETE,
-    NIM_MODIFY, NIM_SETVERSION, NOTIFY_ICON_MESSAGE, NOTIFYICON_VERSION_4, NOTIFYICONDATAW,
-    Shell_NotifyIconW,
+    NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIIF_INFO, NIM_DELETE, NIM_MODIFY,
+    NIM_SETVERSION, NOTIFY_ICON_MESSAGE, NOTIFYICON_VERSION_4, NOTIFYICONDATAW, Shell_NotifyIconW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    ChangeWindowMessageFilterEx, CreateWindowExW, DefWindowProcW, DestroyWindow, MSGFLT_ALLOW,
-    PostMessageW, RegisterClassW, RegisterWindowMessageW, WM_APP, WNDCLASSW, WS_EX_TOOLWINDOW,
+    ChangeWindowMessageFilterEx, CreateWindowExW, DestroyWindow, KillTimer, MSGFLT_ALLOW,
+    PostMessageW, SetTimer, WM_APP, WS_EX_TOOLWINDOW,
 };
-use windows::core::{PCWSTR, w};
+use windows::core::w;
 
-use super::decode::{Click, click, copy_wide};
+use super::add::add_icon;
+use super::class::{CLASS_NAME, TASKBAR_CREATED, register_class};
+use super::decode::copy_wide;
 use super::icon::Icons;
-use super::menu;
 use crate::error::OrPlatform;
-
-/// The name of the hidden window's class.
-const CLASS_NAME: PCWSTR = w!("MosaicoTray");
 
 /// The id of the one icon the window owns.
 const ICON_ID: u32 = 1;
 
 /// What the shell sends the window about the icon.
-const WM_TRAY_ICON: u32 = WM_APP + 1;
+pub(super) const WM_TRAY_ICON: u32 = WM_APP + 1;
 
 /// What the watch sends the window when it queued a request.
-const WM_TRAY_REQUEST: u32 = WM_APP + 2;
+pub(super) const WM_TRAY_REQUEST: u32 = WM_APP + 2;
 
-/// Whether this process registered the class, so that an icon shown
-/// again reuses it.
-static REGISTERED: Mutex<bool> = Mutex::new(false);
-
-/// The message the shell broadcasts when it starts, after which every
-/// icon has to be added again. Zero until the class is registered.
-static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
+/// The timer that asks the shell again for an icon it refused.
+pub(super) const RETRY_TIMER: usize = 1;
 
 thread_local! {
     /// The icon of the tray thread, for its window procedure.
@@ -74,10 +65,11 @@ impl Waker {
 /// The icon and the hidden window it reports to.
 pub(super) struct TrayWindow {
     hwnd: HWND,
-    state: TrayState,
+    pub(super) state: TrayState,
     commands: Sender<TrayCommand>,
     inbox: Receiver<Request>,
     icons: Icons,
+    pub(super) presence: IconPresence,
 }
 
 impl TrayWindow {
@@ -109,12 +101,13 @@ impl TrayWindow {
             )
         }
         .or_platform("create the tray window")?;
-        let window = Self {
+        let mut window = Self {
             hwnd,
             state,
             commands,
             inbox,
             icons: Icons::load(),
+            presence: IconPresence::default(),
         };
         // SAFETY: Lets the shell's broadcast through when mosaico runs
         // elevated; the window is the one just created.
@@ -122,17 +115,51 @@ impl TrayWindow {
             let taskbar_created = TASKBAR_CREATED.load(Ordering::Relaxed);
             let _ = ChangeWindowMessageFilterEx(hwnd, taskbar_created, MSGFLT_ALLOW, None);
         }
-        window.add()?;
+        // A shell that is not ready yet, as at logon, is asked again on a
+        // timer until it takes the icon (#272).
+        if let Err(e) = window.show() {
+            mosaico_core::log_warn!("{e}; asking again until the shell is ready");
+        }
         WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
         Ok(Waker(hwnd.0 as usize))
     }
 
+    /// Asks the shell to add the icon, and asks again later while it
+    /// refuses.
+    pub(super) fn show(&mut self) -> Result<()> {
+        let added = self.add();
+        let next = self.presence.added(added.is_ok());
+        // SAFETY: Both act on this thread's own window. Setting a timer
+        // that exists restarts it, and killing one that does not is a
+        // harmless failure.
+        unsafe {
+            match next {
+                AddNext::Wait => {
+                    let _ = KillTimer(Some(self.hwnd), RETRY_TIMER);
+                }
+                AddNext::RetryIn(after) => {
+                    let ms = u32::try_from(after.as_millis()).unwrap_or(u32::MAX);
+                    // Only the shell's next restart adds the icon then.
+                    if SetTimer(Some(self.hwnd), RETRY_TIMER, ms, None) == 0 {
+                        mosaico_core::log_warn!(
+                            "Could not start the timer that asks the shell again for the tray icon"
+                        );
+                    }
+                }
+            }
+        }
+        added
+    }
+
     /// Adds the icon to the notification area.
     fn add(&self) -> Result<()> {
-        let mut data = self.data();
-        notify_icon(NIM_ADD, &data, "show the tray icon")?;
-        data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
-        notify_icon(NIM_SETVERSION, &data, "set up the tray icon")
+        add_icon(|message, operation| {
+            let mut data = self.data();
+            if message == NIM_SETVERSION {
+                data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
+            }
+            notify_icon(message, &data, operation)
+        })
     }
 
     /// The icon, its tooltip and where it reports, for the current state.
@@ -151,13 +178,19 @@ impl TrayWindow {
     }
 
     /// Carries out what the watch queued, in order.
-    fn handle_requests(&mut self) {
+    pub(super) fn handle_requests(&mut self) {
         while let Ok(request) = self.inbox.try_recv() {
             let done = match request {
                 Request::Update(state) => {
                     self.state = state;
-                    notify_icon(NIM_MODIFY, &self.data(), "update the tray icon")
+                    match self.presence.update() {
+                        Delivery::Now => {
+                            notify_icon(NIM_MODIFY, &self.data(), "update the tray icon")
+                        }
+                        Delivery::Keep | Delivery::Drop => Ok(()),
+                    }
                 }
+                Request::Notify(_) if self.presence.notice() != Delivery::Now => Ok(()),
                 Request::Notify(notice) => {
                     let mut data = self.data();
                     data.uFlags |= NIF_INFO;
@@ -173,7 +206,7 @@ impl TrayWindow {
         }
     }
 
-    fn send(&self, command: TrayCommand) {
+    pub(super) fn send(&self, command: TrayCommand) {
         // A daemon that stopped listening is going away; nothing to do.
         let _ = self.commands.send(command);
     }
@@ -198,7 +231,7 @@ pub(super) fn close() {
 
 /// Runs `f` on the calling thread's icon, unless there is none or it is
 /// in use further up the stack.
-fn with_window<R>(f: impl FnOnce(&mut TrayWindow) -> R) -> Option<R> {
+pub(super) fn with_window<R>(f: impl FnOnce(&mut TrayWindow) -> R) -> Option<R> {
     WINDOW.with(|cell| {
         let mut window = cell.try_borrow_mut().ok()?;
         window.as_mut().map(f)
@@ -217,74 +250,4 @@ fn notify_icon(
     } else {
         Err(Error::platform(operation, "the shell refused the request"))
     }
-}
-
-/// Registers the hidden window's class, once per process.
-fn register_class() -> Result<()> {
-    let mut registered = REGISTERED.lock().unwrap_or_else(PoisonError::into_inner);
-    if *registered {
-        return Ok(());
-    }
-    // SAFETY: RegisterWindowMessageW takes a static string and returns
-    // the same id to every caller in the session.
-    let taskbar_created = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
-    TASKBAR_CREATED.store(taskbar_created, Ordering::Relaxed);
-    let wc = WNDCLASSW {
-        lpfnWndProc: Some(tray_proc),
-        lpszClassName: CLASS_NAME,
-        ..Default::default()
-    };
-    // SAFETY: RegisterClassW copies the class description, whose name is
-    // a static string and whose window procedure is a static function.
-    if unsafe { RegisterClassW(&wc) } == 0 {
-        return Err(Error::platform(
-            "register the tray window class",
-            windows::core::Error::from_win32(),
-        ));
-    }
-    *registered = true;
-    Ok(())
-}
-
-/// WNDPROC for the hidden window.
-unsafe extern "system" fn tray_proc(
-    hwnd: HWND,
-    msg: u32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-) -> LRESULT {
-    match msg {
-        WM_TRAY_ICON => {
-            match click(wparam.0, lparam.0) {
-                Some(Click::Default) => {
-                    with_window(|window| window.send(TrayCommand::DEFAULT));
-                }
-                Some(Click::Menu(x, y)) => {
-                    // The menu runs a loop of its own, so the icon is not
-                    // held while it is open.
-                    let items = with_window(|window| window.state.menu());
-                    let picked = items.and_then(|items| menu::pick(hwnd, &items, x, y));
-                    if let Some(command) = picked {
-                        with_window(|window| window.send(command));
-                    }
-                }
-                None => {}
-            }
-            return LRESULT(0);
-        }
-        WM_TRAY_REQUEST => {
-            with_window(TrayWindow::handle_requests);
-            return LRESULT(0);
-        }
-        _ if msg != 0 && msg == TASKBAR_CREATED.load(Ordering::Relaxed) => {
-            if let Some(Err(e)) = with_window(|window| window.add()) {
-                mosaico_core::log_warn!("The shell restarted, but {e}");
-            }
-            return LRESULT(0);
-        }
-        _ => {}
-    }
-    // SAFETY: DefWindowProcW is the default message handler for
-    // messages not handled above. Required by the WNDPROC contract.
-    unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
 }

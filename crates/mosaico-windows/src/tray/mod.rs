@@ -5,6 +5,8 @@
 //! wakes it with a message to the window. A message to the window, not
 //! to the thread, is dispatched even while the menu is open.
 
+mod add;
+mod class;
 mod decode;
 mod icon;
 mod menu;

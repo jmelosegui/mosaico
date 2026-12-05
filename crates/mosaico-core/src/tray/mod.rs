@@ -3,11 +3,13 @@
 
 mod badge;
 mod controller;
+mod presence;
 mod shortcuts;
 mod source;
 
 pub use badge::{PAUSED_BADGE, paint_paused};
 pub use controller::Tray;
+pub use presence::{ADD_RETRY, AddNext, Delivery, IconPresence};
 pub use shortcuts::{Shortcuts, TrayPaths};
 pub use source::{TrayControl, TraySource, TrayWatch};
 
