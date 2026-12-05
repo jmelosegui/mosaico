@@ -17,12 +17,14 @@ use crate::event;
 ///   EVENT_OBJECT_CREATE, EVENT_OBJECT_DESTROY, EVENT_OBJECT_SHOW,
 ///   EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE,
 ///   EVENT_OBJECT_NAMECHANGE.
+/// - EVENT_OBJECT_UNCLOAKED (0x8018) alone, past the object events above
+///   and the noisy ones between (value, selection and state changes).
 ///
 /// Targeted ranges instead of one broad one (0x0003 to 0x800C) avoid
 /// receiving thousands of irrelevant events in the gap (0x0018 to
 /// 0x7FFF) that `translate` would just discard. Under heavy system load
 /// this noise can starve the message pump.
-pub(crate) const HOOKED: [(u32, u32); 2] = [(0x0003, 0x0017), (0x8000, 0x800C)];
+pub(crate) const HOOKED: [(u32, u32); 3] = [(0x0003, 0x0017), (0x8000, 0x800C), (0x8018, 0x8018)];
 
 /// The hooks of the event thread. Dropping them unhooks.
 pub(super) struct Hooks {

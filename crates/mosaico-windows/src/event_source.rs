@@ -4,6 +4,7 @@
 //! | Win32 report | Event |
 //! | --- | --- |
 //! | `EVENT_OBJECT_CREATE`, `EVENT_OBJECT_SHOW` | `Created` |
+//! | `EVENT_OBJECT_UNCLOAKED` | `Revealed` |
 //! | `EVENT_OBJECT_DESTROY` | `Destroyed` |
 //! | `EVENT_OBJECT_HIDE` | `Hidden` |
 //! | `EVENT_SYSTEM_FOREGROUND` | `Focused` |
@@ -31,6 +32,12 @@
 //!   `EVENT_OBJECT_HIDE` for their top-level window while they recreate
 //!   their rendering surface, and stay visible. It becomes `Hidden`,
 //!   which the tiler checks against the window's visibility.
+//! - Some applications (Telegram, opened from the tray) show their window
+//!   while DWM cloaks it, and uncloak it a moment later. The window only
+//!   comes into view then, so `EVENT_OBJECT_UNCLOAKED` on the window
+//!   object is reported as `Revealed` (#278). mosaico uncloaks the
+//!   windows it hid with `hiding = "cloak"` as it shows them again, which
+//!   is reported the same way.
 //! - The mouse pointer reports being shown and changing shape with no
 //!   window, and those reports are dropped.
 //! - `EVENT_SYSTEM_MOVESIZESTART` starts a drag the user makes, and
