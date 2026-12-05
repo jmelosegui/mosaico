@@ -108,6 +108,7 @@ impl Tiler {
             filling: bar_states::Filling::default(),
             empty_focus_claim: None,
             adopt_rejected: HashSet::new(),
+            opening: HashSet::new(),
             min_sizes: super::min_sizes::MinSizes::default(),
             floats: super::floating::Floats::default(),
         };

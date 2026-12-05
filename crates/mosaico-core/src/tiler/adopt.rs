@@ -73,13 +73,21 @@ impl Tiler {
         }
     }
 
-    /// Adopts a window we never heard being created, if it is tileable,
-    /// onto the monitor it is on.
+    /// Adopts a window, if it is tileable, from a report other than its
+    /// show: onto the monitor it is on, or as a new window when its
+    /// creation was reported.
     pub(super) fn try_adopt(&mut self, plan: &mut Plan, window: WindowId) {
         // Rejections are not cached here: this runs for title changes,
         // which some applications report for child elements under the
         // parent window before the parent is ready.
         if !self.is_tileable(plan, window) {
+            return;
+        }
+        // A new window may set its title or take focus before its show
+        // is handled, while the move toward its slot on the focused
+        // monitor has not landed yet, so where it is says nothing (#274).
+        if self.opening.contains(&window) {
+            self.add_and_focus(plan, window);
             return;
         }
         let Some(idx) = self.monitor_index_for(plan, window) else {
@@ -102,6 +110,7 @@ impl Tiler {
     /// Adds a window to the focused monitor's active workspace, so new
     /// windows appear where the user is working, and focuses it.
     pub(super) fn add_and_focus(&mut self, plan: &mut Plan, window: WindowId) {
+        self.opening.remove(&window);
         let idx = self.focused_monitor;
         if self.monitors.get(idx).is_some() && self.floats_on_return(plan, window) {
             self.adopt_floating(plan, window, idx, true);
