@@ -6,13 +6,15 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
     EVENT_OBJECT_CREATE, EVENT_OBJECT_DESTROY, EVENT_OBJECT_FOCUS, EVENT_OBJECT_HIDE,
     EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_REORDER, EVENT_OBJECT_SHOW,
-    EVENT_OBJECT_STATECHANGE, EVENT_SYSTEM_CAPTURESTART, EVENT_SYSTEM_FOREGROUND,
-    EVENT_SYSTEM_MENUSTART, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART,
-    EVENT_SYSTEM_MOVESIZEEND, OBJID_CARET, OBJID_CLIENT, OBJID_CURSOR, OBJID_VSCROLL, OBJID_WINDOW,
-    SPI_SETDESKWALLPAPER, SPI_SETWORKAREA, WM_DISPLAYCHANGE, WM_SETTINGCHANGE, WM_THEMECHANGED,
+    EVENT_OBJECT_STATECHANGE, EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_CAPTURESTART,
+    EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MENUSTART, EVENT_SYSTEM_MINIMIZEEND,
+    EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MOVESIZEEND, OBJID_CARET, OBJID_CLIENT, OBJID_CURSOR,
+    OBJID_VSCROLL, OBJID_WINDOW, SPI_SETDESKWALLPAPER, SPI_SETWORKAREA, WM_DISPLAYCHANGE,
+    WM_SETTINGCHANGE, WM_THEMECHANGED,
 };
 
 use super::{translate, translate_broadcast};
+use crate::event_source::hooks::HOOKED;
 
 /// The handle of a top-level window, as the hooks report it.
 const TOP: usize = 0x001A_0B2C;
@@ -50,6 +52,35 @@ fn a_hide_while_an_app_recreates_its_surface_is_reported_as_hidden() {
         vec![
             WindowEvent::Hidden { window: window() },
             WindowEvent::Created { window: window() },
+        ]
+    );
+}
+
+#[test]
+fn a_window_shown_while_cloaked_is_reported_revealed_when_uncloaked() {
+    // Arrange -- #278: Telegram, opened again from the tray, shows its
+    // window while DWM still cloaks it, which keeps it out of the tiler's
+    // reach, and uncloaks it a few milliseconds later.
+    let reports = [
+        (EVENT_SYSTEM_FOREGROUND, TOP, OBJID_WINDOW.0),
+        (EVENT_OBJECT_SHOW, TOP, OBJID_WINDOW.0),
+        (EVENT_OBJECT_UNCLOAKED, TOP, OBJID_WINDOW.0),
+    ];
+
+    // Act
+    let hooked = HOOKED
+        .iter()
+        .any(|&(min, max)| (min..=max).contains(&EVENT_OBJECT_UNCLOAKED));
+    let events = replay(&reports);
+
+    // Assert -- the uncloak is heard, and is the window coming into view
+    assert!(hooked, "no hook covers EVENT_OBJECT_UNCLOAKED");
+    assert_eq!(
+        events,
+        vec![
+            WindowEvent::Focused { window: window() },
+            WindowEvent::Created { window: window() },
+            WindowEvent::Revealed { window: window() },
         ]
     );
 }
