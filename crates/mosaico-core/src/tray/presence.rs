@@ -37,9 +37,14 @@ impl IconPresence {
 
     /// Records whether the shell added the icon when asked, and says what
     /// to do next.
+    ///
+    /// A refusal while the icon is shown, from a retry that was already on
+    /// its way when the icon was added, means the shell has it: the icon
+    /// stays shown. Only [`shell_restarted`](Self::shell_restarted) says
+    /// it is gone.
     pub fn added(&mut self, ok: bool) -> AddNext {
-        self.shown = ok;
-        if ok {
+        self.shown |= ok;
+        if self.shown {
             AddNext::Wait
         } else {
             AddNext::RetryIn(ADD_RETRY)
