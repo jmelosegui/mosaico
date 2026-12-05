@@ -110,3 +110,7 @@ fn timestamp() -> String {
     let (h, m, s) = (secs / 3600 % 24, secs / 60 % 60, secs % 60);
     format!("{h:02}:{m:02}:{s:02}")
 }
+
+#[cfg(test)]
+#[path = "log_file_tests.rs"]
+mod tests;
