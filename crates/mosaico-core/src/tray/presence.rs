@@ -48,3 +48,7 @@ impl IconPresence {
         self.shown = false;
     }
 }
+
+#[cfg(test)]
+#[path = "tests/presence_tests.rs"]
+mod tests;
