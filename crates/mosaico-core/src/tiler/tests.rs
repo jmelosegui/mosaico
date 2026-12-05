@@ -107,6 +107,8 @@ mod monocle_stale_tests;
 mod move_monitor_tests;
 #[path = "tests/move_tests.rs"]
 mod move_tests;
+#[path = "tests/new_window_monitor_tests.rs"]
+mod new_window_monitor_tests;
 #[path = "tests/orders_tests.rs"]
 mod orders_tests;
 #[path = "tests/pipeline_tests.rs"]
