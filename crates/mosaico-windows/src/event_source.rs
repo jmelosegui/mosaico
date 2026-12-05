@@ -1,4 +1,4 @@
-//! Window events from Win32: two event hooks, and a hidden window for
+//! Window events from Win32: event hooks, and a hidden window for
 //! what Windows broadcasts about displays and the work area.
 //!
 //! | Win32 report | Event |
@@ -19,7 +19,7 @@
 //!
 //! - `WINEVENT_SKIPOWNPROCESS` keeps the bars and borders out.
 //! - `WINEVENT_OUTOFCONTEXT` reports arrive in the order they were made,
-//!   and both hooks deliver on the one event thread, so every event keeps
+//!   and every hook delivers on the one event thread, so every event keeps
 //!   its order, focus changes included.
 //! - Only reports on the window object itself (`OBJID_WINDOW`) are kept,
 //!   except creation, show and name changes: WPF windows, such as Visual
@@ -52,7 +52,7 @@ use mosaico_core::{Error, Result, WindowEvent};
 use crate::message_thread::{self, MessageThread};
 
 #[path = "event_source_hooks.rs"]
-mod hooks;
+pub(crate) mod hooks;
 #[path = "event_source_sink.rs"]
 mod sink;
 
