@@ -45,6 +45,12 @@ impl Logger {
         })
     }
 
+    /// Applies a new minimum level and size limit to the lines after.
+    pub(super) fn configure(&mut self, config: &LogConfig, min_level: Level) {
+        self.min_level = min_level;
+        self.max_bytes = config.max_file_mb * 1024 * 1024;
+    }
+
     /// Writes a line if `level` is at or above the configured minimum.
     pub(super) fn write(&mut self, level: Level, args: fmt::Arguments<'_>) {
         if level >= self.min_level {
