@@ -12,8 +12,11 @@ use super::{TrayCommand, TrayNotice, TrayState};
 /// # Contract for platform implementations
 ///
 /// - `start` shows the icon with the tooltip, the icon variant and the
-///   menu of `state`, and returns once it is shown. It fails, and sends
-///   nothing, when the icon cannot be shown.
+///   menu of `state`, and returns once it is shown. A shell that is not
+///   ready refuses the icon, as at logon: then `start` returns at once
+///   and the icon shows with the latest state as soon as the shell takes
+///   it, see [`IconPresence`](super::IconPresence). It fails, and sends
+///   nothing, only when the source itself cannot be set up.
 /// - A click on the icon sends [`TrayCommand::DEFAULT`]. The menu, opened
 ///   the way the platform opens the menus of these icons, lists
 ///   [`TrayState::menu`] in order with the default entry marked, and

@@ -3,24 +3,30 @@
 
 use std::time::Duration;
 
+/// How long a source waits before asking a shell that refused the icon
+/// again.
+pub const ADD_RETRY: Duration = Duration::from_secs(2);
+
 /// What a source does after asking the shell to add the icon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AddNext {
-    /// Nothing more: the icon is shown, or the shell says when to add it
+    /// Nothing more: the icon is shown, and the shell says when to add it
     /// again.
     Wait,
     /// Asks the shell again after this long.
     RetryIn(Duration),
-    /// Gives up: the icon cannot be shown, and starting the source fails.
-    Fail,
 }
 
 /// Whether the icon is in the notification area, for a source whose
 /// shell can refuse to add it.
+///
+/// A shell refuses icons while it is not ready, as when the daemon starts
+/// at logon before the notification area does, and after it restarted
+/// until it is up again. A refusal is never final: the source asks again
+/// until the icon is shown (#272).
 #[derive(Debug, Default)]
 pub struct IconPresence {
     shown: bool,
-    asked: bool,
 }
 
 impl IconPresence {
@@ -32,13 +38,11 @@ impl IconPresence {
     /// Records whether the shell added the icon when asked, and says what
     /// to do next.
     pub fn added(&mut self, ok: bool) -> AddNext {
-        let first = !self.asked;
-        self.asked = true;
         self.shown = ok;
-        if ok || !first {
+        if ok {
             AddNext::Wait
         } else {
-            AddNext::Fail
+            AddNext::RetryIn(ADD_RETRY)
         }
     }
 

@@ -36,5 +36,5 @@ unsafe_keywords = 0
 files_over_line_limit = 2
 lines_over_line_limit = 41
 tests = 284
-unsafe_keywords = 330
+unsafe_keywords = 331
 unwraps_outside_tests = 0

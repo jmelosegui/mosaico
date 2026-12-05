@@ -14,8 +14,8 @@ use windows::Win32::UI::Shell::{
     Shell_NotifyIconW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    ChangeWindowMessageFilterEx, CreateWindowExW, DestroyWindow, MSGFLT_ALLOW, PostMessageW,
-    WM_APP, WS_EX_TOOLWINDOW,
+    ChangeWindowMessageFilterEx, CreateWindowExW, DestroyWindow, KillTimer, MSGFLT_ALLOW,
+    PostMessageW, SetTimer, WM_APP, WS_EX_TOOLWINDOW,
 };
 use windows::core::w;
 
@@ -32,6 +32,9 @@ pub(super) const WM_TRAY_ICON: u32 = WM_APP + 1;
 
 /// What the watch sends the window when it queued a request.
 pub(super) const WM_TRAY_REQUEST: u32 = WM_APP + 2;
+
+/// The timer that asks the shell again for an icon it refused.
+pub(super) const RETRY_TIMER: usize = 1;
 
 thread_local! {
     /// The icon of the tray thread, for its window procedure.
@@ -112,18 +115,35 @@ impl TrayWindow {
             let taskbar_created = TASKBAR_CREATED.load(Ordering::Relaxed);
             let _ = ChangeWindowMessageFilterEx(hwnd, taskbar_created, MSGFLT_ALLOW, None);
         }
-        if let (AddNext::Fail, Err(e)) = window.show() {
-            return Err(e);
+        // A shell that is not ready yet, as at logon, is asked again on a
+        // timer until it takes the icon (#272).
+        if let Err(e) = window.show() {
+            mosaico_core::log_warn!("{e}; asking again until the shell is ready");
         }
         WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
         Ok(Waker(hwnd.0 as usize))
     }
 
-    /// Asks the shell to add the icon, and says what to do next.
-    pub(super) fn show(&mut self) -> (AddNext, Result<()>) {
+    /// Asks the shell to add the icon, and asks again later while it
+    /// refuses.
+    pub(super) fn show(&mut self) -> Result<()> {
         let added = self.add();
         let next = self.presence.added(added.is_ok());
-        (next, added)
+        // SAFETY: Both act on this thread's own window. Setting a timer
+        // that exists restarts it, and killing one that does not is a
+        // harmless failure.
+        unsafe {
+            match next {
+                AddNext::Wait => {
+                    let _ = KillTimer(Some(self.hwnd), RETRY_TIMER);
+                }
+                AddNext::RetryIn(after) => {
+                    let ms = u32::try_from(after.as_millis()).unwrap_or(u32::MAX);
+                    SetTimer(Some(self.hwnd), RETRY_TIMER, ms, None);
+                }
+            }
+        }
+        added
     }
 
     /// Adds the icon to the notification area.
@@ -153,6 +173,13 @@ impl TrayWindow {
     pub(super) fn handle_requests(&mut self) {
         while let Ok(request) = self.inbox.try_recv() {
             let done = match request {
+                // An icon the shell does not have yet shows the latest
+                // state once it is added, and misses the notices before.
+                Request::Update(state) if !self.presence.is_shown() => {
+                    self.state = state;
+                    Ok(())
+                }
+                Request::Notify(_) if !self.presence.is_shown() => Ok(()),
                 Request::Update(state) => {
                     self.state = state;
                     notify_icon(NIM_MODIFY, &self.data(), "update the tray icon")

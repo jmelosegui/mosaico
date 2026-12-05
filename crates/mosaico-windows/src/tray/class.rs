@@ -8,13 +8,13 @@ use mosaico_core::tray::TrayCommand;
 use mosaico_core::{Error, Result};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DefWindowProcW, RegisterClassW, RegisterWindowMessageW, WNDCLASSW,
+    DefWindowProcW, RegisterClassW, RegisterWindowMessageW, WM_TIMER, WNDCLASSW,
 };
 use windows::core::{PCWSTR, w};
 
 use super::decode::{Click, click};
 use super::menu;
-use super::window::{TrayWindow, WM_TRAY_ICON, WM_TRAY_REQUEST, with_window};
+use super::window::{RETRY_TIMER, TrayWindow, WM_TRAY_ICON, WM_TRAY_REQUEST, with_window};
 
 /// The name of the hidden window's class.
 pub(super) const CLASS_NAME: PCWSTR = w!("MosaicoTray");
@@ -84,13 +84,19 @@ unsafe extern "system" fn tray_proc(
             with_window(TrayWindow::handle_requests);
             return LRESULT(0);
         }
+        WM_TIMER if wparam.0 == RETRY_TIMER => {
+            if let Some(Err(e)) = with_window(TrayWindow::show) {
+                mosaico_core::log_debug!("{e}; asking again");
+            }
+            return LRESULT(0);
+        }
         _ if msg != 0 && msg == TASKBAR_CREATED.load(Ordering::Relaxed) => {
             let shown = with_window(|window| {
                 window.presence.shell_restarted();
                 window.show()
             });
-            if let Some((_, Err(e))) = shown {
-                mosaico_core::log_warn!("The shell restarted, but {e}");
+            if let Some(Err(e)) = shown {
+                mosaico_core::log_warn!("The shell restarted, but {e}; asking again");
             }
             return LRESULT(0);
         }
