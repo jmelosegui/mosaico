@@ -7,9 +7,12 @@
 //! Lines logged before [`init`](crate::log::init) are kept and written
 //! when it runs, if logging is enabled. The daemon reads its config, and
 //! reports what is wrong with it, before it knows whether to log at all.
+//!
+//! A config reloaded while the daemon runs applies its `[logging]`
+//! section through [`reconfigure`](crate::log::reconfigure).
 
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use serde::{Deserialize, Serialize};
@@ -22,14 +25,25 @@ pub(crate) mod file;
 use backlog::Backlog;
 use file::Logger;
 
-/// The logger once [`init`] has run, `None` when logging is off.
-static LOGGER: OnceLock<Option<Mutex<Logger>>> = OnceLock::new();
+/// Where lines go once [`init`] has run.
+static LOGGER: OnceLock<Mutex<Sink>> = OnceLock::new();
+
+/// The log file while logging is on, and what [`reconfigure`] needs to
+/// open it later.
+struct Sink {
+    /// The log directory, unknown when the instance was not resolved.
+    dir: Option<PathBuf>,
+    /// The settings last applied.
+    config: LogConfig,
+    /// The open file, `None` while logging is off.
+    logger: Option<Logger>,
+}
 
 /// Lines logged before [`init`] ran.
 static BACKLOG: Mutex<Backlog> = Mutex::new(Backlog::new());
 
 /// Logging configuration.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LogConfig {
     /// Whether file logging is enabled. Defaults to `false`.
@@ -115,9 +129,20 @@ fn start(config: &LogConfig, log_dir: Option<&Path>) {
         Some(dir) if config.enabled => Logger::open(config, min_level, dir),
         _ => None,
     };
+    // A log that should be on but could not be opened is recorded as off,
+    // so saving the same settings again retries, as `reconfigure` does.
+    let applied = LogConfig {
+        enabled: logger.is_some(),
+        ..config.clone()
+    };
+    let sink = Sink {
+        dir: log_dir.map(Path::to_path_buf),
+        config: applied,
+        logger,
+    };
     let early = {
         let mut backlog = BACKLOG.lock().unwrap_or_else(PoisonError::into_inner);
-        if LOGGER.set(logger.map(Mutex::new)).is_err() {
+        if LOGGER.set(Mutex::new(sink)).is_err() {
             return;
         }
         backlog.take(min_level)
@@ -130,12 +155,59 @@ fn start(config: &LogConfig, log_dir: Option<&Path>) {
             config.level, config.max_file_mb
         ),
     );
-    if let Some(Some(logger)) = LOGGER.get()
-        && let Ok(mut logger) = logger.lock()
+    if let Some(sink) = LOGGER.get()
+        && let Ok(mut sink) = sink.lock()
+        && let Some(logger) = sink.logger.as_mut()
     {
         for line in early {
             logger.append(&line);
         }
+    }
+}
+
+/// Applies the `[logging]` section of a config that was reloaded while
+/// the daemon runs.
+///
+/// Turning logging on opens the log file in the directory [`init`] was
+/// given, turning it off closes it, and the level and the size limit
+/// apply to the next line (#273). Settings that did not change leave the
+/// log alone. Does nothing before [`init`] has run, or when its log
+/// directory was not known.
+pub fn reconfigure(config: &LogConfig) {
+    let Some(sink) = LOGGER.get() else {
+        return;
+    };
+    let mut sink = sink.lock().unwrap_or_else(PoisonError::into_inner);
+    if sink.config == *config {
+        return;
+    }
+    let min_level = Level::parse(&config.level);
+    if !config.enabled {
+        sink.config = config.clone();
+        if let Some(mut logger) = sink.logger.take() {
+            logger.write(Level::Info, format_args!("Logging turned off"));
+        }
+        return;
+    }
+    let dir = sink.dir.clone();
+    match (sink.logger.as_mut(), dir) {
+        (Some(logger), _) => logger.configure(config, min_level),
+        (None, Some(dir)) => sink.logger = Logger::open(config, min_level, &dir),
+        (None, None) => {}
+    }
+    // Settings that could not be applied, such as a log file that could
+    // not be opened, are not recorded, so saving them again retries.
+    if sink.logger.is_some() {
+        sink.config = config.clone();
+    }
+    if let Some(logger) = sink.logger.as_mut() {
+        logger.write(
+            Level::Info,
+            format_args!(
+                "Logging set to level={}, max_mb={}",
+                config.level, config.max_file_mb
+            ),
+        );
     }
 }
 
@@ -144,12 +216,13 @@ fn start(config: &LogConfig, log_dir: Option<&Path>) {
 /// Until [`init`] has run, the line is kept for it instead.
 pub fn write(level: Level, args: fmt::Arguments<'_>) {
     match LOGGER.get() {
-        Some(Some(logger)) => {
-            if let Ok(mut logger) = logger.lock() {
+        Some(sink) => {
+            if let Ok(mut sink) = sink.lock()
+                && let Some(logger) = sink.logger.as_mut()
+            {
                 logger.write(level, args);
             }
         }
-        Some(None) => {}
         None => keep(level, args),
     }
 }

@@ -75,6 +75,7 @@ pub(super) fn handle_reload(
 ) {
     match reload {
         mosaico_core::config::ConfigReload::Config(cfg) => {
+            mosaico_core::log::reconfigure(&cfg.logging);
             *current_theme = cfg.theme.resolve();
             manager.reload_config(&cfg);
             inputs.set_focus_follows_mouse(cfg.mouse.focus_follows_mouse);
