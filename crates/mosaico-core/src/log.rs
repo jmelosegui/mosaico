@@ -139,6 +139,15 @@ fn start(config: &LogConfig, log_dir: Option<&Path>) {
     }
 }
 
+/// Applies the `[logging]` section of a config that was reloaded while
+/// the daemon runs.
+///
+/// The logger keeps the settings [`init`] gave it, until the daemon
+/// restarts.
+pub fn reconfigure(config: &LogConfig) {
+    let _ = config;
+}
+
 /// Writes a log line if the level is at or above the configured minimum.
 ///
 /// Until [`init`] has run, the line is kept for it instead.
