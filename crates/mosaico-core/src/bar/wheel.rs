@@ -36,7 +36,8 @@ impl WheelSteps {
         self.notches += notches;
         let steps = (self.notches + self.notches.signum() * SLACK).trunc();
         self.notches -= steps;
-        if self.notches.abs() < SLACK {
+        // What is left of a completed step within the slack is rounding.
+        if steps != 0.0 && self.notches.abs() < SLACK {
             self.notches = 0.0;
         }
         steps as i32
