@@ -207,3 +207,25 @@ fn a_launcher_taking_focus_from_the_desktop_mid_drag_lets_the_pointer_go() {
     // Assert -- the pointer follows focus again.
     assert!(moves_pointer(&calls), "{calls:?}");
 }
+
+#[test]
+fn a_launcher_after_the_desktops_report_ends_the_drag_on_both_sides() {
+    // Arrange -- the desktop reported the focus it was given.
+    let (platform, mut manager) = holding_on_the_desktop();
+    let window = wid(DESKTOP);
+    manager.handle_event(&WindowEvent::Focused { window });
+
+    // Act -- a launcher, window 50, takes focus, then a key moves focus
+    // back to the first monitor and the user asks for a retile.
+    platform.give_focus(50);
+    manager.handle_event(&WindowEvent::Focused { window: wid(50) });
+    manager.handle_action(&Action::Focus(Direction::Left));
+    manager.handle_action(&Action::Retile);
+    manager.flush_pending();
+    let calls = platform.take_calls();
+
+    // Assert -- the pointer follows focus, and the window is laid out.
+    assert!(moves_pointer(&calls), "{calls:?}");
+    let placed = |c: &Call| matches!(c, Call::Place(w, _) if *w == wid(1));
+    assert!(calls.iter().any(placed), "{calls:?}");
+}
