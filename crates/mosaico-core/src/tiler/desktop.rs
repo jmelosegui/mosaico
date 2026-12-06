@@ -71,8 +71,10 @@ pub trait Desktop {
 
     /// Session id of the monitor a point in desktop coordinates is on,
     /// taskbars and other panels included, or of the monitor nearest it
-    /// when it is on none. One of the ids in the latest [`Display`] list,
-    /// or `None` when the platform cannot tell.
+    /// when it is on none, or `None` when the platform cannot tell. Like
+    /// [`monitor_of`](Self::monitor_of), right after a display change, before
+    /// the tiler has the new [`Display`] list, it may be an id in no list it
+    /// has seen.
     fn monitor_at(&self, x: i32, y: i32) -> Option<MonitorId>;
 
     /// The window that has keyboard focus now, as the system sees it at
