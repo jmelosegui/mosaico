@@ -134,6 +134,10 @@ mod wheel_tests;
 mod wheel_bars_tests;
 
 #[cfg(test)]
+#[path = "tests/wheel_notch_tests.rs"]
+mod wheel_notch_tests;
+
+#[cfg(test)]
 #[path = "tests/wheel_drop_tests.rs"]
 mod wheel_drop_tests;
 
