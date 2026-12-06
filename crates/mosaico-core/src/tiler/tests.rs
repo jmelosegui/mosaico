@@ -37,6 +37,8 @@ mod display_focus_tests;
 mod display_tests;
 #[path = "tests/empty_focus_tests.rs"]
 mod empty_focus_tests;
+#[path = "tests/empty_workspace_focus_tests.rs"]
+mod empty_workspace_focus_tests;
 #[path = "tests/event_tests.rs"]
 mod event_tests;
 #[path = "tests/fake_desktop.rs"]
