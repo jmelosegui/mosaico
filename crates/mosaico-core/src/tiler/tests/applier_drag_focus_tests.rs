@@ -97,3 +97,28 @@ fn focus_follows_mouse_waits_until_the_held_window_is_let_go() {
     assert!(!held.contains(&Call::Focus(wid(2))), "{held:?}");
     assert!(after.contains(&Call::Focus(wid(2))), "{after:?}");
 }
+
+#[test]
+fn a_key_moving_focus_to_an_empty_monitor_mid_drag_leaves_the_pointer_held() {
+    // Arrange -- window 1, alone on the first monitor, held by its title
+    // bar; the second monitor is empty.
+    let platform = FakePlatform::new(2, &[(1, 0)]);
+    let mut manager = start(&platform, None, &still());
+    manager.flush_pending();
+    let start = DragStart {
+        grab: Some(Grab::TitleBar),
+        ..DragStart::default()
+    };
+    let window = wid(1);
+    manager.handle_event(&WindowEvent::MoveStarted { window, start });
+    platform.take_calls();
+
+    // Act -- a key moves focus to the empty monitor, which gives the keys
+    // to the desktop.
+    manager.handle_action(&Action::Focus(Direction::Right));
+    manager.flush_pending();
+    let held = platform.take_calls();
+
+    // Assert -- the pointer stays with the user's drag.
+    assert!(!moves_pointer(&held), "{held:?}");
+}
