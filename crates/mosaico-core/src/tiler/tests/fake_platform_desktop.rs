@@ -52,6 +52,10 @@ impl Desktop for FakePlatform {
         Some(displays[index].id)
     }
 
+    fn is_desktop(&self, window: WindowId) -> bool {
+        window == crate::id::wid(super::DESKTOP)
+    }
+
     fn focused(&self) -> Option<WindowId> {
         self.shared.desktop.borrow().focused
     }

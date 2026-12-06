@@ -136,6 +136,10 @@ impl<'a> Plan<'a> {
         self.desktop.monitor_at(x, y)
     }
 
+    pub(super) fn is_desktop(&self, window: WindowId) -> bool {
+        self.desktop.is_desktop(window)
+    }
+
     pub(super) fn candidate(&self, window: WindowId) -> Option<WindowFacts> {
         self.desktop.candidate(window)
     }

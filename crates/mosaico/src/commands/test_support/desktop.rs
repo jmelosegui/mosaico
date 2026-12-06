@@ -46,6 +46,10 @@ impl Desktop for World {
         None
     }
 
+    fn is_desktop(&self, _: WindowId) -> bool {
+        false
+    }
+
     fn focused(&self) -> Option<WindowId> {
         None
     }

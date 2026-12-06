@@ -82,6 +82,10 @@ impl Desktop for PostedView<'_> {
         self.desktop.monitor_at(x, y)
     }
 
+    fn is_desktop(&self, window: WindowId) -> bool {
+        self.desktop.is_desktop(window)
+    }
+
     fn focused(&self) -> Option<WindowId> {
         self.desktop.focused()
     }

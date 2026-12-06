@@ -77,6 +77,12 @@ pub trait Desktop {
     /// has seen.
     fn monitor_at(&self, x: i32, y: i32) -> Option<MonitorId>;
 
+    /// Whether the window is the desktop itself, the one that takes the
+    /// keys when [`WindowControl::focus_desktop`](super::WindowControl::focus_desktop)
+    /// gives them to no application window, and reports taking focus as
+    /// any window does.
+    fn is_desktop(&self, window: WindowId) -> bool;
+
     /// The window that has keyboard focus now, as the system sees it at
     /// the time of the call, or `None` when no window has it or it cannot
     /// be told. A report of a focus change is checked against it, so a

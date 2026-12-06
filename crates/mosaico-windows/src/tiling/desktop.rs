@@ -69,6 +69,17 @@ impl Desktop for Win32Desktop {
         Some(monitor::monitor_id_at(x, y))
     }
 
+    /// The shell's desktop window, `GetShellWindow`, which `focus_desktop`
+    /// brings to the foreground.
+    fn is_desktop(&self, window: WindowId) -> bool {
+        use windows::Win32::UI::WindowsAndMessaging::GetShellWindow;
+
+        // SAFETY: GetShellWindow takes nothing and returns the shell's
+        // desktop window, or null without a shell, which is no window.
+        let shell = unsafe { GetShellWindow() };
+        !shell.is_invalid() && Window::new(shell).id() == window
+    }
+
     /// The foreground window, the one that gets the keys.
     fn focused(&self) -> Option<WindowId> {
         use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;

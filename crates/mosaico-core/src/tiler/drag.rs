@@ -30,6 +30,8 @@ mod border;
 mod dropping;
 #[path = "drag_end.rs"]
 mod end;
+
+pub(super) use end::focus_is_ours;
 #[path = "drag_live.rs"]
 mod live;
 #[path = "drag_mouse.rs"]

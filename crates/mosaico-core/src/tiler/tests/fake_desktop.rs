@@ -93,6 +93,10 @@ impl Desktop for FakeDesktop {
         Some(MonitorId::from_raw(index as u64))
     }
 
+    fn is_desktop(&self, _: WindowId) -> bool {
+        false
+    }
+
     fn focused(&self) -> Option<WindowId> {
         self.focused
     }
