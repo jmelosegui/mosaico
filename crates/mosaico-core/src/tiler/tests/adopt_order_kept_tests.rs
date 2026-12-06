@@ -2,8 +2,6 @@
 //! move of #28: windows the layout moves first anyway, windows already
 //! in their slot, maximized windows, and steps that take nothing in.
 
-use std::time::Instant;
-
 use super::adopt_order_support::{moves, posted_move};
 use super::*;
 
@@ -93,7 +91,7 @@ fn a_move_that_does_not_wait_leaves_the_planned_window_as_it_is() {
     let mut window = FakeWindow::app(0);
     window.maximized = true;
     desktop.windows.insert(wid(99), window.clone());
-    let mut plan = Plan::new(&desktop, Instant::now());
+    let mut plan = Plan::new(&desktop);
 
     // Act
     plan.emit(Effect::PrePlace {
@@ -130,9 +128,22 @@ fn a_workspace_switch_keeps_the_order_of_its_effects() {
     let back = h.action(Action::GoToWorkspace(1)).to_vec();
 
     // Assert
+    let desktop = format!(
+        "{:?}",
+        Effect::FocusDesktop {
+            area: Rect::new(0, 0, 1920, 1080),
+            move_cursor: false,
+        }
+    );
     assert_eq!(
         moves(&away),
-        ["drop border 1", "drop border 2", "hide 1", "hide 2"]
+        [
+            "drop border 1",
+            "drop border 2",
+            &desktop,
+            "hide 1",
+            "hide 2"
+        ]
     );
     assert_eq!(
         moves(&back),

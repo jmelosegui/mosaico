@@ -7,7 +7,7 @@ use super::{Desktop, Effect, Input, Plan, Tiler};
 
 impl Tiler {
     /// Handles one input and returns the effects to apply, in order.
-    pub fn step(&mut self, input: Input, desktop: &dyn Desktop, now: Instant) -> Vec<Effect> {
+    pub fn step(&mut self, input: Input, desktop: &dyn Desktop, _now: Instant) -> Vec<Effect> {
         // Monitors and work areas are in flux during a display change, and
         // while the bar takes its space right after the start.
         let rebuild = match input {
@@ -21,7 +21,7 @@ impl Tiler {
             Input::Displays { .. } | Input::WorkAreas { .. } | Input::Bar(_)
         );
         self.fresh = false;
-        let mut plan = Plan::new(desktop, now);
+        let mut plan = Plan::new(desktop);
         // Every action, from a key, a command or a bar, and a display
         // change, from when it is noted, leave where a dragged window lands
         // to its end, and the tiler stopping ends the drag (`drag_end.rs`)

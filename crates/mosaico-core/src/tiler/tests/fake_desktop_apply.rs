@@ -77,6 +77,12 @@ impl FakeDesktop {
                 }
                 self.focused = Some(window);
             }
+            Effect::FocusDesktop { area, move_cursor } => {
+                self.focused = None;
+                if move_cursor {
+                    self.cursor = Some((area.center_x(), area.center_y()));
+                }
+            }
             Effect::PutBehind { window, other } => {
                 self.change(window, Queued::PutBehind(other), now);
             }

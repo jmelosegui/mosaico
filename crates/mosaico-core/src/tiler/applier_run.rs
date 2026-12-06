@@ -78,6 +78,7 @@ impl Applier {
             }
             Effect::PrePlace { .. }
             | Effect::Focus { .. }
+            | Effect::FocusDesktop { .. }
             | Effect::CenterCursor { .. }
             | Effect::Close { .. }
             | Effect::Repaint { .. }

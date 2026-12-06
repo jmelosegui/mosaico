@@ -1,7 +1,5 @@
 //! Whether a maximized window placed in a step is still maximized after it.
 
-use std::time::Instant;
-
 use crate::config::HidingBehaviour;
 use crate::id::wid;
 use crate::tiler::tests::fake_desktop::{FakeDesktop, FakeWindow};
@@ -33,7 +31,7 @@ fn a_maximized_window_placed_in_view_is_no_longer_maximized() {
     for posted in [false, true] {
         // Arrange
         let desktop = maximized(posted);
-        let mut plan = Plan::new(&desktop, Instant::now());
+        let mut plan = Plan::new(&desktop);
 
         // Act
         place(&mut plan, wid(1));
@@ -54,7 +52,7 @@ fn a_maximized_window_placed_out_of_view_stays_maximized_while_its_changes_are_p
         for posted in [false, true] {
             // Arrange
             let desktop = maximized(posted);
-            let mut plan = Plan::new(&desktop, Instant::now());
+            let mut plan = Plan::new(&desktop);
 
             // Act -- placed, then hidden or minimized in the same step.
             place(&mut plan, window);

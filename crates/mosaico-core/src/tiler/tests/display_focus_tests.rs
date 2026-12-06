@@ -8,8 +8,6 @@
 //! window is focused as in a workspace switch, so the system's own pick
 //! once the window is hidden is not followed.
 
-use std::time::Duration;
-
 use crate::EdidIdentity;
 use crate::config::Config;
 
@@ -146,27 +144,39 @@ fn the_monocle_window_takes_focus_from_a_window_that_lands_out_of_view() {
 }
 
 #[test]
-fn focus_stays_on_the_primary_when_its_workspace_in_view_is_empty() {
+fn focus_goes_to_the_desktop_when_the_primary_shows_an_empty_workspace() {
     // Arrange -- monitor 0 shows an empty workspace 2. Window 1 on
     // monitor 1 has focus, and window 2 is on monitor 2.
     let mut h = Harness::new(3, &[(1, 1), (2, 2)]);
     h.action(Action::GoToWorkspace(2));
-    h.advance(Duration::from_secs(60));
     h.event(WindowEvent::Focused { window: wid(1) });
 
     // Act -- monitor 1 leaves, so window 1 moves to the primary's
-    // workspace 1, out of view, and the system hands focus to window 2
-    // once it is hidden.
+    // workspace 1, out of view.
     change(&mut h, three_without(1));
-    let after_change = h.tiler.focused_monitor();
-    h.event(WindowEvent::Focused { window: wid(2) });
 
-    // Assert -- #129: focus used to go to monitor 2. Nothing can hold it
-    // on the primary, so it is parked there, and the system's pick is
-    // not followed.
-    assert_eq!(after_change, 0);
+    // Assert -- #129: focus goes with the windows to the primary, where
+    // nothing can hold it, so the desktop takes the keys instead of the
+    // system picking window 2.
     assert_eq!(h.tiler.focused_monitor(), 0);
     assert_eq!(h.tiler.focused_window(), None);
+    assert_eq!(h.desktop.focused, None);
+}
+
+#[test]
+fn a_window_the_system_focuses_after_the_primary_went_empty_is_followed() {
+    // Arrange -- as above, with focus on the primary's empty workspace.
+    let mut h = Harness::new(3, &[(1, 1), (2, 2)]);
+    h.action(Action::GoToWorkspace(2));
+    h.event(WindowEvent::Focused { window: wid(1) });
+    change(&mut h, three_without(1));
+
+    // Act
+    h.event(WindowEvent::Focused { window: wid(2) });
+
+    // Assert -- monitor 2 is the second of the two left.
+    assert_eq!(h.tiler.focused_monitor(), 1);
+    assert_eq!(h.tiler.focused_window(), Some(wid(2)));
 }
 
 #[test]

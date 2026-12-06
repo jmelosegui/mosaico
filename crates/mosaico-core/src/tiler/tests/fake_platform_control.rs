@@ -49,6 +49,11 @@ impl WindowControl for FakePlatform {
         )
     }
 
+    fn focus_desktop(&self) -> Result<()> {
+        self.record(Call::FocusDesktop);
+        Ok(())
+    }
+
     fn put_behind(&self, window: WindowId, other: WindowId) -> Result<()> {
         let effect = Effect::PutBehind { window, other };
         self.change(Call::PutBehind(window, other), effect)

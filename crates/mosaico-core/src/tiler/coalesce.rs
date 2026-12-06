@@ -73,7 +73,7 @@ impl Coalescer {
                 self.forget(window);
                 Some(effect)
             }
-            Effect::Focus { .. } => {
+            Effect::Focus { .. } | Effect::FocusDesktop { .. } => {
                 self.hold(now);
                 self.focus = Some(effect);
                 None

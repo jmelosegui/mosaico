@@ -58,10 +58,6 @@ impl Tiler {
             rebuild_monitors(old, &displays, &self.workspace_layouts, &mut self.reconnect);
         self.monitors = rebuilt.monitors;
 
-        // Monitor indices were just rebuilt, so a parked focus claim may
-        // refer to a different monitor now.
-        self.empty_focus_claim = None;
-
         // Stay on the same physical monitor if it is still connected,
         // followed through the pairing, since its key can change while it
         // stays connected. Otherwise follow its windows to the primary

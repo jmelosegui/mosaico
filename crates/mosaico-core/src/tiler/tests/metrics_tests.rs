@@ -22,6 +22,7 @@ fn kind(call: &Call) -> &'static str {
         Call::SettleResponding => "settle_responding",
         Call::Repaint(..) => "repaint",
         Call::Focus(..) => "focus",
+        Call::FocusDesktop => "focus_desktop",
         Call::PutBehind(..) => "put_behind",
         Call::Close(..) => "close",
         Call::Minimize(..) => "minimize",

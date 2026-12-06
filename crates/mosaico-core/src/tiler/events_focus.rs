@@ -25,24 +25,8 @@ impl Tiler {
                 }
                 return;
             }
-            // The focused monitor may be parked on an empty workspace,
-            // where nothing can hold focus, so the OS hands it back to
-            // a window on another monitor. Following that would send the
-            // next new window to the monitor the user just left.
-            //
-            // This comes after the inactive workspace case on purpose:
-            // above it, picking a hidden window on another monitor from
-            // the taskbar would never switch to its workspace and leave
-            // it focused but invisible.
-            if !self.focus_event_allowed(plan, mon_idx) {
-                crate::log_debug!(
-                    "focus-suppressed {} on mon {} (mon {} is parked on an empty workspace)",
-                    window,
-                    mon_idx,
-                    self.focused_monitor
-                );
-                return;
-            }
+            // Followed wherever it is: the OS decides which window has the
+            // keys, and the border must say the same.
             crate::log_debug!("focus {} on mon {}", window, mon_idx);
             self.focused_window = Some(window);
             self.focused_monitor = mon_idx;

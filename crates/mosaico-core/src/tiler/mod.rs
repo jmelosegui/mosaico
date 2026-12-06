@@ -26,8 +26,6 @@ mod early_move;
 mod echo;
 mod echo_focus;
 mod effect;
-mod empty_focus;
-mod empty_focus_park;
 mod enumerator;
 mod events;
 mod events_focus;
@@ -140,9 +138,6 @@ pub struct Tiler {
     /// reacts only when the window enters or leaves maximized state.
     focused_maximized: bool,
     filling: bar_states::Filling,
-    /// Pins `focused_monitor` while its active workspace is empty. See
-    /// [`empty_focus`].
-    empty_focus_claim: Option<empty_focus::EmptyFocusClaim>,
     /// Windows the rules rejected, not judged again for later events.
     /// Cleared when the rules change; removed when the window is destroyed.
     adopt_rejected: HashSet<WindowId>,

@@ -10,7 +10,6 @@
 //! through to the [`Desktop`].
 
 use std::collections::HashMap;
-use std::time::Instant;
 
 use crate::config::HidingBehaviour;
 use crate::{MonitorId, Rect, WindowId};
@@ -39,7 +38,6 @@ struct Planned {
 /// Effects of the current step plus the desktop they will produce.
 pub(super) struct Plan<'a> {
     desktop: &'a dyn Desktop,
-    now: Instant,
     effects: Vec<Effect>,
     planned: HashMap<WindowId, Planned>,
     /// What the step did that decides which placements may animate.
@@ -49,20 +47,14 @@ pub(super) struct Plan<'a> {
 }
 
 impl<'a> Plan<'a> {
-    pub(super) fn new(desktop: &'a dyn Desktop, now: Instant) -> Self {
+    pub(super) fn new(desktop: &'a dyn Desktop) -> Self {
         Self {
             desktop,
-            now,
             effects: Vec::new(),
             planned: HashMap::new(),
             placements: transitions::Placements::default(),
             from_pointer: false,
         }
-    }
-
-    /// When the step is happening.
-    pub(super) fn now(&self) -> Instant {
-        self.now
     }
 
     /// Adds an effect to the step.

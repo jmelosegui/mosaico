@@ -76,10 +76,9 @@ impl Tiler {
                 self.apply_layout_on(plan, idx);
             }
         } else {
-            self.focused_window = None;
+            self.focus_nothing(plan, idx, false);
             self.update_border(plan);
         }
-        self.park_focus_if_empty(plan);
     }
 
     /// Swaps the focused window with its neighbor in the given direction.

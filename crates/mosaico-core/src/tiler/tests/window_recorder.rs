@@ -15,6 +15,7 @@ pub(super) enum Call {
     PlaceFrames(Vec<Frame>),
     Repaint(WindowId),
     Focus(WindowId),
+    FocusDesktop,
     PutBehind(WindowId, WindowId),
     Close(WindowId),
     Minimize(WindowId),
@@ -59,6 +60,10 @@ impl WindowControl for Recorder {
 
     fn focus(&self, window: WindowId) -> Result<()> {
         self.record(Call::Focus(window))
+    }
+
+    fn focus_desktop(&self) -> Result<()> {
+        self.record(Call::FocusDesktop)
     }
 
     fn put_behind(&self, window: WindowId, other: WindowId) -> Result<()> {
