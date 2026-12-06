@@ -122,3 +122,32 @@ fn a_key_moving_focus_to_an_empty_monitor_mid_drag_leaves_the_pointer_held() {
     // Assert -- the pointer stays with the user's drag.
     assert!(!moves_pointer(&held), "{held:?}");
 }
+
+#[test]
+fn the_desktops_own_focus_report_mid_drag_leaves_the_pointer_held() {
+    // Arrange -- window 1, alone on the first monitor, held by its title
+    // bar, and a key moved focus to the empty second monitor.
+    let platform = FakePlatform::new(2, &[(1, 0)]);
+    let mut manager = start(&platform, None, &still());
+    manager.flush_pending();
+    let start = DragStart {
+        grab: Some(Grab::TitleBar),
+        ..DragStart::default()
+    };
+    let window = wid(1);
+    manager.handle_event(&WindowEvent::MoveStarted { window, start });
+    manager.handle_action(&Action::Focus(Direction::Right));
+    manager.flush_pending();
+
+    // Act -- the desktop, window 90, reports the focus it was given, then
+    // a key moves focus back to the first monitor.
+    platform.give_focus(90);
+    manager.handle_event(&WindowEvent::Focused { window: wid(90) });
+    platform.take_calls();
+    manager.handle_action(&Action::Focus(Direction::Left));
+    manager.flush_pending();
+    let held = platform.take_calls();
+
+    // Assert -- the drag still holds the pointer.
+    assert!(!moves_pointer(&held), "{held:?}");
+}
