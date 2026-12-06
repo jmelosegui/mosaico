@@ -83,6 +83,11 @@ impl Desktop for FakeDesktop {
         self.cursor
     }
 
+    /// The monitors of [`displays`](super::displays), side by side.
+    fn monitor_at(&self, x: i32, _y: i32) -> Option<MonitorId> {
+        Some(MonitorId::from_raw(x.max(0).div_euclid(super::MON_W) as u64))
+    }
+
     fn focused(&self) -> Option<WindowId> {
         self.focused
     }

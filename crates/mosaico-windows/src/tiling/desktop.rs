@@ -65,6 +65,10 @@ impl Desktop for Win32Desktop {
         crate::pointer::position().ok()
     }
 
+    fn monitor_at(&self, x: i32, y: i32) -> Option<MonitorId> {
+        Some(monitor::monitor_id_at(x, y))
+    }
+
     /// The foreground window, the one that gets the keys.
     fn focused(&self) -> Option<WindowId> {
         use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;

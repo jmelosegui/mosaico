@@ -69,6 +69,12 @@ pub trait Desktop {
     /// Pointer position in desktop coordinates, if it can be read.
     fn cursor(&self) -> Option<(i32, i32)>;
 
+    /// Session id of the monitor a point in desktop coordinates is on,
+    /// taskbars and other panels included, or of the monitor nearest it
+    /// when it is on none. One of the ids in the latest [`Display`] list,
+    /// or `None` when the platform cannot tell.
+    fn monitor_at(&self, x: i32, y: i32) -> Option<MonitorId>;
+
     /// The window that has keyboard focus now, as the system sees it at
     /// the time of the call, or `None` when no window has it or it cannot
     /// be told. A report of a focus change is checked against it, so a

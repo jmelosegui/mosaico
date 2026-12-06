@@ -42,6 +42,10 @@ impl Desktop for World {
         None
     }
 
+    fn monitor_at(&self, _: i32, _: i32) -> Option<MonitorId> {
+        None
+    }
+
     fn focused(&self) -> Option<WindowId> {
         None
     }

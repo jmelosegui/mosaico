@@ -132,6 +132,10 @@ impl<'a> Plan<'a> {
         self.desktop.cursor()
     }
 
+    pub(super) fn monitor_at(&self, x: i32, y: i32) -> Option<MonitorId> {
+        self.desktop.monitor_at(x, y)
+    }
+
     pub(super) fn candidate(&self, window: WindowId) -> Option<WindowFacts> {
         self.desktop.candidate(window)
     }

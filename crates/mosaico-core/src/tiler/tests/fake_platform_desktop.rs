@@ -41,6 +41,10 @@ impl Desktop for FakePlatform {
         self.shared.desktop.borrow().cursor()
     }
 
+    fn monitor_at(&self, x: i32, y: i32) -> Option<MonitorId> {
+        self.shared.desktop.borrow().monitor_at(x, y)
+    }
+
     fn focused(&self) -> Option<WindowId> {
         self.shared.desktop.borrow().focused
     }

@@ -78,6 +78,10 @@ impl Desktop for PostedView<'_> {
         self.desktop.cursor()
     }
 
+    fn monitor_at(&self, x: i32, y: i32) -> Option<MonitorId> {
+        self.desktop.monitor_at(x, y)
+    }
+
     fn focused(&self) -> Option<WindowId> {
         self.desktop.focused()
     }
