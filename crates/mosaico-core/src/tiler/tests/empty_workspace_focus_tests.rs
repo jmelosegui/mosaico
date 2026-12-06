@@ -83,3 +83,61 @@ fn the_window_left_is_followed_when_the_os_gives_it_focus_back() {
     assert_eq!(h.tiler.focused_monitor(), 0);
     assert_eq!(border_color(&h, 1), Color::from_hex(FOCUSED));
 }
+
+/// Typing on the left, then over to the empty right monitor, where a
+/// launcher opens at the pointer and closes once it started an app. The
+/// system hands focus back to window 1 as the launcher closes.
+fn launched_from_the_right() -> Harness {
+    let mut h = typing_on_the_left();
+    h.action(Action::Focus(Direction::Right));
+    h.event(WindowEvent::Focused { window: wid(50) });
+    h.event(WindowEvent::Focused { window: wid(1) });
+    h
+}
+
+#[test]
+fn an_app_started_from_a_launcher_opens_where_the_launcher_was() {
+    // Arrange
+    let mut h = launched_from_the_right();
+
+    // Act -- the app's window shows up next to window 1, where the
+    // system put it.
+    h.open(2, 0);
+
+    // Assert
+    assert_eq!(h.active(1), vec![2]);
+    assert_eq!(h.active(0), vec![1]);
+}
+
+#[test]
+fn an_app_started_from_a_launcher_is_moved_toward_where_the_launcher_was() {
+    // Arrange
+    let mut h = launched_from_the_right();
+    let mut hidden = FakeWindow::app(0);
+    hidden.visible = false;
+    h.desktop.windows.insert(wid(2), hidden);
+
+    // Act -- created hidden, so it is moved before it is shown.
+    let effects = h.event(WindowEvent::Created { window: wid(2) }).to_vec();
+
+    // Assert
+    let moved_right = effects.iter().any(
+        |e| matches!(*e, Effect::PrePlace { window, rect } if window == wid(2) && rect.x >= MON_W),
+    );
+    assert!(moved_right, "{effects:?}");
+}
+
+#[test]
+fn a_new_window_opens_on_the_focused_monitor_when_the_pointer_does_not_follow() {
+    // Arrange -- the pointer was left on monitor 1, but it does not
+    // follow focus, so it says nothing about where the user is.
+    let mut h = Harness::new(2, &[(1, 0)]);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    h.desktop.cursor = Some((MON_W + 100, 100));
+
+    // Act
+    h.open(2, 0);
+
+    // Assert
+    assert_eq!(h.active(0), vec![1, 2]);
+}
