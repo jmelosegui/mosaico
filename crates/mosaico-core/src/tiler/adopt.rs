@@ -123,6 +123,7 @@ impl Tiler {
         self.log_added("+add", plan, window, idx);
         // Focus before the layout so monocle sizes the right window,
         // and make the newest window the monocle target.
+        self.focused_monitor = idx;
         self.focused_window = Some(window);
         if self.monitors[idx].active_ws().monocle() {
             self.monitors[idx]
