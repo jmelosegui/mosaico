@@ -192,6 +192,7 @@ fn a_focus_report_after_a_focus_change_was_dropped_is_followed() {
     flush(&platform, &mut manager);
 
     // Act -- the user clicks window 1.
+    platform.give_focus(1);
     manager.handle_event(&WindowEvent::Focused { window: wid(1) });
 
     // Assert -- not taken for the system moving focus while a focus

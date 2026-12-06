@@ -65,6 +65,16 @@ impl Desktop for Win32Desktop {
         crate::pointer::position().ok()
     }
 
+    /// The foreground window, the one that gets the keys.
+    fn focused(&self) -> Option<WindowId> {
+        use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+
+        // SAFETY: GetForegroundWindow takes nothing and only reads which
+        // window is in the foreground; it returns null when none is.
+        let hwnd = unsafe { GetForegroundWindow() };
+        (!hwnd.is_invalid()).then(|| Window::new(hwnd).id())
+    }
+
     /// Walks the top-level windows, see `on_screen.rs`.
     fn windows_on_screen(&self) -> Vec<WindowId> {
         super::on_screen::windows_on_screen()

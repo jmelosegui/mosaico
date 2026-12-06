@@ -78,6 +78,10 @@ impl Desktop for PostedView<'_> {
         self.desktop.cursor()
     }
 
+    fn focused(&self) -> Option<WindowId> {
+        self.desktop.focused()
+    }
+
     /// The desktop's, but for the windows a change on its way hides or
     /// minimizes.
     fn windows_on_screen(&self) -> Vec<WindowId> {

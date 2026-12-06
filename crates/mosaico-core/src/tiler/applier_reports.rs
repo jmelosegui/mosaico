@@ -44,7 +44,9 @@ impl Applier {
                 return Some("a window is held");
             }
         }
-        let echo = self.expectations.echo(event, now);
+        let echo = self
+            .expectations
+            .echo(event, platform.desktop().focused(), now);
         self.drag_seen(event, echo.is_some(), focused, platform.desktop());
         self.motion_seen(event, echo.is_some(), platform.desktop(), now);
         echo

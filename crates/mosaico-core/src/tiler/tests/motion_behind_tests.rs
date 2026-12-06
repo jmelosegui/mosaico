@@ -105,6 +105,7 @@ fn a_window_that_falls_behind_ends_only_the_motions_of_its_own_step() {
         assert!(step(&platform, &mut manager));
     }
     platform.edit(3, |w| w.hung = true);
+    platform.give_focus(3);
     manager.handle_event(&WindowEvent::Focused { window: wid(3) });
     swap(&mut manager);
     platform.take_calls();

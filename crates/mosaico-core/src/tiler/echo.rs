@@ -66,7 +66,7 @@ impl Expectations {
             Effect::Reveal { window } => {
                 self.hidden.remove(&window);
             }
-            Effect::Focus { window, .. } => self.focus.applied(window, now),
+            Effect::Focus { window, .. } => self.focus.applied(window),
             _ => {}
         }
     }
@@ -91,7 +91,13 @@ impl Expectations {
 
     /// Checks an event against what we expect, and returns why it is an
     /// echo of our own effects, or `None` when the tiler should see it.
-    pub fn echo(&mut self, event: &WindowEvent, now: Instant) -> Option<&'static str> {
+    /// `focused` is the window that has focus now, as the platform says.
+    pub fn echo(
+        &mut self,
+        event: &WindowEvent,
+        focused: Option<WindowId>,
+        now: Instant,
+    ) -> Option<&'static str> {
         match *event {
             WindowEvent::Destroyed { window } => {
                 self.forget(window);
@@ -109,13 +115,18 @@ impl Expectations {
                 }
             }
             WindowEvent::Restored { window } => self.shown.restore_echo(window, now),
-            WindowEvent::Focused { window } => self.focus_echo(window, now),
+            WindowEvent::Focused { window } => self.focus_echo(window, focused, now),
             _ => None,
         }
     }
 
-    fn focus_echo(&mut self, window: WindowId, now: Instant) -> Option<&'static str> {
-        if let Some(reason) = self.focus.echo(window, now) {
+    fn focus_echo(
+        &self,
+        window: WindowId,
+        focused: Option<WindowId>,
+        now: Instant,
+    ) -> Option<&'static str> {
+        if let Some(reason) = self.focus.echo(window, focused) {
             return Some(reason);
         }
         self.hidden

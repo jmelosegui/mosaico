@@ -102,7 +102,7 @@ fn the_systems_own_pick_does_not_take_focus_from_the_window_chosen() {
     // The user clicks window 1 once the switches have landed, so its
     // report is not taken for theirs.
     manager.flush_pending();
-    platform.advance(FOCUS_ECHO_TTL);
+    platform.give_focus(1);
     manager.handle_event(&WindowEvent::Focused { window: wid(1) });
 
     // Act -- window 1 moves to the primary's workspace 1, out of view,

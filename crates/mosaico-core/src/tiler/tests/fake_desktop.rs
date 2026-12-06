@@ -83,6 +83,10 @@ impl Desktop for FakeDesktop {
         self.cursor
     }
 
+    fn focused(&self) -> Option<WindowId> {
+        self.focused
+    }
+
     /// The windows shown, not minimized, not cloaked and not the shell's,
     /// front to back, as a platform lists them: in the stacking order, and
     /// after it, in the order of their ids, the windows it does not hold.

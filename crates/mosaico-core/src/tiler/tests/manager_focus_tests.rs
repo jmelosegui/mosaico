@@ -100,11 +100,12 @@ fn a_late_report_of_an_earlier_focus_change_is_dropped() {
 }
 
 #[test]
-fn a_focus_report_after_the_echo_has_expired_reaches_the_tiler() {
-    // Arrange -- the platform's clock is the one the manager goes by.
+fn a_focus_report_for_the_window_that_has_focus_reaches_the_tiler() {
+    // Arrange -- the user clicks window 1 right after the change, with
+    // no time going by.
     let platform = FakePlatform::new(1, &[(1, 0), (2, 0)]);
     let mut manager = focused_twice(&platform);
-    platform.advance(FOCUS_ECHO_TTL);
+    platform.give_focus(1);
 
     // Act
     manager.handle_event(&WindowEvent::Focused { window: wid(1) });

@@ -37,6 +37,7 @@ fn resize_in(steps: &[i32]) -> Measured {
             ..Edges::default()
         };
         let at = |rect: crate::Rect| (rect.x + rect.width - 1, rect.center_y());
+        platform.give_focus(1);
         manager.handle_event(&WindowEvent::Focused { window });
         let start = DragStart {
             grab: Some(Grab::Edges(edge)),
@@ -117,6 +118,7 @@ pub(super) fn drag(
     let window = wid(id);
     let rect = platform.window(id).rect;
     let from = (rect.center_x(), rect.y + 10);
+    platform.give_focus(id);
     manager.handle_event(&WindowEvent::Focused { window });
     let start = DragStart {
         grab: Some(Grab::TitleBar),

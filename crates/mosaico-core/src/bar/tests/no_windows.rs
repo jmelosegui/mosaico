@@ -40,6 +40,10 @@ impl Desktop for NoWindows {
         None
     }
 
+    fn focused(&self) -> Option<WindowId> {
+        None
+    }
+
     fn windows_on_screen(&self) -> Vec<WindowId> {
         Vec::new()
     }

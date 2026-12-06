@@ -75,7 +75,6 @@ pub use coalesce::Coalescer;
 pub use decoration_effects::apply_decoration_effect;
 pub use desktop::{Desktop, Display, WindowFacts};
 pub use echo::{Expectations, HIDE_FOCUS_ECHO_TTL};
-pub use echo_focus::FOCUS_ECHO_TTL;
 pub use effect::Effect;
 pub use enumerator::{Enumerator, Insets, WindowDetails};
 pub use hidden::{HiddenWindows, WindowIdentity};

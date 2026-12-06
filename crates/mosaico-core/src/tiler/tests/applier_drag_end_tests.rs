@@ -63,6 +63,7 @@ fn a_dragged_window_that_closes_hides_or_is_minimized_gives_the_pointer_back() {
 fn another_window_taking_focus_during_a_drag_gives_the_pointer_back() {
     // Arrange -- the user clicks window 2.
     let (platform, mut manager) = dragging();
+    platform.give_focus(2);
     manager.handle_event(&WindowEvent::Focused { window: wid(2) });
     platform.take_calls();
 
@@ -86,6 +87,7 @@ fn the_window_the_tiler_gave_focus_reporting_it_keeps_the_pointer_held() {
 
     // Act -- window 2 reports the focus it was given, then the user drops
     // window 1.
+    platform.give_focus(2);
     manager.handle_event(&WindowEvent::Focused { window: wid(2) });
     let reported = platform.take_calls();
     manager.handle_event(&WindowEvent::moved(wid(1)));
@@ -105,6 +107,7 @@ fn the_dragged_window_reporting_focus_keeps_the_pointer_held() {
     let mut manager = start(&platform, None, &still());
     manager.flush_pending();
     manager.handle_event(&WindowEvent::move_started(wid(2)));
+    platform.give_focus(2);
     manager.handle_event(&WindowEvent::Focused { window: wid(2) });
     platform.take_calls();
 

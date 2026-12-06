@@ -130,6 +130,7 @@ fn a_window_restored_from_the_taskbar_then_minimized_and_restored_is_tiled_again
     platform.advance(Duration::from_secs(1));
     platform.edit(2, |w| w.minimized = false);
     manager.handle_event(&WindowEvent::Restored { window: wid(2) });
+    platform.give_focus(2);
     manager.handle_event(&WindowEvent::Focused { window: wid(2) });
 
     // Act -- a second later the user minimizes it, and restores it a
