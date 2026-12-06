@@ -141,3 +141,18 @@ fn a_new_window_opens_on_the_focused_monitor_when_the_pointer_does_not_follow() 
     // Assert
     assert_eq!(h.active(0), vec![1, 2]);
 }
+
+#[test]
+fn a_workspace_switch_right_after_an_app_opens_acts_where_it_opened() {
+    // Arrange -- the app's window opened on monitor 1, and its own focus
+    // report has not come yet.
+    let mut h = launched_from_the_right();
+    h.open(2, 0);
+
+    // Act
+    h.action(Action::GoToWorkspace(2));
+
+    // Assert -- the monitor the app opened on switches, not monitor 0.
+    assert_eq!(h.tiler.monitors()[1].active_workspace(), 1);
+    assert_eq!(h.tiler.monitors()[0].active_workspace(), 0);
+}
