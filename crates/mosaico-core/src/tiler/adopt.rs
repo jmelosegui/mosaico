@@ -107,11 +107,12 @@ impl Tiler {
         self.apply_layout_on(plan, idx);
     }
 
-    /// Adds a window to the focused monitor's active workspace, so new
-    /// windows appear where the user is working, and focuses it.
+    /// Adds a window to the active workspace of the monitor the user is
+    /// on (see `new_window_monitor`), so new windows appear where the
+    /// user is working, and focuses it.
     pub(super) fn add_and_focus(&mut self, plan: &mut Plan, window: WindowId) {
         self.opening.remove(&window);
-        let idx = self.focused_monitor;
+        let idx = self.new_window_monitor(plan);
         if self.monitors.get(idx).is_some() && self.floats_on_return(plan, window) {
             self.adopt_floating(plan, window, idx, true);
             return;

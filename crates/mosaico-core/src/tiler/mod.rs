@@ -44,6 +44,7 @@ mod manager;
 mod min_sizes;
 mod navigation;
 mod navigation_helpers;
+mod new_window_monitor;
 mod orders;
 mod placement;
 mod plan;
