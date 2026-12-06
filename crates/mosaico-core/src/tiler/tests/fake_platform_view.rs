@@ -30,6 +30,11 @@ impl FakePlatform {
         self.shared.desktop.borrow_mut().windows.remove(&wid(id));
     }
 
+    /// Gives a window focus, as the system does by itself.
+    pub(crate) fn give_focus(&self, id: u64) {
+        self.shared.desktop.borrow_mut().focused = Some(wid(id));
+    }
+
     /// The window the platform last gave focus to.
     pub(crate) fn focused(&self) -> Option<WindowId> {
         self.shared.desktop.borrow().focused

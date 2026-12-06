@@ -69,6 +69,8 @@ mod layout_tests;
 mod manager_config_tests;
 #[path = "tests/manager_daemon_tests.rs"]
 mod manager_daemon_tests;
+#[path = "tests/manager_focus_sync_tests.rs"]
+mod manager_focus_sync_tests;
 #[path = "tests/manager_focus_tests.rs"]
 mod manager_focus_tests;
 #[path = "tests/manager_launch_tests.rs"]
