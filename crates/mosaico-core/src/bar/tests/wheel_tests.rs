@@ -74,3 +74,12 @@ fn clearing_forgets_the_fraction_left_over() {
     // Assert
     assert_eq!(step, 0);
 }
+
+#[test]
+fn fractions_smaller_than_the_slack_still_add_up() {
+    // Act -- two thousand turns of a two-thousandth of a notch.
+    let steps = steps(&[0.0005; 2000]);
+
+    // Assert
+    assert_eq!(steps.iter().sum::<i32>(), 1);
+}
