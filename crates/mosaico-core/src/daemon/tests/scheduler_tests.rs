@@ -25,6 +25,8 @@ mod hold_tests;
 mod input_tests;
 #[path = "scheduler_motion_tests.rs"]
 mod motion_tests;
+#[path = "scheduler_no_wait_tests.rs"]
+mod no_wait_tests;
 #[path = "scheduler_settle_tests.rs"]
 mod settle_tests;
 #[path = "scheduler_wheel_tests.rs"]

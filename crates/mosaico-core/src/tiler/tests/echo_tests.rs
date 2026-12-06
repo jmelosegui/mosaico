@@ -1,4 +1,4 @@
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::WindowEvent;
 use crate::config::HidingBehaviour;
@@ -211,25 +211,33 @@ fn applying_the_held_focus_change_releases_it() {
 }
 
 #[test]
-fn focus_report_for_a_window_just_hidden_is_an_echo() {
-    // Arrange -- the switch hid the window that had focus.
+fn focus_report_for_a_window_just_hidden_that_lost_focus_is_dropped() {
+    // Arrange -- the switch hid the window that had focus, and focused
+    // window 2.
     let now = Instant::now();
     let mut ex = Expectations::default();
     ex.applied(&hide(1, HidingBehaviour::Cloak), now);
-    let has_focus = Some(wid(1));
 
-    // Act / Assert
-    let soon = now + Duration::from_millis(100);
-    assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(1) }, has_focus, soon)
-            .is_some()
-    );
-    let late = now + HIDE_FOCUS_ECHO_TTL;
-    assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(1) }, has_focus, late)
-            .is_none(),
-        "picking it from the taskbar later is the user"
-    );
+    // Act
+    let echo = ex.echo(&WindowEvent::Focused { window: wid(1) }, Some(wid(2)), now);
+
+    // Assert
+    assert!(echo.is_some());
+}
+
+#[test]
+fn a_window_just_hidden_that_has_focus_is_followed_at_once() {
+    // Arrange -- the user picks the window from the taskbar right after
+    // the switch hid it, with no time going by.
+    let now = Instant::now();
+    let mut ex = Expectations::default();
+    ex.applied(&hide(1, HidingBehaviour::Cloak), now);
+
+    // Act
+    let echo = ex.echo(&WindowEvent::Focused { window: wid(1) }, Some(wid(1)), now);
+
+    // Assert
+    assert_eq!(echo, None);
 }
 
 #[test]
