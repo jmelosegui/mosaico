@@ -33,6 +33,9 @@ pub(super) struct PointerHold {
     dragged: Option<WindowId>,
     /// The window the pointer goes to once the drag ends.
     owed: Option<WindowId>,
+    /// Whether the tiler gave the keys to the desktop while the drag held
+    /// the pointer, and the desktop has yet to report taking them.
+    desktop: bool,
 }
 
 impl Applier {
@@ -75,6 +78,13 @@ impl Applier {
         self.pointer.owed = Some(window);
     }
 
+    /// Notes that the tiler gave the keys to the desktop while the drag
+    /// holds the pointer, so that the desktop reporting it does not count
+    /// as another window taking focus.
+    pub(super) fn desktop_focused(&mut self) {
+        self.pointer.desktop = true;
+    }
+
     /// Ends the drag of `window`, if it holds the pointer, and puts the
     /// pointer where it was last asked to go meanwhile: at the center of
     /// that window, once a placement held back for it is made, if it is
@@ -91,6 +101,7 @@ impl Applier {
             return;
         }
         self.pointer.dragged = None;
+        self.pointer.desktop = false;
         if let Some(owed) = self.pointer.owed.take().filter(|&w| Some(w) == focused)
             && let Some(effect) = self.held.admit(Effect::CenterCursor { window: owed }, now)
         {
@@ -110,9 +121,12 @@ impl PointerHold {
 
     /// Lets the pointer go, without moving it, when `window`, owned by
     /// `owner`, took focus, unless it is the one dragged, the one the
-    /// tiler has `focused`, or a window that one owns.
+    /// tiler has `focused`, a window that one owns, or the desktop the
+    /// tiler gave the keys to, which is the first window to report focus
+    /// while the tiler has none.
     fn focused(&mut self, window: WindowId, owner: Option<WindowId>, focused: Option<WindowId>) {
-        let ours = focused.is_some_and(|f| f == window || Some(f) == owner);
+        let desktop = focused.is_none() && std::mem::take(&mut self.desktop);
+        let ours = desktop || focused.is_some_and(|f| f == window || Some(f) == owner);
         if self.dragged.is_some_and(|w| w != window) && !ours {
             *self = Self::default();
         }
