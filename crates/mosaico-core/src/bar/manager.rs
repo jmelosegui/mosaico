@@ -117,6 +117,7 @@ impl BarManager {
             let state = states.get(bar.id.monitor);
             bar.tiled = state.is_some();
             let state = state.unwrap_or(&fallback);
+            bar.shows_workspace(state.active_workspace);
             bar.let_through(!self.config.mouse.enabled || state.maximized);
             let content = BarContent::build(&self.config, state, &readings);
             bar.draw(&self.config, &content, state);

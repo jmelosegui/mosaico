@@ -28,7 +28,7 @@ the pointer does.
 | `crates/mosaico-core/src/bar/pointer.rs` | `BarId`, `Button`, `PointerEvent`, `PointerSink` -- what a platform reports, and where |
 | `crates/mosaico-core/src/bar/region.rs` | `ItemRegion`, `BarTarget`, `WidgetRef`, `BarSide`, `hit()` -- where a bar drew its items, and which one the pointer is over |
 | `crates/mosaico-core/src/bar/press.rs` | `Press` -- a press and a release on the same item is a click |
-| `crates/mosaico-core/src/bar/wheel.rs` | `WheelSteps`, `WHEEL_QUIET` -- wheel turns added up until the wheel goes quiet |
+| `crates/mosaico-core/src/bar/wheel.rs` | `WheelSteps` -- wheel turns added up into whole notches |
 | `crates/mosaico-core/src/bar/widget_text.rs` | Each widget's text, and when it shows |
 | `crates/mosaico-core/src/bar/state.rs` | `BarState` -- what a monitor's bar shows of the tiler and daemon |
 | `crates/mosaico-core/src/bar/readings.rs` | `SystemReadings` -- CPU, memory, media and time for one refresh |
@@ -326,8 +326,8 @@ its side is added back on the next start; to hide a widget, set
   its items went, and whether the tiler has a state for its monitor; does
   nothing while no monitor has a bar
 - `pointer(bar, event, now)` -- what the pointer did on a bar, and the action
-  it asks for, if any; `wheel_due()` and `take_wheel(now)` -- the wheel's
-  turns, once they are due (see [Pointer Input](#pointer-input))
+  it asks for, if any, a workspace switch for each whole notch the
+  wheel turns included (see [Pointer Input](#pointer-input))
 - `bar_height()` -- returns the bar height while at least one monitor has a
   bar, 0 otherwise, so a bar that no monitor gets reserves no space (the
   tiler reads an empty monitor list as every monitor)
@@ -440,17 +440,18 @@ defaults (`ClickBinding::defaults()`), merged by `WidgetClicks`:
    [Widget Clicks](#widget-clicks)), and on a bar whose monitor the tiler had
    no state for when it was drawn, for nothing.
 5. Wheel turns add up in `WheelSteps`, fractions of a notch from a touchpad
-   or a high-resolution wheel included, in both directions. Once
-   `WHEEL_QUIET` (120 ms) passed since the last turn, `take_wheel(now)`
-   asks for one `GoToWorkspace`, to the workspace that many whole steps
-   from the one the bar shows, stepping as `goto-workspace-next` does with
-   the `wrap` of its `BarState`. A fraction of a notch left over adds up
-   with the next turns, unless they go the other way or come a second or
-   more after the last one, or the bars are made again. A press on the bar
-   drops the turns waiting there, and so does a switch of its monitor made
-   some other way meanwhile, such as with a key: they were turned from the
-   workspace the bar showed as they began. With `scroll = "none"` the wheel
-   does nothing.
+   or a high-resolution wheel included. Each whole notch asks for a
+   `GoToWorkspace` as the turn that completes it comes, to the workspace one
+   step from the one the bar shows, stepping as `goto-workspace-next` does
+   with the `wrap` of its `BarState`; nothing waits for the wheel to stop. The
+   daemon carries each switch out and refreshes the bars before it reads the
+   next turn, so a flick of three notches switches three times, one workspace
+   at a time. A fraction of a notch left over adds up with the next turns,
+   however slowly they come, unless they go the other way, a press lands on
+   the bar, the bar shows a workspace the wheel did not take it to (its
+   monitor was switched some other way, such as with a key, even if it came
+   back), or the bars are made again. With `scroll = "none"` the wheel does
+   nothing.
 6. The daemon carries the action out with `carry_out()`, the way it carries
    out a hotkey's, with its origin, so it honours the workspace mode.
    `toggle-pause` is handled there, whichever bar asks. Pausing pauses the
@@ -523,10 +524,8 @@ draws.
 
 The bars' window procedures run when the daemon drains its message queue, at
 the top of each loop iteration, so a click can wait up to `PUMP_INTERVAL`
-(50 ms) and can run after a key pressed just after it. The scheduler ends
-the loop's wait when the wheel's turns are due, and runs the wheel step then
-(see [daemon.md](daemon.md#main-loop)), so the switch comes `WHEEL_QUIET`
-after the last turn.
+(50 ms) and can run after a key pressed just after it. A turn of the wheel is
+handled the same way, and the switch it completes is carried out with it.
 
 ### The Wheel and the Windows Settings
 

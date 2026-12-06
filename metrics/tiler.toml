@@ -37,12 +37,12 @@ show_border = 4
 
 [bar_scroll_burst]
 border_renders = 1
-calls = 6
+calls = 8
 drop_border = 1
 focus = 1
 hide = 1
 show = 1
-show_border = 2
+show_border = 4
 
 [close_one_of_4]
 border_renders = 2
