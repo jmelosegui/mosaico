@@ -22,6 +22,8 @@ pub(crate) use window::FakeWindow;
 pub(crate) struct FakeDesktop {
     pub(crate) windows: HashMap<WindowId, FakeWindow>,
     pub(crate) cursor: Option<(i32, i32)>,
+    /// How many monitors of [`displays`](super::displays) the desktop has.
+    pub(crate) monitors: usize,
     pub(crate) focused: Option<WindowId>,
     /// Border overlays, as the platform keeps them: one per window,
     /// created when first drawn and destroyed by `DropBorder`. The value
@@ -83,9 +85,12 @@ impl Desktop for FakeDesktop {
         self.cursor
     }
 
-    /// The monitors of [`displays`](super::displays), side by side.
+    /// The one of the first `monitors` of [`displays`](super::displays),
+    /// side by side, the point is on or nearest, or `None` with none.
     fn monitor_at(&self, x: i32, _y: i32) -> Option<MonitorId> {
-        Some(MonitorId::from_raw(x.max(0).div_euclid(super::MON_W) as u64))
+        let last = self.monitors.checked_sub(1)?;
+        let index = usize::try_from(x / super::MON_W).unwrap_or(0).min(last);
+        Some(MonitorId::from_raw(index as u64))
     }
 
     fn focused(&self) -> Option<WindowId> {

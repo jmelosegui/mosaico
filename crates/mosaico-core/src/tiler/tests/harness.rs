@@ -36,7 +36,10 @@ impl Harness {
         monitors: usize,
         windows: &[(u64, usize)],
     ) -> Self {
-        let mut desktop = FakeDesktop::default();
+        let mut desktop = FakeDesktop {
+            monitors,
+            ..FakeDesktop::default()
+        };
         for &(id, mon) in windows {
             desktop.windows.insert(wid(id), FakeWindow::app(mon));
             desktop.raise(wid(id));

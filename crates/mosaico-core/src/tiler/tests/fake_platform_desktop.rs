@@ -41,8 +41,15 @@ impl Desktop for FakePlatform {
         self.shared.desktop.borrow().cursor()
     }
 
-    fn monitor_at(&self, x: i32, y: i32) -> Option<MonitorId> {
-        self.shared.desktop.borrow().monitor_at(x, y)
+    /// The one of the displays, side by side as [`displays`](super::super::displays)
+    /// lays them out, the point is on or nearest.
+    fn monitor_at(&self, x: i32, _y: i32) -> Option<MonitorId> {
+        let displays = self.shared.displays.borrow();
+        let last = displays.len().checked_sub(1)?;
+        let index = usize::try_from(x / super::super::MON_W)
+            .unwrap_or(0)
+            .min(last);
+        Some(displays[index].id)
     }
 
     fn focused(&self) -> Option<WindowId> {
