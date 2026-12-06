@@ -254,9 +254,9 @@ pill, with the active workspace highlighted in the configured
 The bar switches workspaces on its own monitor. A left click on a workspace
 number goes to that workspace, every monitor in global mode, with focus
 going to the clicked monitor. The wheel over the bar steps through the
-workspaces, up or left to the one before and down or right to the one after:
-its turns add up, and one switch is made, to the workspace they add up to,
-once the wheel goes quiet. A click on the bar of the focused monitor focuses
+workspaces, up or left to the one before and down or right to the one after,
+once for each notch as it is turned; fractions of a notch from a touchpad
+add up to one. A click on the bar of the focused monitor focuses
 what the key would; one on another monitor's bar moves focus there first.
 The pointer stays where it is either way. See
 [status-bar.md](status-bar.md#pointer-input).
