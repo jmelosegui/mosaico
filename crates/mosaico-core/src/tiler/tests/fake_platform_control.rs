@@ -51,6 +51,7 @@ impl WindowControl for FakePlatform {
 
     fn focus_desktop(&self) -> Result<()> {
         self.record(Call::FocusDesktop);
+        self.give_focus(super::DESKTOP);
         Ok(())
     }
 

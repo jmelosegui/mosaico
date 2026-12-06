@@ -23,6 +23,10 @@ use super::{FakeDesktop, FakeWindow, displays};
 
 pub(crate) use calls::Call;
 
+/// The desktop window, which takes the keys when the tiler gives focus to
+/// no window.
+pub(crate) const DESKTOP: u64 = 90;
+
 #[path = "fake_platform_calls.rs"]
 mod calls;
 #[path = "fake_platform_control.rs"]
