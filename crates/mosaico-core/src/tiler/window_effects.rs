@@ -40,6 +40,14 @@ pub fn apply_window_effect(effect: &Effect, desktop: &dyn Desktop, windows: &dyn
                 center_cursor(window, desktop, windows);
             }
         }
+        Effect::FocusDesktop { area, move_cursor } => {
+            if let Err(e) = windows.focus_desktop() {
+                crate::log_debug!("focus the desktop failed: {}", e);
+            }
+            if move_cursor && let Err(e) = windows.move_cursor(area.center_x(), area.center_y()) {
+                crate::log_debug!("move the pointer failed: {}", e);
+            }
+        }
         Effect::CenterCursor { window } => center_cursor(window, desktop, windows),
         Effect::Close { window } => report("close", window, windows.close(window)),
         Effect::Minimize { window } => report("minimize", window, windows.minimize(window)),

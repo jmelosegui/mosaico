@@ -65,6 +65,7 @@ pub fn apply_decoration_effect(effect: &Effect, decorations: &mut dyn Decoration
         | Effect::Show { .. }
         | Effect::Reveal { .. }
         | Effect::Focus { .. }
+        | Effect::FocusDesktop { .. }
         | Effect::CenterCursor { .. }
         | Effect::Close { .. }
         | Effect::Minimize { .. }

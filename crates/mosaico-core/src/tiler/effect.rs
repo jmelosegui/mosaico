@@ -66,6 +66,16 @@ pub enum Effect {
         /// Whether to put the pointer on the window afterwards.
         move_cursor: bool,
     },
+    /// Give keyboard focus to the desktop, so that no window has it, as
+    /// when the user lands on an empty workspace. Held back like
+    /// [`Focus`](Self::Focus), and the last focus change of either kind
+    /// wins.
+    FocusDesktop {
+        /// The work area of the monitor landed on.
+        area: Rect,
+        /// Whether to put the pointer at the center of `area` afterwards.
+        move_cursor: bool,
+    },
     /// Put the pointer at the center of a window, once it is in place.
     CenterCursor {
         /// The window.

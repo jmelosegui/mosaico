@@ -47,6 +47,21 @@ impl Tiler {
         self.keep_floats_in_front(plan, window);
     }
 
+    /// Leaves no window focused, for monitor `mon` whose workspace on
+    /// screen is empty: the desktop takes keyboard focus, so keys no longer
+    /// reach the window focused before, and the pointer goes to the middle
+    /// of the monitor when it follows focus.
+    pub(super) fn focus_nothing(&mut self, plan: &mut Plan, mon: usize, from_mouse: bool) {
+        self.focused_window = None;
+        let Some(area) = self.monitors.get(mon).map(|m| m.work_area) else {
+            return;
+        };
+        plan.emit(Effect::FocusDesktop {
+            area,
+            move_cursor: self.mouse.follows_focus && !from_mouse && !plan.from_pointer,
+        });
+    }
+
     /// Puts the pointer back on the focused window after it moved, when
     /// the pointer follows focus and the step does not answer the pointer.
     pub(super) fn center_cursor_on_focused(&self, plan: &mut Plan) {
@@ -79,11 +94,10 @@ impl Tiler {
         match focus_target(self.monitors[mon].active_ws()) {
             Some(window) => self.focus_window(plan, window, false),
             None => {
-                self.focused_window = None;
+                self.focus_nothing(plan, mon, false);
                 self.update_border(plan);
             }
         }
-        self.park_focus_if_empty(plan);
     }
 
     /// Focuses the first window on the first monitor at startup.
@@ -134,10 +148,7 @@ impl Tiler {
         } else if self.focused_window.is_some_and(|w| hiding.contains(&w)) {
             match focus_target(self.monitors[self.focused_monitor].active_ws()) {
                 Some(window) => self.take_focus(plan, window, false),
-                None => {
-                    self.focused_window = None;
-                    self.park_focus_if_empty(plan);
-                }
+                None => self.focus_nothing(plan, self.focused_monitor, false),
             }
         }
     }

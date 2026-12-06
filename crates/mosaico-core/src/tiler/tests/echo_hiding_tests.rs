@@ -37,7 +37,7 @@ fn a_hide_report_comes_from_the_application_where_hiding_reports_nothing() {
     ex.applied(&hide(1, HidingBehaviour::Hide), now);
 
     // Act
-    let echo = ex.echo(&WindowEvent::Hidden { window: wid(1) }, now);
+    let echo = ex.echo(&WindowEvent::Hidden { window: wid(1) }, None, now);
 
     // Assert
     assert_eq!(echo, None);
@@ -52,11 +52,11 @@ fn a_hide_report_is_an_echo_where_even_cloaking_reports_one() {
 
     // Act / Assert
     assert!(
-        ex.echo(&WindowEvent::Hidden { window: wid(1) }, now)
+        ex.echo(&WindowEvent::Hidden { window: wid(1) }, None, now)
             .is_some()
     );
     assert!(
-        ex.echo(&WindowEvent::Minimized { window: wid(1) }, now)
+        ex.echo(&WindowEvent::Minimized { window: wid(1) }, None, now)
             .is_some()
     );
 }
@@ -81,11 +81,11 @@ fn a_restore_is_expected_only_where_showing_reports_one() {
 
     // Assert
     assert_eq!(
-        ex.echo(&WindowEvent::Restored { window: wid(1) }, now),
+        ex.echo(&WindowEvent::Restored { window: wid(1) }, None, now),
         None
     );
     assert!(
-        ex.echo(&WindowEvent::Restored { window: wid(2) }, now)
+        ex.echo(&WindowEvent::Restored { window: wid(2) }, None, now)
             .is_some()
     );
 }
@@ -101,7 +101,7 @@ fn hiding_a_way_the_platform_lacks_expects_no_report() {
     ex.applied(&hide(1, HidingBehaviour::Minimize), now);
 
     // Act
-    let echo = ex.echo(&WindowEvent::Minimized { window: wid(1) }, now);
+    let echo = ex.echo(&WindowEvent::Minimized { window: wid(1) }, None, now);
 
     // Assert
     assert_eq!(echo, None);

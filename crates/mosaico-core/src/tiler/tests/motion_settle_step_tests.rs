@@ -25,6 +25,7 @@ fn a_step_past_the_grace_with_transitions_off_decides_as_from_startup() {
     config.workspaces.mode = WorkspaceMode::PerMonitor;
     let platform = FakePlatform::new(2, &[(1, 1), (2, 1)]);
     let mut manager = start(&platform, None, &config);
+    platform.give_focus(1);
     manager.handle_event(&WindowEvent::Focused { window: wid(1) });
     swap(&mut manager);
     settle(&platform, &mut manager);

@@ -102,15 +102,17 @@ fn entering_an_empty_monitor_clears_focus_and_parks_it() {
 }
 
 #[test]
-fn a_focus_restore_elsewhere_does_not_move_a_parked_monitor() {
+fn a_launcher_closing_over_an_empty_monitor_leaves_focus_there() {
     // Arrange -- the user went to the empty second monitor, pointer
-    // and all, and a launcher took and released focus.
+    // and all, which gave the keys to the desktop.
     let mut h = Harness::new(2, &[(1, 0)]);
     h.action(Action::Focus(Direction::Right));
     h.desktop.cursor = Some((MON_W + 500, 500));
 
-    // Act -- the OS hands focus back to the window on monitor 0.
-    h.event(WindowEvent::Focused { window: wid(1) });
+    // Act -- a launcher, not a window mosaico tiles, takes focus and
+    // hands it back to the desktop, which is not tiled either.
+    h.event(WindowEvent::Focused { window: wid(50) });
+    h.event(WindowEvent::Focused { window: wid(51) });
     h.open(2, 0);
 
     // Assert -- the new window opens where the user is.

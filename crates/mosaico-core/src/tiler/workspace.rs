@@ -68,20 +68,13 @@ impl Tiler {
             if let Some(window) = focus_target(self.monitors[mon_idx].active_ws()) {
                 self.focus_window(plan, window, false);
             } else {
-                self.focused_window = None;
+                self.focus_nothing(plan, mon_idx, false);
                 self.update_border(plan);
             }
         }
 
         for window in leaving {
             self.hidden_how.hide(plan, window, how);
-        }
-
-        // An empty workspace has nothing able to hold focus, so pin the
-        // monitor until something resolves it. Only on the monitor the
-        // user went to: in global mode the others just follow along.
-        if refocus {
-            self.park_focus_if_empty(plan);
         }
 
         crate::log_debug!(

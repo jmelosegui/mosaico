@@ -22,6 +22,7 @@ use std::time::Instant;
 
 use crate::{WindowEvent, WindowId};
 
+use super::super::drag::focus_is_ours;
 use super::super::{Desktop, Effect, Platform};
 use super::Applier;
 
@@ -40,9 +41,9 @@ impl Applier {
     /// the pointer, a new drag in place of one whose end was never
     /// reported, and the window leaving lets it go, when `desktop`
     /// agrees that it left. So does a report that another window took
-    /// focus, unless it is an `echo`, the window the tiler has `focused`,
-    /// or a window that one owns, as a dialog the system gives focus in
-    /// its place.
+    /// focus, unless it is an `echo` or the tiler's doing by the rule of
+    /// `focus_is_ours`: the window the tiler has `focused`, a window that
+    /// one owns, or the desktop when the tiler has no window focused.
     pub(super) fn drag_seen(
         &mut self,
         event: &WindowEvent,
@@ -57,7 +58,8 @@ impl Applier {
             WindowEvent::Hidden { window } if !desktop.is_visible(window) => hold.left(window),
             WindowEvent::Minimized { window } if desktop.is_minimized(window) => hold.left(window),
             WindowEvent::Focused { window } if !echo => {
-                hold.focused(window, desktop.owner(window), focused);
+                let (owner, is_desktop) = (desktop.owner(window), desktop.is_desktop(window));
+                hold.focused(window, focus_is_ours(window, owner, is_desktop, focused));
             }
             _ => {}
         }
@@ -108,11 +110,9 @@ impl PointerHold {
         }
     }
 
-    /// Lets the pointer go, without moving it, when `window`, owned by
-    /// `owner`, took focus, unless it is the one dragged, the one the
-    /// tiler has `focused`, or a window that one owns.
-    fn focused(&mut self, window: WindowId, owner: Option<WindowId>, focused: Option<WindowId>) {
-        let ours = focused.is_some_and(|f| f == window || Some(f) == owner);
+    /// Lets the pointer go, without moving it, when `window` took focus,
+    /// unless it is the one dragged or that is `ours`, the tiler's doing.
+    fn focused(&mut self, window: WindowId, ours: bool) {
         if self.dragged.is_some_and(|w| w != window) && !ours {
             *self = Self::default();
         }

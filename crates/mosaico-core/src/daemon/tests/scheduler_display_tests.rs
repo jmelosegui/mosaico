@@ -1,14 +1,11 @@
 //! Where a display change comes among what a wake runs: first, so what
 //! moves stops before anything else lays windows out for the old layout.
 
-use crate::tiler::MAX_HOLD;
-
 use super::*;
 
 #[test]
 fn a_display_change_in_the_wake_that_flushes_is_noted_before_the_flush() {
-    // Arrange -- messages have ended every wait early since the loop
-    // first waited with a swap held, so the cap has passed.
+    // Arrange -- a swap is held while a message is handled.
     let t0 = Instant::now();
     let mut scheduler = Scheduler::default();
     let held = Some(t0);
@@ -16,8 +13,8 @@ fn a_display_change_in_the_wake_that_flushes_is_noted_before_the_flush() {
     scheduler.step(received(vec![event(titled(1))]), t0 + ms(10));
 
     // Act -- the display changes as the loop gets back to waiting.
-    let wait = scheduler.begin_wait(held, None, None, t0 + MAX_HOLD);
-    let steps = scheduler.step(display_changed(), t0 + MAX_HOLD);
+    let wait = scheduler.begin_wait(held, None, None, t0 + ms(11));
+    let steps = scheduler.step(display_changed(), t0 + ms(11));
 
     // Assert -- what moves stops first, so the swap the flush releases is
     // not stopped before its first frame.

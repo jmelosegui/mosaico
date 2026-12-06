@@ -12,6 +12,7 @@ use crate::{Action, WindowEvent};
 /// Four windows on one monitor, with window 2 focused and floated.
 fn floated() -> (FakePlatform, Manager) {
     let (platform, mut manager) = four();
+    platform.give_focus(2);
     manager.handle_event(&WindowEvent::Focused { window: wid(2) });
     manager.handle_action(&Action::ToggleFloat);
     manager.flush_pending();
@@ -21,6 +22,7 @@ fn floated() -> (FakePlatform, Manager) {
 /// Window 2 of four, focused, floats and is tiled again.
 pub(super) fn on_and_off() -> Measured {
     let (platform, mut manager) = four();
+    platform.give_focus(2);
     manager.handle_event(&WindowEvent::Focused { window: wid(2) });
     manager.flush_pending();
     on((platform, manager), |manager| {

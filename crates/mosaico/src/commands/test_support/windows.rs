@@ -91,4 +91,8 @@ impl WindowControl for World {
     fn move_cursor(&self, _: i32, _: i32) -> Result<()> {
         Ok(())
     }
+
+    fn focus_desktop(&self) -> Result<()> {
+        Ok(())
+    }
 }

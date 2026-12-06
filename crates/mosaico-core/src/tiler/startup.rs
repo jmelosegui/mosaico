@@ -61,7 +61,7 @@ impl Tiler {
         displays: &[Display],
         windows: &[WindowId],
         desktop: &dyn Desktop,
-        now: Instant,
+        _now: Instant,
     ) -> (Self, Vec<Effect>) {
         let workspace_layouts: Vec<LayoutKind> = (1..=MAX_WORKSPACES)
             .map(|n| {
@@ -106,14 +106,13 @@ impl Tiler {
             focused_window: None,
             focused_maximized: false,
             filling: bar_states::Filling::default(),
-            empty_focus_claim: None,
             adopt_rejected: HashSet::new(),
             opening: HashSet::new(),
             min_sizes: super::min_sizes::MinSizes::default(),
             floats: super::floating::Floats::default(),
         };
 
-        let mut plan = Plan::new(desktop, now);
+        let mut plan = Plan::new(desktop);
         for &window in windows {
             if tiler.is_tileable(&plan, window)
                 && let Some(idx) = tiler.monitor_index_for(&plan, window)

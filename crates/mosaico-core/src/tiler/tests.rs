@@ -35,8 +35,8 @@ mod decoration_effects_tests;
 mod display_focus_tests;
 #[path = "tests/display_tests.rs"]
 mod display_tests;
-#[path = "tests/empty_focus_tests.rs"]
-mod empty_focus_tests;
+#[path = "tests/empty_workspace_focus_tests.rs"]
+mod empty_workspace_focus_tests;
 #[path = "tests/event_tests.rs"]
 mod event_tests;
 #[path = "tests/fake_desktop.rs"]
@@ -69,6 +69,8 @@ mod layout_tests;
 mod manager_config_tests;
 #[path = "tests/manager_daemon_tests.rs"]
 mod manager_daemon_tests;
+#[path = "tests/manager_focus_sync_tests.rs"]
+mod manager_focus_sync_tests;
 #[path = "tests/manager_focus_tests.rs"]
 mod manager_focus_tests;
 #[path = "tests/manager_launch_tests.rs"]

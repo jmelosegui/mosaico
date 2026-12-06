@@ -2,10 +2,10 @@ use std::mem;
 
 use mosaico_core::tiler::Display;
 use mosaico_core::{Error, MonitorId, Rect, Result, WindowId};
-use windows::Win32::Foundation::{LPARAM, RECT};
+use windows::Win32::Foundation::{LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Gdi::{
-    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTOPRIMARY, MONITORINFO,
-    MONITORINFOEXW, MonitorFromWindow,
+    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST,
+    MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MONITORINFOEXW, MonitorFromPoint, MonitorFromWindow,
 };
 use windows::core::BOOL;
 
@@ -25,6 +25,14 @@ pub(crate) fn monitor_id_for_window(window: WindowId) -> MonitorId {
     let hwnd = crate::window::Window::from_id(window).hwnd();
     // SAFETY: MonitorFromWindow is a read-only query on a window handle.
     let hmonitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY) };
+    monitor_id(hmonitor)
+}
+
+/// Returns the monitor ID for the monitor a point is on, taskbars included,
+/// or the nearest one when the point is on none.
+pub(crate) fn monitor_id_at(x: i32, y: i32) -> MonitorId {
+    // SAFETY: MonitorFromPoint is a read-only query on a point.
+    let hmonitor = unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST) };
     monitor_id(hmonitor)
 }
 

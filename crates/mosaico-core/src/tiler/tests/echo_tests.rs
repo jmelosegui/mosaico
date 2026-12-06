@@ -1,9 +1,8 @@
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::WindowEvent;
 use crate::config::HidingBehaviour;
 use crate::id::wid;
-use crate::tiler::echo_focus::FOCUS_ECHO_TTL;
 
 use super::*;
 
@@ -30,11 +29,11 @@ fn hide_report_for_a_window_we_hid_is_an_echo() {
 
     // Act / Assert
     assert!(
-        ex.echo(&WindowEvent::Hidden { window: wid(1) }, now)
+        ex.echo(&WindowEvent::Hidden { window: wid(1) }, None, now)
             .is_some()
     );
     assert!(
-        ex.echo(&WindowEvent::Hidden { window: wid(2) }, now)
+        ex.echo(&WindowEvent::Hidden { window: wid(2) }, None, now)
             .is_none()
     );
 }
@@ -48,7 +47,7 @@ fn minimize_report_for_a_window_we_minimized_is_an_echo() {
 
     // Act / Assert
     assert!(
-        ex.echo(&WindowEvent::Minimized { window: wid(1) }, now)
+        ex.echo(&WindowEvent::Minimized { window: wid(1) }, None, now)
             .is_some()
     );
 }
@@ -62,7 +61,7 @@ fn hide_report_for_a_cloaked_window_comes_from_the_application() {
 
     // Act / Assert
     assert!(
-        ex.echo(&WindowEvent::Hidden { window: wid(1) }, now)
+        ex.echo(&WindowEvent::Hidden { window: wid(1) }, None, now)
             .is_none()
     );
 }
@@ -73,7 +72,7 @@ fn showing_a_window_whose_hide_was_reported_ends_the_hide_expectation() {
     let now = Instant::now();
     let mut ex = Expectations::default();
     ex.applied(&hide(1, HidingBehaviour::Hide), now);
-    ex.echo(&WindowEvent::Hidden { window: wid(1) }, now);
+    ex.echo(&WindowEvent::Hidden { window: wid(1) }, None, now);
 
     // Act
     ex.applied(
@@ -86,7 +85,7 @@ fn showing_a_window_whose_hide_was_reported_ends_the_hide_expectation() {
 
     // Assert
     let report = WindowEvent::Hidden { window: wid(1) };
-    assert!(ex.echo(&report, now).is_none());
+    assert!(ex.echo(&report, None, now).is_none());
 }
 
 #[test]
@@ -105,11 +104,11 @@ fn restoring_a_window_we_minimized_is_an_echo_once() {
 
     // Act / Assert -- the user restoring it later is real.
     assert!(
-        ex.echo(&WindowEvent::Restored { window: wid(1) }, now)
+        ex.echo(&WindowEvent::Restored { window: wid(1) }, None, now)
             .is_some()
     );
     assert!(
-        ex.echo(&WindowEvent::Restored { window: wid(1) }, now)
+        ex.echo(&WindowEvent::Restored { window: wid(1) }, None, now)
             .is_none()
     );
 }
@@ -131,51 +130,47 @@ fn showing_a_window_we_did_not_minimize_expects_no_restore() {
 
     // Assert
     assert!(
-        ex.echo(&WindowEvent::Restored { window: wid(1) }, now)
+        ex.echo(&WindowEvent::Restored { window: wid(1) }, None, now)
             .is_none()
     );
 }
 
 #[test]
-fn focus_report_for_an_earlier_target_is_stale() {
-    // Arrange -- the user pressed alt+l twice in quick succession.
+fn a_focus_report_for_a_window_that_no_longer_has_focus_is_dropped() {
+    // Arrange -- the user pressed alt+l twice in quick succession, and
+    // window 2 has focus by the time the report for window 1 is handled.
     let now = Instant::now();
     let mut ex = Expectations::default();
     ex.applied(&focus(1), now);
-    ex.applied(&focus(2), now + Duration::from_millis(50));
-    let later = now + Duration::from_millis(300);
+    ex.applied(&focus(2), now);
+    let has_focus = Some(wid(2));
 
     // Act / Assert
     assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(1) }, later)
+        ex.echo(&WindowEvent::Focused { window: wid(1) }, has_focus, now)
             .is_some()
     );
     assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(2) }, later)
-            .is_none()
-    );
-    assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(3) }, later)
+        ex.echo(&WindowEvent::Focused { window: wid(2) }, has_focus, now)
             .is_none()
     );
 }
 
 #[test]
-fn stale_focus_reports_expire() {
-    // Arrange
+fn a_focus_report_for_the_window_that_has_focus_is_followed() {
+    // Arrange -- focus went to window 1 and then window 2 an instant
+    // ago, and the system has since given it back to window 1, as when
+    // window 2 closes.
     let now = Instant::now();
     let mut ex = Expectations::default();
     ex.applied(&focus(1), now);
     ex.applied(&focus(2), now);
 
-    // Act -- well after the reports could still be in flight.
-    let later = now + FOCUS_ECHO_TTL + Duration::from_millis(1);
+    // Act
+    let echo = ex.echo(&WindowEvent::Focused { window: wid(1) }, Some(wid(1)), now);
 
     // Assert
-    assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(1) }, later)
-            .is_none()
-    );
+    assert_eq!(echo, None);
 }
 
 #[test]
@@ -188,11 +183,11 @@ fn other_focus_reports_wait_while_a_focus_change_is_held() {
     // Act / Assert
     assert!(ex.is_focus_held());
     assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(1) }, now)
+        ex.echo(&WindowEvent::Focused { window: wid(1) }, Some(wid(1)), now)
             .is_some()
     );
     assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(2) }, now)
+        ex.echo(&WindowEvent::Focused { window: wid(2) }, Some(wid(2)), now)
             .is_none()
     );
 }
@@ -210,30 +205,39 @@ fn applying_the_held_focus_change_releases_it() {
     // Assert
     assert!(!ex.is_focus_held());
     assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(3) }, now)
+        ex.echo(&WindowEvent::Focused { window: wid(3) }, Some(wid(3)), now)
             .is_none()
     );
 }
 
 #[test]
-fn focus_report_for_a_window_just_hidden_is_an_echo() {
-    // Arrange -- the switch hid the window that had focus.
+fn focus_report_for_a_window_just_hidden_that_lost_focus_is_dropped() {
+    // Arrange -- the switch hid the window that had focus, and focused
+    // window 2.
     let now = Instant::now();
     let mut ex = Expectations::default();
     ex.applied(&hide(1, HidingBehaviour::Cloak), now);
 
-    // Act / Assert
-    let soon = now + Duration::from_millis(100);
-    assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(1) }, soon)
-            .is_some()
-    );
-    let late = now + HIDE_FOCUS_ECHO_TTL;
-    assert!(
-        ex.echo(&WindowEvent::Focused { window: wid(1) }, late)
-            .is_none(),
-        "picking it from the taskbar later is the user"
-    );
+    // Act
+    let echo = ex.echo(&WindowEvent::Focused { window: wid(1) }, Some(wid(2)), now);
+
+    // Assert
+    assert!(echo.is_some());
+}
+
+#[test]
+fn a_window_just_hidden_that_has_focus_is_followed_at_once() {
+    // Arrange -- the user picks the window from the taskbar right after
+    // the switch hid it, with no time going by.
+    let now = Instant::now();
+    let mut ex = Expectations::default();
+    ex.applied(&hide(1, HidingBehaviour::Cloak), now);
+
+    // Act
+    let echo = ex.echo(&WindowEvent::Focused { window: wid(1) }, Some(wid(1)), now);
+
+    // Assert
+    assert_eq!(echo, None);
 }
 
 #[test]
@@ -244,12 +248,12 @@ fn destroyed_windows_are_forgotten() {
     ex.applied(&hide(1, HidingBehaviour::Hide), now);
 
     // Act
-    let destroyed = ex.echo(&WindowEvent::Destroyed { window: wid(1) }, now);
+    let destroyed = ex.echo(&WindowEvent::Destroyed { window: wid(1) }, None, now);
 
     // Assert
     assert!(destroyed.is_none());
     assert!(
-        ex.echo(&WindowEvent::Hidden { window: wid(1) }, now)
+        ex.echo(&WindowEvent::Hidden { window: wid(1) }, None, now)
             .is_none()
     );
 }

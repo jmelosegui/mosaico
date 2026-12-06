@@ -20,22 +20,17 @@ mod wait;
 /// a motion, and when the wheel's turns on a bar are due, then hands
 /// whatever ended the wait to [`Scheduler::step`].
 ///
-/// - Held effects are flushed once the loop has waited
-///   [`QUIET`](crate::tiler::QUIET) with no input arriving, and at the
-///   latest [`MAX_HOLD`](crate::tiler::MAX_HOLD) after it first waited
-///   with them held. Waits only start once everything before them has
-///   run, so a slow batch of input, a rebuild or startup never counts as
-///   quiet or toward the cap. Input ends the wait without a flush, unless
-///   the cap had already passed.
+/// - Held effects are flushed as soon as the loop has run everything it
+///   was given: the wait they start is over at once. Input that arrived
+///   while a batch ran is read together in the next one, so key presses
+///   that queue up behind a slow focus change are still coalesced, and
+///   input that ends a wait comes after the flush.
 /// - Neither a display frame nor a window's report that its position
 ///   changed is input, whoever moved the window: a window that moves
 ///   reports it many times a second, the tiler's own placements included.
 ///   A wake that brought only those counts like a timeout: it finds what
 ///   is due by then, and unless something was, the wait goes on, through
-///   the batch that handles them, so the time that batch takes counts as
-///   quiet. So frames and windows moving on screen never push held
-///   effects back to the cap, and they are flushed once the quiet window
-///   has passed.
+///   the batch that handles them.
 /// - The frame step comes once per wake that brought frames, however
 ///   many, and once the wait reaches the end of a motion, so motions end
 ///   on time even when no frame comes. It runs last, after the tasks and
@@ -43,8 +38,8 @@ mod wait;
 ///   after the last frame step, and an end at or before it is let go, so
 ///   one left in the past never makes the loop spin.
 /// - A display change is rebuilt for once it has been quiet for
-///   [`SETTLE`](super::SETTLE). While effects are held the wait is for
-///   them alone, so a change that settles meanwhile follows the flush.
+///   [`SETTLE`](super::SETTLE). A change that settles while effects are
+///   held follows the flush.
 /// - A display change in the wake comes first, to stop what moves. Then
 ///   what was due when the wait began runs, before the messages that ended
 ///   it: the flush, then the rebuild, after which the change is noted again
@@ -64,9 +59,6 @@ pub struct Scheduler {
     waiting_since: Option<Instant>,
     /// When what is held during the current wait is due.
     release: Option<Instant>,
-    /// The hold the loop last waited with: when it began, and when the
-    /// loop first waited with it.
-    hold: Option<(Instant, Instant)>,
     /// When the current wait has to end for the frame step.
     frame_due: Option<Instant>,
     /// When the last frame step was taken: the end of a motion by then

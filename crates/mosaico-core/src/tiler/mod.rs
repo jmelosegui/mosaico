@@ -26,8 +26,6 @@ mod early_move;
 mod echo;
 mod echo_focus;
 mod effect;
-mod empty_focus;
-mod empty_focus_park;
 mod enumerator;
 mod events;
 mod events_focus;
@@ -46,6 +44,7 @@ mod manager;
 mod min_sizes;
 mod navigation;
 mod navigation_helpers;
+mod new_window_monitor;
 mod orders;
 mod placement;
 mod plan;
@@ -53,7 +52,6 @@ mod platform;
 mod queries;
 mod raise;
 mod reconnect;
-mod release;
 mod removal;
 mod snapshot;
 mod startup;
@@ -75,8 +73,7 @@ pub use border_style::{BorderStyle, PreviewStyle};
 pub use coalesce::Coalescer;
 pub use decoration_effects::apply_decoration_effect;
 pub use desktop::{Desktop, Display, WindowFacts};
-pub use echo::{Expectations, HIDE_FOCUS_ECHO_TTL};
-pub use echo_focus::FOCUS_ECHO_TTL;
+pub use echo::Expectations;
 pub use effect::Effect;
 pub use enumerator::{Enumerator, Insets, WindowDetails};
 pub use hidden::{HiddenWindows, WindowIdentity};
@@ -87,7 +84,6 @@ pub use manager::{Launched, TilingManager};
 pub use orders::Order;
 pub use placement::{Timing, Transition};
 pub use platform::Platform;
-pub use release::{MAX_HOLD, QUIET, release_at};
 pub use startup::Settings;
 pub use state::MonitorState;
 pub use window_effects::apply_window_effect;
@@ -140,9 +136,6 @@ pub struct Tiler {
     /// reacts only when the window enters or leaves maximized state.
     focused_maximized: bool,
     filling: bar_states::Filling,
-    /// Pins `focused_monitor` while its active workspace is empty. See
-    /// [`empty_focus`].
-    empty_focus_claim: Option<empty_focus::EmptyFocusClaim>,
     /// Windows the rules rejected, not judged again for later events.
     /// Cleared when the rules change; removed when the window is destroyed.
     adopt_rejected: HashSet<WindowId>,

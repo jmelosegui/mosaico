@@ -67,6 +67,12 @@ impl Applier {
                     apply_window_effect(&focus, platform.desktop(), platform.control());
                 }
             }
+            // The desktop is never owed the pointer: the user's drag keeps it.
+            Effect::FocusDesktop { area, .. } if self.holds_pointer() => {
+                let move_cursor = false;
+                let focus = Effect::FocusDesktop { area, move_cursor };
+                apply_window_effect(&focus, platform.desktop(), platform.control());
+            }
             Effect::Focus {
                 window,
                 move_cursor: true,
@@ -78,6 +84,7 @@ impl Applier {
             }
             Effect::PrePlace { .. }
             | Effect::Focus { .. }
+            | Effect::FocusDesktop { .. }
             | Effect::CenterCursor { .. }
             | Effect::Close { .. }
             | Effect::Repaint { .. }

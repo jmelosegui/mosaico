@@ -6,7 +6,7 @@ use crate::action::Origin;
 use crate::event::{DragStart, Edges, Grab};
 use crate::id::wid;
 use crate::tiler::TilingManager;
-use crate::tiler::tests::fake_platform::{Call, FakePlatform};
+use crate::tiler::tests::fake_platform::{Call, DESKTOP, FakePlatform};
 use crate::tiler::tests::manager_support::{start, still};
 use crate::{Action, Direction, WindowEvent};
 
@@ -96,4 +96,136 @@ fn focus_follows_mouse_waits_until_the_held_window_is_let_go() {
     // Assert
     assert!(!held.contains(&Call::Focus(wid(2))), "{held:?}");
     assert!(after.contains(&Call::Focus(wid(2))), "{after:?}");
+}
+
+#[test]
+fn a_key_moving_focus_to_an_empty_monitor_mid_drag_leaves_the_pointer_held() {
+    // Arrange -- window 1, alone on the first monitor, held by its title
+    // bar; the second monitor is empty.
+    let platform = FakePlatform::new(2, &[(1, 0)]);
+    let mut manager = start(&platform, None, &still());
+    manager.flush_pending();
+    let start = DragStart {
+        grab: Some(Grab::TitleBar),
+        ..DragStart::default()
+    };
+    let window = wid(1);
+    manager.handle_event(&WindowEvent::MoveStarted { window, start });
+    platform.take_calls();
+
+    // Act -- a key moves focus to the empty monitor, which gives the keys
+    // to the desktop.
+    manager.handle_action(&Action::Focus(Direction::Right));
+    manager.flush_pending();
+    let held = platform.take_calls();
+
+    // Assert -- the pointer stays with the user's drag.
+    assert!(!moves_pointer(&held), "{held:?}");
+}
+
+#[test]
+fn the_desktops_own_focus_report_mid_drag_leaves_the_pointer_held() {
+    // Arrange -- window 1, alone on the first monitor, held by its title
+    // bar, and a key moved focus to the empty second monitor.
+    let platform = FakePlatform::new(2, &[(1, 0)]);
+    let mut manager = start(&platform, None, &still());
+    manager.flush_pending();
+    let start = DragStart {
+        grab: Some(Grab::TitleBar),
+        ..DragStart::default()
+    };
+    let window = wid(1);
+    manager.handle_event(&WindowEvent::MoveStarted { window, start });
+    manager.handle_action(&Action::Focus(Direction::Right));
+    manager.flush_pending();
+
+    // Act -- the desktop, window 90, reports the focus it was given, then
+    // a key moves focus back to the first monitor.
+    platform.give_focus(90);
+    manager.handle_event(&WindowEvent::Focused { window: wid(90) });
+    platform.take_calls();
+    manager.handle_action(&Action::Focus(Direction::Left));
+    manager.flush_pending();
+    let held = platform.take_calls();
+
+    // Assert -- the drag still holds the pointer.
+    assert!(!moves_pointer(&held), "{held:?}");
+}
+
+/// The manager on window 1, alone on the first monitor of two, held by
+/// its title bar 300 pixels from its slot, and a key that moved focus to
+/// the empty second monitor, which gave the keys to the desktop.
+fn holding_on_the_desktop() -> (FakePlatform, TilingManager<FakePlatform>) {
+    let platform = FakePlatform::new(2, &[(1, 0)]);
+    let mut manager = start(&platform, None, &still());
+    manager.flush_pending();
+    let start = DragStart {
+        grab: Some(Grab::TitleBar),
+        ..DragStart::default()
+    };
+    let window = wid(1);
+    manager.handle_event(&WindowEvent::MoveStarted { window, start });
+    platform.edit(1, |w| w.rect.x += 300);
+    manager.handle_action(&Action::Focus(Direction::Right));
+    manager.flush_pending();
+    platform.take_calls();
+    (platform, manager)
+}
+
+#[test]
+fn the_desktops_own_focus_report_mid_drag_leaves_the_window_held() {
+    // Arrange
+    let (platform, mut manager) = holding_on_the_desktop();
+
+    // Act -- the desktop reports the focus it was given, then the user
+    // asks for a retile.
+    let window = wid(DESKTOP);
+    manager.handle_event(&WindowEvent::Focused { window });
+    manager.handle_action(&Action::Retile);
+    manager.flush_pending();
+    let calls = platform.take_calls();
+
+    // Assert -- nothing places the window the user holds.
+    let placed = |c: &Call| matches!(c, Call::Place(w, _) if *w == wid(1));
+    assert!(!calls.iter().any(placed), "{calls:?}");
+}
+
+#[test]
+fn a_launcher_taking_focus_from_the_desktop_mid_drag_lets_the_pointer_go() {
+    // Arrange
+    let (platform, mut manager) = holding_on_the_desktop();
+
+    // Act -- a launcher, window 50, takes focus before the desktop reports
+    // it had it, as though the drag had ended unreported, then a key
+    // moves focus back to the first monitor.
+    platform.give_focus(50);
+    manager.handle_event(&WindowEvent::Focused { window: wid(50) });
+    manager.handle_action(&Action::Focus(Direction::Left));
+    manager.flush_pending();
+    let calls = platform.take_calls();
+
+    // Assert -- the pointer follows focus again.
+    assert!(moves_pointer(&calls), "{calls:?}");
+}
+
+#[test]
+fn a_launcher_after_the_desktops_report_ends_the_drag_on_both_sides() {
+    // Arrange -- the desktop reported the focus it was given.
+    let (platform, mut manager) = holding_on_the_desktop();
+    let window = wid(DESKTOP);
+    manager.handle_event(&WindowEvent::Focused { window });
+
+    // Act -- a launcher, window 50, takes focus, then a key moves focus
+    // back to the first monitor and the user asks for a retile.
+    platform.give_focus(50);
+    manager.handle_event(&WindowEvent::Focused { window: wid(50) });
+    manager.handle_action(&Action::Focus(Direction::Left));
+    manager.handle_action(&Action::Retile);
+    manager.flush_pending();
+    let calls = platform.take_calls();
+
+    // Assert -- the pointer follows focus, and the window is laid out.
+    assert!(moves_pointer(&calls), "{calls:?}");
+    let placed = |c: &Call| matches!(c, Call::Place(w, _) if *w == wid(1));
+    assert!(calls.iter().any(placed), "{calls:?}");
 }

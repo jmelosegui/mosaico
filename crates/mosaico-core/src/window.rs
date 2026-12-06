@@ -84,6 +84,13 @@ pub trait WindowControl: crate::frames::FrameControl {
     /// Does not move the pointer.
     fn focus(&self, window: WindowId) -> Result<()>;
 
+    /// Gives keyboard focus to the desktop itself, so that no window has
+    /// it and keys reach no application.
+    ///
+    /// The system may refuse, as for [`focus`](Self::focus). Does not move
+    /// the pointer.
+    fn focus_desktop(&self) -> Result<()>;
+
     /// Puts `window` behind `other` in the stacking order, within its own
     /// always-on-top layer.
     ///

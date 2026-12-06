@@ -39,6 +39,7 @@ fn hidden_on_its_way(how: HidingBehaviour, slow: bool, maximized: bool) -> (Fake
     config.workspaces.mode = WorkspaceMode::PerMonitor;
     let platform = FakePlatform::new(2, &[(1, 1), (2, 1)]);
     let mut manager = start(&platform, None, &config);
+    platform.give_focus(1);
     manager.handle_event(&WindowEvent::Focused { window: wid(1) });
     platform.edit(1, |w| w.frame_delay = if slow { 40 } else { 0 });
     swap(&mut manager);

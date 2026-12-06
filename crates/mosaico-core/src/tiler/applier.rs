@@ -5,8 +5,8 @@
 //! platform's window control, and borders and window corners by
 //! [`apply_decoration_effect`](super::apply_decoration_effect) through its
 //! decorations. Most effects are applied as they arrive. Two kinds are
-//! held back while the user is still pressing keys, and only the latest
-//! of each is applied once input goes quiet:
+//! held back until the daemon has read the input waiting for it, and
+//! only the latest of each is applied:
 //!
 //! - focus changes, because focusing another application's window is a
 //!   cross-process call that often takes 50-150 ms;
@@ -59,7 +59,7 @@ mod view;
 /// Executes effects and remembers what the OS should report back.
 #[derive(Default)]
 pub(super) struct Applier {
-    /// Effects held back until input goes quiet.
+    /// Effects held back until the input waiting has been read.
     held: Coalescer,
     expectations: Expectations,
     /// Windows hidden by workspace switching, so the next daemon can
@@ -108,7 +108,7 @@ impl Applier {
     ) {
         self.begin_step();
         for effect in effects {
-            if matches!(effect, Effect::Focus { .. }) {
+            if matches!(effect, Effect::Focus { .. } | Effect::FocusDesktop { .. }) {
                 self.expectations.held(&effect);
             }
             if let Some(effect) = self.held.admit(effect, now) {

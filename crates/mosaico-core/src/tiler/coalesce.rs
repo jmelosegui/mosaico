@@ -1,7 +1,7 @@
 //! Holds back the effects the tiling manager may apply late.
 //!
-//! While the user is still pressing keys, only the latest focus change
-//! and the latest coalesced position of each window matter. Applying
+//! When key presses queue up, only the latest focus change and the
+//! latest coalesced position of each window matter. Applying
 //! every intermediate one is slow (a focus change is a cross-process
 //! call) and makes windows repaint once per key press.
 
@@ -16,8 +16,8 @@ mod hold;
 #[path = "coalesce_release.rs"]
 mod release;
 
-/// Effects held back until input goes quiet. [`release_at`](super::release_at)
-/// says when that is.
+/// Effects held back until the daemon has read the input waiting, which
+/// it flushes as soon as it has nothing left to run.
 #[derive(Debug, Default)]
 pub struct Coalescer {
     /// Coalesced placements, latest per window, in arrival order, each
@@ -73,7 +73,7 @@ impl Coalescer {
                 self.forget(window);
                 Some(effect)
             }
-            Effect::Focus { .. } => {
+            Effect::Focus { .. } | Effect::FocusDesktop { .. } => {
                 self.hold(now);
                 self.focus = Some(effect);
                 None

@@ -8,8 +8,9 @@ pub enum Timing {
     /// Apply it right away.
     Now,
     /// The tiling manager keeps only the latest position per window and
-    /// applies it once input goes quiet. Used for moves the user tends
-    /// to repeat quickly, so a burst of key presses repaints once.
+    /// applies it once the input waiting has been read. Used for moves the
+    /// user tends to repeat quickly, so key presses that queue up repaint
+    /// once.
     ///
     /// Effects that follow for the same window
     /// ([`Effect::Border`](super::Effect::Border),

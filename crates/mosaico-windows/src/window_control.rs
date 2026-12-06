@@ -79,6 +79,27 @@ impl WindowControl for Win32WindowControl {
         Ok(())
     }
 
+    /// Brings the shell's desktop window (`GetShellWindow`, the one a
+    /// click on the wallpaper activates) to the foreground, which leaves
+    /// no application window with keyboard focus. The root desktop window
+    /// does not hold it: the next key makes the system hand it back.
+    fn focus_desktop(&self) -> Result<()> {
+        use windows::Win32::UI::WindowsAndMessaging::GetShellWindow;
+
+        // SAFETY: GetShellWindow takes nothing and returns the shell's
+        // desktop window, or null without a shell, which makes
+        // SetForegroundWindow fail without side effects, as it does when
+        // the system refuses.
+        let focused = unsafe { SetForegroundWindow(GetShellWindow()) };
+        if !focused.as_bool() {
+            return Err(Error::platform(
+                "focus the desktop",
+                "it was not brought to the foreground",
+            ));
+        }
+        Ok(())
+    }
+
     /// Posted behind what may be queued for `window`, as a placement is.
     fn put_behind(&self, window: WindowId, other: WindowId) -> Result<()> {
         let (win, other) = (existing(window)?, existing(other)?);

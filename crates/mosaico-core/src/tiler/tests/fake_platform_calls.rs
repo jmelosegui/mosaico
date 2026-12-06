@@ -14,6 +14,7 @@ pub(crate) enum Call {
     SettleResponding,
     Repaint(WindowId),
     Focus(WindowId),
+    FocusDesktop,
     PutBehind(WindowId, WindowId),
     Close(WindowId),
     Minimize(WindowId),

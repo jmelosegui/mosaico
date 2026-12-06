@@ -20,6 +20,7 @@ fn the_restores_of_a_minimizing_round_trip_are_the_tilers_own_with_animations_of
     let mut config = still();
     config.layout.hiding = HidingBehaviour::Minimize;
     let (platform, mut manager) = two(&config);
+    platform.give_focus(1);
     manager.handle_event(&WindowEvent::Focused { window: wid(1) });
 
     // Act -- away, with both minimizes reported, and back, with both
@@ -50,6 +51,7 @@ fn a_maximized_window_a_display_change_brings_into_view_is_placed_first_with_ani
     config.workspaces.mode = WorkspaceMode::PerMonitor;
     let platform = FakePlatform::new(2, &[(1, 1), (2, 1)]);
     let mut manager = start(&platform, None, &config);
+    platform.give_focus(1);
     manager.handle_event(&WindowEvent::Focused { window: wid(1) });
     platform.edit(1, |w| w.maximized = true);
     manager.handle_action(&Action::GoToWorkspace(2));

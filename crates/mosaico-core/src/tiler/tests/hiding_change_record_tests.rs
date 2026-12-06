@@ -77,11 +77,12 @@ fn a_hidden_window_moved_to_another_hidden_workspace_is_recorded_as_hidden() {
         &hiding(HidingBehaviour::Hide),
     );
     manager.flush_pending();
+    platform.give_focus(3);
     manager.handle_event(&WindowEvent::Focused { window: wid(3) });
     manager.handle_action(&Action::SendToWorkspace(2));
     manager.reload_config(&hiding(HidingBehaviour::Minimize));
     manager.flush_pending();
-    platform.advance(FOCUS_ECHO_TTL);
+    platform.give_focus(2);
     manager.handle_event(&WindowEvent::Focused { window: wid(2) });
     manager.handle_action(&Action::GoToWorkspace(3));
     platform.take_calls();

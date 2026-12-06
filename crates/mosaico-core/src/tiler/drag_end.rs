@@ -89,12 +89,28 @@ impl Tiler {
             drag.focus_owed = false;
             return;
         }
-        let focused = self.focused_window;
-        let ours = focused.is_some_and(|f| f == window || plan.owner(window) == Some(f));
-        if !ours {
+        let desktop = plan.is_desktop(window);
+        if !focus_is_ours(window, plan.owner(window), desktop, self.focused_window) {
             crate::log_debug!("drag {} given up for {}", drag.window, window);
             self.end_drag(plan);
         }
+    }
+}
+
+/// Whether `window`, owned by `owner`, taking focus is the tiler's doing:
+/// it is the window the tiler has `focused`, a window that one owns, as a
+/// dialog the system gives focus in its place, or, when the tiler gave
+/// the keys to no window, the `desktop` that took them. The applier holds
+/// the pointer through a drag by the same rule (`applier_drag.rs`).
+pub(in crate::tiler) fn focus_is_ours(
+    window: WindowId,
+    owner: Option<WindowId>,
+    desktop: bool,
+    focused: Option<WindowId>,
+) -> bool {
+    match focused {
+        Some(f) => f == window || owner == Some(f),
+        None => desktop,
     }
 }
 

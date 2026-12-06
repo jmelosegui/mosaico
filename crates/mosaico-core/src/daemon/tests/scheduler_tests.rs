@@ -9,8 +9,6 @@ use crate::id::wid;
 
 use super::*;
 
-#[path = "scheduler_cap_tests.rs"]
-mod cap_tests;
 #[path = "scheduler_display_tests.rs"]
 mod display_tests;
 #[path = "scheduler_drag_tests.rs"]
@@ -25,6 +23,8 @@ mod hold_tests;
 mod input_tests;
 #[path = "scheduler_motion_tests.rs"]
 mod motion_tests;
+#[path = "scheduler_no_wait_tests.rs"]
+mod no_wait_tests;
 #[path = "scheduler_settle_tests.rs"]
 mod settle_tests;
 #[path = "scheduler_wheel_tests.rs"]

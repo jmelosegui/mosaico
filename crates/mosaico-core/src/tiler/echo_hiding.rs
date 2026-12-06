@@ -9,22 +9,12 @@
 //! take the window out of the layout, or put it back and focus it.
 
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::frames::ASYNC_GRACE;
 use crate::{HidingEvents, WindowId};
 
 use super::Expectations;
-
-/// How long after hiding a window a focus report for it is taken as
-/// ours rather than the user's.
-///
-/// Hiding the window that held focus makes the OS report focus changes
-/// for it after the switch. Acting on one would switch straight back to
-/// the workspace it is on, and the switch would cause another. This is
-/// long enough to absorb those reports without being noticeable when
-/// the user really does pick a hidden window, from the taskbar say.
-pub const HIDE_FOCUS_ECHO_TTL: Duration = Duration::from_millis(500);
 
 /// The reports still to come for the windows a workspace switch showed
 /// again: their restore, where showing reports one, and the hide before

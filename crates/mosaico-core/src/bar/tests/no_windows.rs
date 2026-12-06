@@ -40,6 +40,18 @@ impl Desktop for NoWindows {
         None
     }
 
+    fn monitor_at(&self, _: i32, _: i32) -> Option<MonitorId> {
+        None
+    }
+
+    fn is_desktop(&self, _: WindowId) -> bool {
+        false
+    }
+
+    fn focused(&self) -> Option<WindowId> {
+        None
+    }
+
     fn windows_on_screen(&self) -> Vec<WindowId> {
         Vec::new()
     }
