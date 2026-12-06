@@ -1,8 +1,6 @@
 //! The frame step a motion takes when it is due to end, whether or not
 //! a display frame comes.
 
-use crate::tiler::QUIET;
-
 use super::*;
 
 #[test]
@@ -18,27 +16,6 @@ fn the_wait_ends_with_a_frame_step_when_a_motion_is_due_to_end() {
     // Assert -- although no frame came.
     assert_eq!(wait, Some(ms(40)));
     assert_eq!(steps, vec![Step::Frame]);
-}
-
-#[test]
-fn the_end_of_a_motion_shortens_the_wait_but_not_the_quiet_window() {
-    // Arrange -- a focus change is held at t0, and a motion ends 10 ms
-    // later.
-    let t0 = Instant::now();
-    let mut scheduler = Scheduler::default();
-    let held = Some(t0);
-
-    // Act
-    let wait = scheduler.begin_wait(held, Some(t0 + ms(10)), None, t0);
-    let ended = scheduler.step(timed_out(), t0 + ms(10));
-    let rest = scheduler.begin_wait(held, None, None, t0 + ms(11));
-    let flushed = scheduler.step(timed_out(), t0 + QUIET);
-
-    // Assert
-    assert_eq!(wait, Some(ms(10)));
-    assert_eq!(ended, vec![Step::Frame]);
-    assert_eq!(rest, Some(QUIET - ms(11)));
-    assert_eq!(flushed, vec![Step::Flush]);
 }
 
 #[test]

@@ -1,8 +1,6 @@
 //! The wheel step: once the wheel's turns on a bar are due, at its place
 //! in the wake.
 
-use crate::tiler::QUIET;
-
 use super::*;
 
 #[test]
@@ -73,31 +71,14 @@ fn a_wake_before_the_turns_are_due_takes_no_wheel_step() {
 
 #[test]
 fn a_flush_due_in_the_same_wake_comes_before_the_wheel_step() {
-    // Arrange -- a focus change is held at t0, and the turns fall due as
-    // the quiet window ends.
+    // Arrange -- a focus change is held at t0, when the turns fall due.
     let t0 = Instant::now();
     let mut scheduler = Scheduler::default();
-    scheduler.begin_wait(Some(t0), None, Some(t0 + QUIET), t0);
+    scheduler.begin_wait(Some(t0), None, Some(t0), t0);
 
     // Act
-    let steps = scheduler.step(timed_out(), t0 + QUIET);
+    let steps = scheduler.step(timed_out(), t0);
 
     // Assert
     assert_eq!(steps, vec![Step::Flush, Step::Wheel]);
-}
-
-#[test]
-fn the_wheel_step_ends_the_wait_as_input_does() {
-    // Arrange -- the switch the wheel makes holds a focus change, and
-    // takes 30 ms.
-    let t0 = Instant::now();
-    let mut scheduler = Scheduler::default();
-    scheduler.begin_wait(None, None, Some(t0 + ms(10)), t0);
-    scheduler.step(timed_out(), t0 + ms(10));
-
-    // Act
-    let wait = scheduler.begin_wait(Some(t0 + ms(20)), None, None, t0 + ms(40));
-
-    // Assert -- the time the switch took does not count as quiet.
-    assert_eq!(wait, Some(QUIET));
 }

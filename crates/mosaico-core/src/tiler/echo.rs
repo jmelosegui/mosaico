@@ -20,7 +20,6 @@ use super::echo_focus::FocusEchoes;
 #[path = "echo_hiding.rs"]
 mod hiding;
 
-pub use hiding::HIDE_FOCUS_ECHO_TTL;
 use hiding::ShowReports;
 
 /// What the applier has done that the OS has yet to report back.
@@ -66,15 +65,18 @@ impl Expectations {
             Effect::Reveal { window } => {
                 self.hidden.remove(&window);
             }
-            Effect::Focus { window, .. } => self.focus.applied(window),
+            Effect::Focus { window, .. } => self.focus.applied(Some(window)),
+            Effect::FocusDesktop { .. } => self.focus.applied(None),
             _ => {}
         }
     }
 
     /// Records an effect the applier is holding back to apply later.
     pub fn held(&mut self, effect: &Effect) {
-        if let Effect::Focus { window, .. } = *effect {
-            self.focus.held(window);
+        match *effect {
+            Effect::Focus { window, .. } => self.focus.held(Some(window)),
+            Effect::FocusDesktop { .. } => self.focus.held(None),
+            _ => {}
         }
     }
 
@@ -115,24 +117,12 @@ impl Expectations {
                 }
             }
             WindowEvent::Restored { window } => self.shown.restore_echo(window, now),
-            WindowEvent::Focused { window } => self.focus_echo(window, focused, now),
+            // A window a workspace switch just hid is judged like any
+            // other: followed while it has focus, as when the user picks it
+            // from the taskbar, and dropped once focus has moved on.
+            WindowEvent::Focused { window } => self.focus.echo(window, focused),
             _ => None,
         }
-    }
-
-    fn focus_echo(
-        &self,
-        window: WindowId,
-        focused: Option<WindowId>,
-        now: Instant,
-    ) -> Option<&'static str> {
-        if let Some(reason) = self.focus.echo(window, focused) {
-            return Some(reason);
-        }
-        self.hidden
-            .get(&window)
-            .is_some_and(|&(_, at, ..)| now.duration_since(at) < HIDE_FOCUS_ECHO_TTL)
-            .then_some("hidden by a recent workspace switch")
     }
 
     /// Drops everything recorded about a window.

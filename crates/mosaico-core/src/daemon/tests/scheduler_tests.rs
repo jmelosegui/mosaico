@@ -9,8 +9,6 @@ use crate::id::wid;
 
 use super::*;
 
-#[path = "scheduler_cap_tests.rs"]
-mod cap_tests;
 #[path = "scheduler_display_tests.rs"]
 mod display_tests;
 #[path = "scheduler_drag_tests.rs"]

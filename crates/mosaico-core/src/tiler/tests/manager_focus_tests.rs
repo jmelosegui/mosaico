@@ -115,19 +115,19 @@ fn a_focus_report_for_the_window_that_has_focus_reaches_the_tiler() {
 }
 
 #[test]
-fn a_switch_is_timed_by_the_platforms_clock() {
-    // Arrange -- the switch hides window 1, so a focus report for it is
-    // taken for the switch's own until the platform's clock says
-    // otherwise.
+fn a_hidden_window_is_followed_once_the_system_gives_it_focus() {
+    // Arrange -- the switch hides window 1 and gives the keys to the
+    // desktop, so a late report for window 1 names a window without them.
     let platform = FakePlatform::new(1, &[(1, 0)]);
     let mut manager = start(&platform, None, &Config::with_gap(8));
     manager.flush_pending();
     manager.handle_action(&Action::GoToWorkspace(2));
     manager.handle_event(&WindowEvent::Focused { window: wid(1) });
     let dropped = manager.tiler().monitors()[0].active_workspace() == 1;
-    platform.advance(HIDE_FOCUS_ECHO_TTL);
+    manager.flush_pending();
 
-    // Act
+    // Act -- the user picks it from the taskbar, with no time going by.
+    platform.give_focus(1);
     manager.handle_event(&WindowEvent::Focused { window: wid(1) });
 
     // Assert -- the user picked the hidden window, so its workspace is

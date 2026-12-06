@@ -1,7 +1,5 @@
 //! When a display change is rebuilt for.
 
-use crate::tiler::QUIET;
-
 use super::*;
 
 #[test]
@@ -74,11 +72,13 @@ fn a_display_change_settled_before_the_wait_is_rebuilt_for_first() {
     let batch = received(vec![task("hotkey"), event(focused(1))]);
     let steps = scheduler.step(batch, t0 + SETTLE + ms(5));
 
-    // Assert -- not even held effects delay it.
+    // Assert -- held effects do not delay it: they are flushed first, as
+    // whenever both are due.
     assert_eq!(wait, Some(Duration::ZERO));
     assert_eq!(
         steps,
         vec![
+            Step::Flush,
             Step::RebuildMonitors,
             Step::Run("hotkey"),
             Step::Events(vec![focused(1)]),
@@ -87,8 +87,8 @@ fn a_display_change_settled_before_the_wait_is_rebuilt_for_first() {
 }
 
 #[test]
-fn while_effects_are_held_the_wait_is_for_them_alone() {
-    // Arrange -- the change settles 10 ms into the quiet window.
+fn while_effects_are_held_the_wait_ends_at_once() {
+    // Arrange -- the change settles 10 ms after the wait starts.
     let t0 = Instant::now();
     let mut scheduler = Scheduler::default();
     scheduler.step(display_changed(), t0);
@@ -98,7 +98,7 @@ fn while_effects_are_held_the_wait_is_for_them_alone() {
     let wait = scheduler.begin_wait(Some(start), None, None, start);
 
     // Assert
-    assert_eq!(wait, Some(QUIET));
+    assert_eq!(wait, Some(Duration::ZERO));
 }
 
 #[test]
@@ -108,11 +108,11 @@ fn a_flush_due_with_a_rebuild_comes_first() {
     let t0 = Instant::now();
     let mut scheduler = Scheduler::default();
     scheduler.step(display_changed(), t0);
-    let start = t0 + SETTLE - ms(10);
+    let start = t0 + SETTLE;
     scheduler.begin_wait(Some(start), None, None, start);
 
     // Act
-    let steps = scheduler.step(timed_out(), start + QUIET);
+    let steps = scheduler.step(timed_out(), start);
 
     // Assert
     assert_eq!(steps, vec![Step::Flush, Step::RebuildMonitors]);
@@ -121,7 +121,7 @@ fn a_flush_due_with_a_rebuild_comes_first() {
 #[test]
 fn a_display_change_that_settles_during_a_wait_waits_for_the_batch_that_ends_it() {
     // Arrange -- effects are held, and a message arrives after the
-    // change has settled but before the flush is due.
+    // change has settled.
     let t0 = Instant::now();
     let mut scheduler = Scheduler::default();
     scheduler.step(display_changed(), t0);
@@ -131,12 +131,12 @@ fn a_display_change_that_settles_during_a_wait_waits_for_the_batch_that_ends_it(
 
     // Act
     let batch = scheduler.step(received(vec![task("hotkey")]), t0 + SETTLE + ms(5));
-    let wait = scheduler.begin_wait(held, None, None, t0 + SETTLE + ms(6));
+    let wait = scheduler.begin_wait(None, None, None, t0 + SETTLE + ms(6));
     let next = scheduler.step(timed_out(), t0 + SETTLE + ms(6));
 
-    // Assert -- the batch runs first and the rebuild right after it, as
-    // the loop always did.
-    assert_eq!(batch, vec![Step::Run("hotkey")]);
+    // Assert -- the flush and the batch run first and the rebuild right
+    // after them, as the loop always did.
+    assert_eq!(batch, vec![Step::Flush, Step::Run("hotkey")]);
     assert_eq!(wait, Some(Duration::ZERO));
     assert_eq!(next, vec![Step::RebuildMonitors]);
 }

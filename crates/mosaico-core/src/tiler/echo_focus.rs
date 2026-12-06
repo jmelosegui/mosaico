@@ -11,21 +11,24 @@ use crate::WindowId;
 /// The focus change the applier is holding back.
 #[derive(Debug, Default)]
 pub(super) struct FocusEchoes {
-    /// Focus change held back by the applier, not applied yet.
-    held: Option<WindowId>,
+    /// Focus change held back by the applier, not applied yet: the
+    /// window it focuses, or `None` for the desktop.
+    held: Option<Option<WindowId>>,
 }
 
 impl FocusEchoes {
-    /// Records a focus change the applier has just made.
-    pub(super) fn applied(&mut self, window: WindowId) {
-        if self.held == Some(window) {
+    /// Records a focus change the applier has just made, to `target`,
+    /// or to the desktop when it is `None`.
+    pub(super) fn applied(&mut self, target: Option<WindowId>) {
+        if self.held == Some(target) {
             self.held = None;
         }
     }
 
-    /// Records a focus change the applier is holding back.
-    pub(super) fn held(&mut self, window: WindowId) {
-        self.held = Some(window);
+    /// Records a focus change the applier is holding back, to `target`,
+    /// or to the desktop when it is `None`.
+    pub(super) fn held(&mut self, target: Option<WindowId>) {
+        self.held = Some(target);
     }
 
     /// Whether a focus change is being held back.
@@ -50,7 +53,7 @@ impl FocusEchoes {
         // closed, often on another monitor. Following it would flash the
         // border there before ours lands. The held change always lands
         // on the next flush, so this cannot get stuck.
-        if self.held.is_some_and(|held| held != window) {
+        if self.held.is_some_and(|held| held != Some(window)) {
             return Some("another window is about to take focus");
         }
         None
