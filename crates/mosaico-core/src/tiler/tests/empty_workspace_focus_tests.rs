@@ -156,3 +156,23 @@ fn a_workspace_switch_right_after_an_app_opens_acts_where_it_opened() {
     assert_eq!(h.tiler.monitors()[1].active_workspace(), 1);
     assert_eq!(h.tiler.monitors()[0].active_workspace(), 0);
 }
+
+#[test]
+fn an_app_started_from_a_taskbar_on_the_monitors_edge_opens_on_that_monitor() {
+    // Arrange -- monitor 0 keeps its taskbar on its right edge, next to
+    // monitor 1, and the user starts an app from it.
+    let mut h = typing_on_the_left();
+    let mut monitors = displays(2);
+    monitors[0].work_area.width = MON_W - 100;
+    let bar = BarReservation::default();
+    h.step(Input::WorkAreas { monitors, bar });
+    h.desktop.cursor = Some((MON_W - 10, 500));
+
+    // Act -- the app's window shows up on monitor 1.
+    h.open(2, 1);
+
+    // Assert -- the pointer is on monitor 0, nearer monitor 1's work area
+    // than its own.
+    assert_eq!(h.active(0), vec![1, 2]);
+    assert!(h.active(1).is_empty());
+}
