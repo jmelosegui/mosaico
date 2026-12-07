@@ -144,3 +144,50 @@ fn a_window_nothing_was_posted_to_is_caught_up_and_changed_at_once() {
     assert_eq!(order, Order::AtOnce);
     assert!(table.caught_up(wid(1), &probe));
 }
+
+#[test]
+fn a_reveal_held_back_drops_no_change_of_show_state_held_before_it() {
+    // Arrange -- a reveal leaves a minimized window minimized, so what came
+    // before it still matters.
+    let (mut table, probe) = unreported();
+    let show = Change::Show(HidingBehaviour::Minimize);
+    table.hold(wid(1), &probe, show);
+
+    // Act
+    table.hold(wid(1), &probe, Change::Reveal);
+    let handed: Vec<_> = std::iter::from_fn(|| report(&mut table, &probe)).collect();
+
+    // Assert
+    assert_eq!(handed, [show, Change::Reveal]);
+}
+
+#[test]
+fn a_placement_held_back_is_dropped_on_its_own() {
+    // Arrange
+    let (mut table, probe) = unreported();
+    let hide = Change::Hide(HidingBehaviour::Hide);
+    table.hold(wid(1), &probe, place_at(200));
+    table.hold(wid(1), &probe, hide);
+
+    // Act
+    table.drop_held_placement(wid(1), &probe);
+    let handed: Vec<_> = std::iter::from_fn(|| report(&mut table, &probe)).collect();
+
+    // Assert
+    assert_eq!(handed, [hide]);
+}
+
+#[test]
+fn everything_held_back_is_taken_out_at_once_in_order() {
+    // Arrange
+    let (mut table, probe) = unreported();
+    table.hold(wid(1), &probe, place_at(200));
+    table.hold(wid(1), &probe, Change::Reveal);
+
+    // Act
+    let taken = table.take_all_held();
+
+    // Assert -- and nothing is left held back.
+    assert_eq!(taken, [(wid(1), vec![place_at(200), Change::Reveal])]);
+    assert_eq!(report(&mut table, &probe), None);
+}

@@ -58,3 +58,25 @@ fn a_change_held_back_is_not_posted_before_the_window_reports() {
     // Assert
     assert!(!minimized);
 }
+
+#[test]
+fn everything_held_back_is_posted_when_no_report_is_to_come() {
+    // Arrange -- as above.
+    let Some(owned) = ThreadWindow::child(true) else {
+        return;
+    };
+    let window = owned.id();
+    let control = Win32WindowControl::default();
+    post(&control, frame(window, A, true));
+    control.minimize(window).expect("the window exists");
+
+    // Act -- as on shutdown; then its thread gets to what was posted to
+    // it, the reports of which are not passed on.
+    control.post_all_held();
+    owned.pump();
+    let minimized = within_two_seconds(|| Window::from_id(window).is_minimized());
+    drop(owned);
+
+    // Assert
+    assert!(minimized);
+}

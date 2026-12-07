@@ -22,6 +22,8 @@ mod display_tests;
 mod end_tests;
 #[path = "motion_frame_tests.rs"]
 mod frame_tests;
+#[path = "motion_held_tests.rs"]
+mod held_tests;
 #[path = "motion_hidden_tests.rs"]
 mod hidden_tests;
 #[path = "motion_hiding_tests.rs"]
