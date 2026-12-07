@@ -48,9 +48,10 @@ impl Change {
     }
 
     /// Whether this change, made after `earlier`, leaves `earlier` nothing
-    /// to do: it sets the same.
+    /// to do: it sets the same. A reveal never does: it leaves a minimized
+    /// window minimized, so a show or a minimize before it still matters.
     pub(super) fn supersedes(self, earlier: Self) -> bool {
-        self.sets() == earlier.sets()
+        self != Self::Reveal && self.sets() == earlier.sets()
     }
 }
 

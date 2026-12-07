@@ -176,6 +176,20 @@ pub trait FrameControl {
         true
     }
 
+    /// Drops the placement held back for `window`, if any
+    /// ([`FrameTable::drop_held_placement`]): the user took the window, and
+    /// it was decided before. What else is held back for it stays. Does
+    /// nothing by default.
+    fn drop_held_placement(&self, window: WindowId) {
+        let _ = window;
+    }
+
+    /// Posts every change held back, for every window, in order, behind
+    /// what was posted to it ([`FrameTable::take_all_held`]), without
+    /// waiting for reports: called when no more reports are to be passed
+    /// on, as on shutdown. Does nothing by default.
+    fn post_all_held(&self) {}
+
     /// Forgets every window something was last posted to more than
     /// [`ASYNC_GRACE`] ago, or nothing, whose application responds, so the
     /// changes made to it are made at once until it is given a frame. One

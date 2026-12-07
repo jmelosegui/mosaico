@@ -122,10 +122,12 @@ pub(super) fn land(w: &mut FakeWindow, queued: Queued) {
         Queued::Show if !w.minimized && w.maximized => {
             (w.visible, w.maximized, w.rect) = (true, false, w.normal);
         }
-        Queued::Show | Queued::Reveal => {
+        Queued::Show => {
             w.visible = true;
             w.minimized = false;
         }
+        // As `SW_SHOW`: a minimized window stays minimized.
+        Queued::Reveal => w.visible = true,
         // The stacking order is the desktop's, which lands it.
         Queued::PutBehind(_) => {}
     }
