@@ -31,9 +31,8 @@ pub enum FrameOutcome {
         /// system put it instead.
         reached: Rect,
     },
-    /// Nothing was posted: the frame before was posted less than
-    /// [`PENDING_LIMIT`](super::PENDING_LIMIT) ago and the window has not
-    /// been seen to move since, or its application is not responding.
+    /// Nothing was posted: the window has not reported where it is since
+    /// the frame before was posted, or its application is not responding.
     Pending,
     /// The window is maximized, and was left alone, as the caller leaves
     /// it: a frame queued before it was maximized may still land.

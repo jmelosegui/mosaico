@@ -53,11 +53,19 @@ impl FakeDesktop {
     }
 }
 
+/// Notes that the window's application got to a frame, which the platform
+/// reports, wherever it leaves the window.
+fn took_frame(w: &mut FakeWindow) {
+    w.frames_taken += 1;
+    w.report_due = !w.silent;
+}
+
 /// What `queued` does to the window when its application gets to it.
 pub(super) fn land(w: &mut FakeWindow, queued: Queued) {
     match queued {
-        Queued::Frame(_) if w.absorbs_frames => {}
+        Queued::Frame(_) if w.absorbs_frames => took_frame(w),
         Queued::Frame(rect) => {
+            took_frame(w);
             w.rect = rect;
             if !w.maximized {
                 w.normal = rect;

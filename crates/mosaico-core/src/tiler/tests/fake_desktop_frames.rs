@@ -33,7 +33,8 @@ use super::{FakeDesktop, FakeWindow};
 
 impl FakeDesktop {
     /// Moves each window to its frame at `now`, the way `place_frames`
-    /// does, once what was due has landed.
+    /// does, once what was due has landed, and the reports of the frames the
+    /// windows got to were passed on.
     pub(crate) fn take_frames(
         &mut self,
         frames: &[Frame],
@@ -44,6 +45,14 @@ impl FakeDesktop {
         let mut probe = Probe {
             windows: &mut self.windows,
         };
+        // The daemon passes on the reports of the frames the windows got
+        // to before it takes the next frame step.
+        let due: Vec<WindowId> = (probe.windows.iter_mut())
+            .filter_map(|(&window, w)| std::mem::take(&mut w.report_due).then_some(window))
+            .collect();
+        for window in due {
+            self.frames.reported(window, &probe);
+        }
         self.frames.place(frames, &mut probe, now, outcomes);
     }
 
@@ -94,6 +103,15 @@ impl FakeDesktop {
         let out_of_view = |w: &FakeWindow| !in_view.unwrap_or(w.visible);
         let w = self.windows.get(&window);
         w.is_some_and(|w| w.maximized && !w.minimized && (w.hung || w.visible) && out_of_view(w))
+    }
+
+    /// Notes that `window` reported where it is, as `FrameControl::reported`
+    /// does.
+    pub(crate) fn reported(&mut self, window: WindowId) {
+        let probe = Probe {
+            windows: &mut self.windows,
+        };
+        self.frames.reported(window, &probe);
     }
 
     /// Forgets the windows past the grace whose application responds, as

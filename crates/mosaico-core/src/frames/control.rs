@@ -1,7 +1,7 @@
 //! What a platform does with the frames of transitions.
 
 #[cfg(doc)]
-use super::{ASYNC_GRACE, FrameTable, PENDING_LIMIT};
+use super::{ASYNC_GRACE, FrameTable};
 use super::{Frame, FrameOutcome};
 use crate::{Result, WindowId};
 #[cfg(doc)]
@@ -13,7 +13,8 @@ use crate::{WindowControl, WindowEvent};
 /// frame through the same object it places them with. A platform that
 /// cannot do this keeps the defaults: [`place_frames`](Self::place_frames)
 /// says so, [`posts_behind`](Self::posts_behind) that nothing is posted,
-/// and [`settle_responding`](Self::settle_responding) does nothing.
+/// and [`reported`](Self::reported) and
+/// [`settle_responding`](Self::settle_responding) do nothing.
 ///
 /// # What callers do
 ///
@@ -42,6 +43,10 @@ use crate::{WindowControl, WindowEvent};
 ///   [`Minimized`](FrameOutcome::Minimized) alone. A frame queued when
 ///   the user or the system maximized or minimized it may land after
 ///   that, and the next call reports it so.
+/// - Pass on every report of where a window is
+///   ([`WindowEvent::LocationChanged`]) with [`reported`](Self::reported):
+///   the frame posted to the window before holds the next one back until
+///   then.
 /// - Once transitions are off, call [`settle_responding`](Self::settle_responding)
 ///   now and then, so that windows go back to changes made at once.
 ///
@@ -74,9 +79,14 @@ use crate::{WindowControl, WindowEvent};
 ///   state, read with its frames ([`FrameTable::kept_for`]) and matched to
 ///   the window's scale now, even on a window still minimized or
 ///   maximized when it was posted.
-/// - A frame that lands is reported as the window's position changing
-///   ([`WindowEvent::LocationChanged`]), as any move is, and never as the
-///   user moving it ([`WindowEvent::Moved`]).
+/// - Every frame the window's application gets to is reported as the
+///   window's position changing ([`WindowEvent::LocationChanged`]), as any
+///   move is, and never as the user moving it ([`WindowEvent::Moved`]):
+///   even one that leaves the window where it was, as one the window takes
+///   without moving does, since nothing else lets the next frame go. A
+///   report may come late, and more than one may come for a frame, but none
+///   comes for a frame before its application gets to it. Reports that come
+///   together for one window are as good as one.
 pub trait FrameControl {
     /// Moves and resizes windows to the frames of their transitions,
     /// without waiting for their applications. `outcomes` is cleared,
@@ -90,11 +100,12 @@ pub trait FrameControl {
     /// - Returns at once. A frame posted lands when the application
     ///   handles it, which may be at once, later, or never, and its rect
     ///   is then the window's visible bounds.
-    /// - A frame posted less than [`PENDING_LIMIT`] ago to a window not
-    ///   seen to move since holds the next one back:
+    /// - A frame posted to a window that has not reported where it is since
+    ///   ([`reported`](Self::reported)) holds the next one back, however long
+    ///   ago it was posted, and even once the window is seen to move:
     ///   [`Pending`](FrameOutcome::Pending), and nothing posted. So a slow
-    ///   application gets at most one frame that often, never a backlog,
-    ///   and any move lets the next one go, as the limit does.
+    ///   application gets each frame once it has got to the one before,
+    ///   never a backlog.
     /// - A window whose application is not responding is pending, and
     ///   gets nothing posted.
     /// - [`Handled`](FrameOutcome::Handled) means the frame was posted, or
@@ -139,6 +150,15 @@ pub trait FrameControl {
     fn posts_behind(&self, window: WindowId) -> bool {
         let _ = window;
         false
+    }
+
+    /// Notes that `window` reported where it is
+    /// ([`WindowEvent::LocationChanged`]), as the platform has it report
+    /// every frame its application gets to: the frame posted to it before
+    /// no longer holds the next one back (see [`FrameTable::reported`]).
+    /// Does nothing by default.
+    fn reported(&self, window: WindowId) {
+        let _ = window;
     }
 
     /// Forgets every window something was last posted to more than

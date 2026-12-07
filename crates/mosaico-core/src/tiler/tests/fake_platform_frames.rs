@@ -63,6 +63,10 @@ impl FrameControl for FakePlatform {
         self.shared.desktop.borrow_mut().posts_behind(window, now)
     }
 
+    fn reported(&self, window: WindowId) {
+        self.shared.desktop.borrow_mut().reported(window);
+    }
+
     fn settle_responding(&self) {
         self.record(Call::SettleResponding);
         let now = self.shared.now.get();

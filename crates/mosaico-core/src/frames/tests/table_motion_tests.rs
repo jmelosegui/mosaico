@@ -126,7 +126,7 @@ fn a_window_that_is_not_responding_is_pending_and_gets_nothing() {
 
     // Act
     let outcome = place(&mut table, &mut probe, frame(120, true));
-    probe.wait(limit_ms() * 4);
+    probe.wait(1000);
     let later = place(&mut table, &mut probe, frame(140, false));
 
     // Assert

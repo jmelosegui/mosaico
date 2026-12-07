@@ -20,4 +20,4 @@ mod table;
 pub use control::FrameControl;
 pub use frame::{Frame, FrameOutcome};
 pub use probe::FrameProbe;
-pub use table::{ASYNC_GRACE, FrameTable, PENDING_LIMIT};
+pub use table::{ASYNC_GRACE, FrameTable};

@@ -4,7 +4,6 @@
 
 use std::time::Duration;
 
-use crate::frames::PENDING_LIMIT;
 use crate::id::wid;
 use crate::{Rect, WindowControl};
 
@@ -68,38 +67,44 @@ fn a_frame_lands_at_once_and_the_next_one_finds_it_handled() {
 }
 
 #[test]
-fn a_slow_window_gets_one_frame_per_limit() {
+fn a_slow_window_gets_no_frame_before_it_got_to_the_last_one() {
     // Arrange -- its application takes a hundred calls to get to a frame.
     let platform = FakePlatform::new(1, &[(1, 0)]);
     platform.edit(1, |w| w.frame_delay = 100);
 
-    // Act -- a frame every 50 ms for two limits and a bit.
+    // Act -- a frame every 50 ms for over half a second.
     let frames: Vec<Frame> = (0..12).map(|i| frame(120 + i, i == 0)).collect();
     let outcomes = post_each(&platform, &frames, Duration::from_millis(50));
 
-    // Assert -- at 0, 250 and 500 ms.
+    // Assert -- the first only, never a backlog.
     let posted: Vec<usize> = (0..outcomes.len())
         .filter(|&i| outcomes[i] != FrameOutcome::Pending)
         .collect();
-    assert_eq!(posted, vec![0, 5, 10]);
-    assert_eq!(platform.window(1).queued.len(), 3);
+    assert_eq!(posted, vec![0]);
+    assert_eq!(platform.window(1).queued.len(), 1);
 }
 
 #[test]
-fn a_window_that_takes_its_frames_without_moving_gets_one_per_limit() {
-    // Arrange -- it puts its size back, or rounds it.
+fn a_window_that_takes_its_frames_without_moving_gets_the_next_once_it_reports() {
+    // Arrange -- it puts its size back, or rounds it, and its reports are
+    // passed on by the test.
     let platform = FakePlatform::new(1, &[(1, 0)]);
-    platform.edit(1, |w| w.absorbs_frames = true);
+    platform.edit(1, |w| (w.absorbs_frames, w.silent) = (true, true));
     let start = platform.window(1).rect;
     post(&platform, &[frame(120, true)]);
 
     // Act
     let at_once = post(&platform, &[frame(140, false)]);
-    platform.advance(PENDING_LIMIT);
+    platform.advance(Duration::from_secs(1));
+    let held = post(&platform, &[frame(150, false)]);
+    platform.reported(wid(1));
     let later = post(&platform, &[frame(160, false)]);
 
-    // Assert -- never held back for longer, and never moved.
-    assert_eq!(at_once, vec![FrameOutcome::Pending]);
+    // Assert -- held back until then, however long, and never moved.
+    assert_eq!(
+        [at_once, held],
+        [vec![FrameOutcome::Pending], vec![FrameOutcome::Pending]]
+    );
     assert_eq!(later, vec![FrameOutcome::Handled { reached: start }]);
     assert_eq!(platform.window(1).rect, start);
 }

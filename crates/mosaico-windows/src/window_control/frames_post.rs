@@ -4,7 +4,8 @@ use mosaico_core::{Rect, Result};
 use windows::Win32::Foundation::RECT;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, SET_WINDOW_POS_FLAGS,
-    SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSENDCHANGING, SWP_NOZORDER, SetWindowPos,
+    SWP_ASYNCWINDOWPOS, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOSENDCHANGING, SWP_NOZORDER,
+    SetWindowPos,
 };
 
 use crate::error::OrPlatform;
@@ -21,13 +22,19 @@ use crate::window::Window;
 /// from changing the frame, so its minimum size clamps no frame that the
 /// final placement would not. `SWP_NOCOPYBITS` is left out: it would
 /// throw the window's content away and make the application repaint all
-/// of it on every frame of a plain move. So is `SWP_FRAMECHANGED`, which
-/// `set_rect` adds for Chromium windows: Windows recalculates the client
-/// area of a window whose size changes anyway, as it does while the user
-/// resizes one, and the final placement still adds it and realigns the
-/// GPU surface.
+/// of it on every frame of a plain move. `SWP_FRAMECHANGED` makes Windows
+/// report the window's location (`EVENT_OBJECT_LOCATIONCHANGE`) once its
+/// thread gets to the frame, even when the frame leaves it where it was,
+/// which it does not report otherwise: that report is what lets the next
+/// frame go (`FrameControl::reported`). It also has the window's client
+/// area recalculated, as Windows does anyway for a window whose size
+/// changes.
 const FRAME_FLAGS: SET_WINDOW_POS_FLAGS = SET_WINDOW_POS_FLAGS(
-    SWP_ASYNCWINDOWPOS.0 | SWP_NOZORDER.0 | SWP_NOACTIVATE.0 | SWP_NOSENDCHANGING.0,
+    SWP_ASYNCWINDOWPOS.0
+        | SWP_NOZORDER.0
+        | SWP_NOACTIVATE.0
+        | SWP_NOSENDCHANGING.0
+        | SWP_FRAMECHANGED.0,
 );
 
 /// The outer bounds of a window whose visible bounds are `rect`.
@@ -100,11 +107,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_frame_is_posted_and_keeps_the_window_content() {
+    fn a_frame_is_posted_reported_and_keeps_the_window_content() {
         // Arrange / Act / Assert -- posted, so that it never waits for an
-        // application, and without SWP_NOCOPYBITS, which would make the
-        // application repaint everything on every frame of a plain move.
+        // application, reported even where it moves nothing, and without
+        // SWP_NOCOPYBITS, which would make the application repaint
+        // everything on every frame of a plain move.
         assert_ne!(FRAME_FLAGS.0 & SWP_ASYNCWINDOWPOS.0, 0);
+        assert_ne!(FRAME_FLAGS.0 & SWP_FRAMECHANGED.0, 0);
         assert_ne!(FRAME_FLAGS.0 & SWP_NOSENDCHANGING.0, 0);
         assert_eq!(FRAME_FLAGS.0 & SWP_NOCOPYBITS.0, 0);
     }

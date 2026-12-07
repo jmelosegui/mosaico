@@ -15,7 +15,7 @@ which includes invisible frame compensation and DPI awareness.
 | `crates/mosaico-core/src/window/behind.rs` | `Behind`: where `put_behind` puts a window, given which of the two are always on top |
 | `crates/mosaico-core/src/frames/control.rs` | `FrameControl`: moving windows through the frames of their transitions, and whether a change is posted behind them |
 | `crates/mosaico-core/src/frames/frame.rs` | `Frame`, `FrameOutcome`: a window's rect at a moment of its transition, and what `place_frames` found of each window |
-| `crates/mosaico-core/src/frames/table.rs` | `FrameTable`, `PENDING_LIMIT`, `ASYNC_GRACE`: what a platform keeps about the frames it posts, and whether the next one goes |
+| `crates/mosaico-core/src/frames/table.rs` | `FrameTable`, `ASYNC_GRACE`: what a platform keeps about the frames it posts, and whether the next one goes |
 | `crates/mosaico-core/src/frames/table_kept.rs` | What a `FrameTable` keeps about one window, looked up with its owner every time, and `kept_for` |
 | `crates/mosaico-core/src/frames/table_queue.rs` | `posts_behind`: whether a window's other changes are posted behind what may be queued for it, and the notes of what was |
 | `crates/mosaico-core/src/frames/probe.rs` | `FrameProbe`: how the table reads a platform's windows and posts their moves |
@@ -66,14 +66,12 @@ which includes invisible frame compensation and DPI awareness.
   same for every platform
 - `FrameProbe` (trait, core) -- what a `FrameTable` reads of a platform's
   windows, and how it posts their moves
-- `PENDING_LIMIT` (const, core) -- 250 ms: how long a frame posted to a window
-  that has not been seen to move since holds the next one back
 - `ASYNC_GRACE` (const, core) -- 5 s: how long after something was posted to
   a window its other changes are posted too, behind it, even once it has been
   seen to move since
 - `LastPost` (struct, core) -- the last frame, or the last of anything, posted
-  to a window: when, where the window was then, and whether it has been seen
-  anywhere else since
+  to a window: when, where the window was then, whether it has been seen
+  anywhere else since, and whether it reported where it is since
 - `HidingEvents` (struct, core) -- whether hiding a window one way reports it
   hidden or minimized, and showing it again reports it restored
 - `HidingSupport` (struct, core) -- the platform's `HidingEvents` for every
@@ -136,9 +134,9 @@ another owner has now, and whose motion is not starting over, is `Gone`; the
 first frame of a motion reads the window again (`FrameProbe::keep`), and
 starts over for a window whose owner changed, a new window given the id of an
 old one; a window whose application is not responding is `Pending`; a frame
-posted less than `PENDING_LIMIT` ago to a window that has not been seen to
-move since holds the new one back, `Pending`; a frame the window can only take
-at the rect it is at is not needed, `Handled`; and any other is posted,
+posted to a window that has not reported where it is since (`reported`) holds
+the new one back, `Pending`, however long ago it was posted and even once the
+window is seen to move; a frame the window can only take at the rect it is at is not needed, `Handled`; and any other is posted,
 `Handled`. A post the system refuses holds nothing back, and is `Handled` too.
 The table also says when a window's other changes have to be posted behind
 what may be queued for it (`posts_behind`), is told what was posted
@@ -170,14 +168,17 @@ The contract, in the traits' docs, spells out what callers rely on:
   land in the order they were made. A maximized window may stay maximized.
 - `FrameControl::place_frames` moves windows to the frames of their
   transitions without waiting for their applications, and reports one
-  `FrameOutcome` per frame, in order. A frame posted less than `PENDING_LIMIT`
-  (250 ms) ago to a window that has not been seen to move since holds the next
-  one back: `Pending`, and nothing posted. A slow application gets at most one
-  frame that often, never a backlog that grows with the frame rate. Nothing
-  depends on knowing whether a frame landed: any move since the post lets the
-  next one go, wherever the window went, and so does the limit, for a window
-  that rounds its size, puts it back, or is sent back where it was. A window
-  whose application is not responding is `Pending`, and gets nothing posted.
+  `FrameOutcome` per frame, in order. A frame posted to a window that has not
+  reported where it is since holds the next one back, however long ago it was
+  posted: `Pending`, and nothing posted. A slow
+  application gets each frame once it has got to the one before, never a
+  backlog that grows with the frame rate. The platform reports every frame an
+  application gets to as `LocationChanged`, even one that leaves the window
+  where it was, as for a window that puts its size back, and the tiler passes
+  every such report on with `FrameControl::reported`. A move seen does not
+  let the next frame go: it may be the frame before landing, whose report is
+  still to come, and would let a frame go while the one before it is queued.
+  A window whose application is not responding is `Pending`, and gets nothing posted.
 - `Handled` means the frame was posted, or was not needed: once mapped to what
   the window can take (its own pixels, when it does not follow the display's
   scale), it asks for where the window is. It also covers a post the system
@@ -366,28 +367,29 @@ frame with `SetWindowPos` and these flags:
 - `SWP_NOZORDER`, `SWP_NOACTIVATE` -- leave the stacking order and focus alone
 - `SWP_NOSENDCHANGING` -- as `set_rect()`, so the minimum size an application
   asks for clamps no frame that the final placement would not
+- `SWP_FRAMECHANGED` -- so Windows reports the window's location once its
+  thread gets to the frame, even when the frame leaves it where it was, which
+  it reports nothing for otherwise; that report lets the next frame go
 
 `SWP_NOCOPYBITS` is never used: it would discard the client area and make the
-application repaint all of it on every frame of a plain move. Resize frames
-do not add `SWP_FRAMECHANGED` for Chromium windows either: Windows sends
-`WM_NCCALCSIZE` whenever the size changes, as it does while the user resizes a
-window, and the final `place` still adds it and `repaint` realigns the GPU
-surface.
+application repaint all of it on every frame of a plain move. The final
+`place` still adds `SWP_FRAMECHANGED` for Chromium windows only, and
+`repaint` realigns the GPU surface.
 
 `Win32WindowControl` keeps a core `FrameTable`, which makes every decision, and
 reads and moves windows for it through a `FrameProbe` (`Probe` in
 `window_control/frames.rs`), on `Instant::now()`. Where a window is comes from
-`GetWindowRect`, in outer bounds, and the table compares it with where the
-window was when its last frame was posted: a frame posted less than
-`PENDING_LIMIT` ago to a window not seen anywhere else since holds the next
-one back. A window whose application is not responding (`IsHungAppWindow`)
+`GetWindowRect`, in outer bounds. A frame posted to a window that has not
+reported where it is since holds the next one back. A window whose application is not responding (`IsHungAppWindow`)
 gets nothing posted. With the first frame of a motion, the probe reads the
 window's invisible borders, the DPI of its display they are drawn at, and
 whether Windows maps the moves made to it to pixels of its own. On every
 lookup it reads the window's owner, the thread and
 process `GetWindowThreadProcessId` gives, so a new window given the handle of
-an old one is told apart. When a frame lands, Windows reports
-`EVENT_OBJECT_LOCATIONCHANGE`, which arrives as `LocationChanged`. No frame is
+an old one is told apart. When the window's thread gets to a frame, Windows
+reports `EVENT_OBJECT_LOCATIONCHANGE`, which arrives as `LocationChanged` and
+lets the next frame go (`FrameControl::reported`): `SWP_FRAMECHANGED` has it
+reported even when the frame leaves the window where it was. No frame is
 logged.
 
 The daemon is per-monitor DPI aware. A window that is not has pixels of its
@@ -599,8 +601,10 @@ window positioning on high-DPI monitors.
   invisible shadow borders to all windows.
 - `SWP_NOSENDCHANGING` prevents windows from overriding the requested size,
   which is critical for a tiling manager that must enforce exact positions.
-- `SWP_FRAMECHANGED` is only added for Chromium/Firefox because it can cause
-  other applications to enforce minimum size constraints, breaking layouts.
+- `SWP_FRAMECHANGED` is only added to placements for Chromium/Firefox because
+  it can cause other applications to enforce minimum size constraints,
+  breaking layouts. Frames add it to every window, with `SWP_NOSENDCHANGING`,
+  so their moves are reported, and the final placement leaves it out.
 - `RedrawWindow` with `RDW_INVALIDATE | RDW_ALLCHILDREN` flags forces
   GPU-composited applications (browsers, Electron apps) to repaint correctly
   after repositioning.

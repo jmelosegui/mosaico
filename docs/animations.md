@@ -272,12 +272,14 @@ applications, and puts one `FrameOutcome` per frame in `outcomes`. In short
 (the full contract is in the trait's docs and in
 [window-management.md](window-management.md#frames-of-a-transition)):
 
-- A frame posted less than `PENDING_LIMIT` (250 ms) ago to a window that has
-  not been seen to move since holds the next one back: `Pending`, and nothing
-  posted. A slow application gets at most one frame that often, never a
-  backlog. Any move since the post lets the next frame go, wherever the
-  window went. A window whose application is not responding is `Pending`
-  too, and gets nothing posted.
+- A frame posted to a window that has not reported where it is since
+  (`LocationChanged`, passed on with `FrameControl::reported`) holds the next
+  one back, however long ago it was posted, and even once the window is seen to
+  move: `Pending`, and nothing posted. A slow application gets each frame once
+  it has got to the one before, never a backlog. The platform reports every
+  frame an application gets to, even one that leaves the window where it was.
+  A window whose application is not responding is `Pending` too, and gets
+  nothing posted.
 - `Handled { reached }` means the frame was posted, or was not needed: it
   asks for where the window is, once mapped to what the window can take. A
   post the system refuses is `Handled` too, and holds nothing back.
