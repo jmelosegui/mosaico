@@ -147,6 +147,24 @@ impl FakeDesktop {
         }
     }
 
+    /// Drops the placement held back for `window`, as
+    /// `FrameControl::drop_held_placement` does.
+    pub(crate) fn drop_held_placement(&mut self, window: WindowId) {
+        let probe = Probe {
+            windows: &mut self.windows,
+        };
+        self.frames.drop_held_placement(window, &probe);
+    }
+
+    /// Posts everything held back, as `FrameControl::post_all_held` does.
+    pub(crate) fn post_all_held(&mut self, now: Instant) {
+        for (window, changes) in self.frames.take_all_held() {
+            for change in changes {
+                self.post(window, Queued::from(change), now);
+            }
+        }
+    }
+
     /// Forgets the windows past the grace whose application responds, as
     /// `FrameControl::settle_responding` says.
     pub(crate) fn settle_responding(&mut self, now: Instant) {

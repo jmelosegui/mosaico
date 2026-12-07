@@ -72,6 +72,20 @@ impl Win32WindowControl {
         }
     }
 
+    /// Posts every change held back, for every window, in order, without
+    /// waiting for reports, as when none is to come. A change that fails is
+    /// logged, and the next one goes.
+    pub(super) fn post_all_held_now(&self) {
+        let taken = self.frames().take_all_held();
+        for (window, changes) in taken {
+            for change in changes {
+                if let Err(err) = self.make_now(window, change, true, Instant::now()) {
+                    mosaico_core::log_debug!("held {change:?} of {window} failed: {err}");
+                }
+            }
+        }
+    }
+
     /// Makes `change` to `window` at `now`, posted behind what was posted
     /// to it when `posted`, and notes it.
     fn make_now(&self, window: WindowId, change: Change, posted: bool, now: Instant) -> Result<()> {

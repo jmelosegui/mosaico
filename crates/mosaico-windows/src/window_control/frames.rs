@@ -61,6 +61,14 @@ impl FrameControl for Win32WindowControl {
         self.frames().caught_up(window, &Probe)
     }
 
+    fn drop_held_placement(&self, window: WindowId) {
+        self.frames().drop_held_placement(window, &Probe);
+    }
+
+    fn post_all_held(&self) {
+        self.post_all_held_now();
+    }
+
     fn settle_responding(&self) {
         self.frames().settle_responding(&Probe, Instant::now());
     }

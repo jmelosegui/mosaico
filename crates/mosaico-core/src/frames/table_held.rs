@@ -69,6 +69,33 @@ impl<K: Copy> FrameTable<K> {
         Some(kept.held.remove(0))
     }
 
+    /// Drops the placement held back for `window`, if any: the user took the
+    /// window, and it was decided before. What else is held stays.
+    pub fn drop_held_placement<P>(&mut self, window: WindowId, probe: &P)
+    where
+        P: FrameProbe<Kept = K>,
+    {
+        if let Some(owner) = probe.owner(window)
+            && let Some(kept) = self.known(window, owner)
+        {
+            kept.held
+                .retain(|change| !matches!(change, Change::Place(_)));
+        }
+    }
+
+    /// Takes every change held back out of the table, for every window, in
+    /// the order each was held: the platform posts them all now, as when
+    /// no more reports are to come to let them go one at a time. Windows
+    /// come in the order of their ids.
+    pub fn take_all_held(&mut self) -> Vec<(WindowId, Vec<Change>)> {
+        let mut taken: Vec<_> = (self.windows.iter_mut())
+            .filter(|(_, kept)| !kept.held.is_empty())
+            .map(|(&window, kept)| (window, std::mem::take(&mut kept.held)))
+            .collect();
+        taken.sort_by_key(|(window, _)| window.raw());
+        taken
+    }
+
     /// Whether `window` reported everything posted to it, and nothing is
     /// held back for it: what was made of it has got there, wherever that
     /// left it.

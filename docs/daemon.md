@@ -215,16 +215,12 @@ back, in order:
    fullscreen (`TilingManager::take_bars_changed()`), which decides whether
    the bar lets the pointer through: maximizing and restoring report
    nothing else.
-5. **Take the frame step** (`TilingManager::frame()`), which moves the
-   windows of transitions on: once per wake that brought display frames,
-   however many, and once the wait reaches the earliest end of a motion
-   after the last frame step (`Scheduler::last_frame_step`), which
-   `begin_wait` is given, so a transition ends on time even when no frame
-   comes. The same goes for the end of the wait by time for a window to
-   land where a posted placement takes it (see
-   [tiling-layout.md](tiling-layout.md#placements-that-animate)). An end
-   at or before the last frame step has had its step and is let go, so one
-   left in the past never makes the loop spin, nor keeps the wait from
+5. **Take the frame step** (`TilingManager::frame()`), which moves the windows
+   of transitions on: once per wake that brought display frames, however many,
+   and once the wait reaches the earliest end of a motion after the last frame
+   step (`Scheduler::last_frame_step`), which `begin_wait` is given, so a
+   transition ends on time even when no frame comes. An end at or before the
+   last frame step has had its step and is let go, so one left in the past never makes the loop spin, nor keeps the wait from
    ending for the ends after it. Frames are not input either.
    They come from the platform's `FrameClock` (`mosaico_core::daemon`),
    which wakes the loop about once per display refresh while it wants

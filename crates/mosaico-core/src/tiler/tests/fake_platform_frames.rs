@@ -72,6 +72,15 @@ impl FrameControl for FakePlatform {
         self.shared.desktop.borrow_mut().caught_up(window)
     }
 
+    fn drop_held_placement(&self, window: WindowId) {
+        self.shared.desktop.borrow_mut().drop_held_placement(window);
+    }
+
+    fn post_all_held(&self) {
+        let now = self.shared.now.get();
+        self.shared.desktop.borrow_mut().post_all_held(now);
+    }
+
     fn settle_responding(&self) {
         self.record(Call::SettleResponding);
         let now = self.shared.now.get();
