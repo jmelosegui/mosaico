@@ -246,28 +246,28 @@ Color selection per window:
 ### Borders of Moving Windows
 
 Drawing a border can take tens of milliseconds for a large window, too long
-for a frame of a transition, so a border is never drawn while its window
-moves (`tiler/applier_borders.rs`). A `Border` effect for a moving window
-only replaces the style that is drawn once the window is in place, around
-the rect it ends at; a hide happens at once, since it costs nothing. On the
-way, the border follows the window: each frame step moves it with
-`move_border` to where the platform found the window, or, when the window
-took the frame posted at the step before exactly, to the frame now posted.
-So it neither trails a window that keeps up nor runs ahead of a slow
-application, and it stays where it is while the window is still to handle
-its frame. A window sent to a rect of another size, as its motion starts or
-on its way, has its border hidden when the step's `Border` effect for it
-comes, since the border could not follow it, and drawn once at the end. The
-placement that ends a motion usually finds the window there already, as its
-last frame took it to its target, and the border is drawn at once. When the
-placement is posted behind what is still on its way to the window, and the
-window is not there yet, within 4 pixels on every edge, or its last frame
-took it elsewhere, if only a pixel short, the border is drawn once the
-window reports being there (`tiler/applier_landing.rs`). As a placement that
-moves nothing reports nothing, the border of a window that has not reported
-half a second after the placement is drawn then, if the window has moved
-since or is there. One that has not moved, as its application has not got
-to the placement, has its border drawn once it reports where it is next.
+for a frame of a transition, so a border is never drawn while its window moves
+(`tiler/applier_borders.rs`). A `Border` effect for a moving window only
+replaces the style that is drawn once the window is in place, around the rect
+it ends at; a hide happens at once, since it costs nothing. On the way, the
+border follows the window: each frame step moves it with `move_border` to
+where the platform found the window, or, when the window took the frame posted
+at the step before exactly, to the frame now posted. So it neither trails a
+window that keeps up nor runs ahead of a slow application, and it stays where
+it is while the window is still to handle its frame. A window sent to a rect
+of another size, as its motion starts or on its way, has its border hidden
+when the step's `Border` effect for it comes, since the border could not
+follow it, and drawn once at the end. The placement that ends a motion usually
+finds the window there already, as its last frame took it to its target, and
+the border is drawn at once. When the placement is posted behind what is still
+on its way to the window, and the window is not there yet, within 4 pixels on
+every edge, or its last frame took it elsewhere, if only a pixel short, the
+border is drawn once the window reports being there
+(`tiler/applier_landing.rs`). One that settles elsewhere, as a console sized
+to whole text cells does, has its border drawn on its report once it reported
+everything posted to it, as the platform keeps one thing on its way to a
+window at a time, however late that comes.
+
 Until then the border stays where the window was last found, so it never
 runs ahead of a window that fell behind. A `Border` effect for a window
 still to land that way, after any placement posted behind frames, one that

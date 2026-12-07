@@ -10,18 +10,17 @@
 //!
 //! A window lands once it reports being there, no edge of it more than
 //! [`MIN_TRAVEL`](crate::motion::MIN_TRAVEL) pixels from where it was
-//! placed, as a window that rounds its own size may be; once it reports
-//! being anywhere while nothing sent to it may still be on its way; and
-//! [`LANDING_WAIT`] after the placement, if it has moved since or is there
-//! by then, as it reports nothing for a placement that moves nothing.
-//! One that has not moved since, as its application has not got to the
-//! placement, is no longer waited for by time: it lands on its next
-//! report, which comes once its application gets there, and until then
-//! its border stays where the window was last found. A placement that
-//! finds the window where the last thing sent to it took it, and there,
-//! is not waited for at all (`applier_posted.rs`).
+//! placed, as a window that rounds its own size may be; or once it reports
+//! being anywhere when it has reported everything posted to it and nothing
+//! is held back for it
+//! ([`caught_up`](crate::frames::FrameControl::caught_up)): the platform
+//! keeps one thing on its way to a window at a time, so that report is the
+//! placement's, or of what came after it. Until then its border stays
+//! where the window was last found, however long its application takes.
+//! A placement that finds the window where the last thing sent to it took
+//! it, and there, is not waited for at all (`applier_posted.rs`).
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::motion::{Landed, hardly_apart};
 use crate::{Rect, WindowId};
@@ -31,77 +30,29 @@ use super::super::{BorderStyle, Desktop, Platform};
 use super::Applier;
 use super::borders::draw_border;
 
-/// How long after a posted placement a window that has not reported being
-/// there, but has moved since or is there, is repainted again, and has its
-/// border drawn there, anyway. A window that keeps away from where it was
-/// placed, as one sized to whole text cells does, may report its last move
-/// before the placement lands, and the placement then reports nothing;
-/// and a report may be missed. Half a second: an application that keeps up
-/// gets to its placement within a few frames, and has at most one frame
-/// queued ahead of it, as a frame is held back until the window got to the
-/// one before. A border that comes half a second late is
-/// seen to come late, not taken for one that is missing.
-pub(super) const LANDING_WAIT: Duration = Duration::from_millis(500);
-
 /// A posted placement on its way to its window.
 #[derive(Debug)]
 pub(super) struct Landing {
     /// Where it takes the window.
     pub(super) rect: Rect,
-    /// Where the desktop had the window as the placement was posted.
-    pub(super) from: Option<Rect>,
     /// The border to draw there once the window lands.
     pub(super) border: Option<BorderStyle>,
-    /// When the wait by time ends, or `None` once it ended with the window
-    /// where it was: it then lands on its next report.
-    pub(super) until: Option<Instant>,
     /// When it was posted, if it ended a transition: the log hears it land.
     pub(super) logged: Option<Instant>,
 }
 
 impl Applier {
     /// Lands `window`, which reports at `now` where it is, if a posted
-    /// placement is taking it somewhere and it is there, nothing sent to it
-    /// may still be on its way, or it is no longer waited for by time.
+    /// placement is taking it somewhere and it is there, or it has caught
+    /// up with everything posted to it.
     pub(super) fn landed(&mut self, window: WindowId, platform: &mut dyn Platform, now: Instant) {
         let Some(landing) = self.posted.placed.get(&window) else {
             return;
         };
         let there = is_there(platform.desktop(), window, landing.rect);
-        let late = landing.until.is_none();
-        if there || late || !platform.control().posts_behind(window) {
-            self.land(window, platform, Landed::reported(there, late), now);
+        if there || platform.control().caught_up(window) {
+            self.land(window, platform, Landed::reported(there), now);
         }
-    }
-
-    /// Ends each wait by time due by `now`, [`LANDING_WAIT`] after its
-    /// placement, in the order of their placements: a window there, or that
-    /// moved since the placement was posted, lands, and one that did not is
-    /// left to land on its next report.
-    pub(super) fn land_overdue(&mut self, platform: &mut dyn Platform, now: Instant) {
-        let mut overdue: Vec<(Instant, WindowId)> = (self.posted.placed.iter())
-            .filter_map(|(&window, landing)| landing.until.map(|until| (until, window)))
-            .filter(|&(until, _)| until <= now)
-            .collect();
-        overdue.sort_unstable();
-        for (_, window) in overdue {
-            let desktop = platform.desktop();
-            let Some(landing) = self.posted.placed.get_mut(&window) else {
-                continue;
-            };
-            let moved = desktop.rect(window) != landing.from;
-            if moved || is_there(desktop, window, landing.rect) {
-                self.land(window, platform, Landed::Overdue, now);
-            } else {
-                landing.until = None;
-            }
-        }
-    }
-
-    /// When the first wait by time ends, if one is on.
-    pub(super) fn landing_due(&self) -> Option<Instant> {
-        let landings = self.posted.placed.values();
-        landings.filter_map(|landing| landing.until).min()
     }
 
     /// Whether `window` is still to land where a posted placement takes it.

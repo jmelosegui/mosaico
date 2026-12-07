@@ -6,22 +6,26 @@ use std::time::Instant;
 use crate::{Rect, WindowId};
 
 use super::super::FrameProbe;
+use super::super::change::Change;
 use super::super::posted::{LastPost, ViewNote};
 use super::FrameTable;
 
 /// What the table keeps about one window.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(super) struct Kept<K> {
     /// Who owns the window, as the platform tells them apart.
     owner: u64,
     /// What the platform keeps for the window's motion, read with its
     /// first frame.
     pub(super) platform: Option<K>,
-    /// The last frame posted to the window, which may hold the next back.
-    pub(super) frame: Option<LastPost>,
     /// The last thing posted to the window, a frame or any other change,
-    /// which the changes after it keep their order with.
+    /// which holds the next back until the window reports it, and which
+    /// the changes after it keep their order with.
     pub(super) post: Option<LastPost>,
+    /// The changes held back until the window reports what was posted to
+    /// it, in the order they were made, none of which sets what a later
+    /// one sets.
+    pub(super) held: Vec<Change>,
     /// The last change of the window's show state posted to it. `None`
     /// when none was posted, one was made at once after it, or the window
     /// has been seen as it leaves it, once seen otherwise.
@@ -33,28 +37,29 @@ impl<K> Kept<K> {
         Self {
             owner,
             platform: None,
-            frame: None,
             post: None,
+            held: Vec::new(),
             in_view: None,
         }
     }
 
-    /// Notes that a frame was posted at `now` to the window at `at`.
-    pub(super) fn posted_frame(&mut self, at: Rect, now: Instant) {
-        self.frame = Some(LastPost::new(now, at));
-        self.post = self.frame;
-    }
-
-    /// Notes that a change other than a frame was posted at `now` to the
-    /// window at `at`.
+    /// Notes that something was posted at `now` to the window at `at`: a
+    /// frame or any other change.
     pub(super) fn posted(&mut self, at: Rect, now: Instant) {
         self.post = Some(LastPost::new(now, at));
     }
 
+    /// Whether something posted to the window is not reported yet, or a
+    /// change is held back behind it: what is made of the window next
+    /// waits for it.
+    pub(super) fn unreported(&self) -> bool {
+        self.post.is_some_and(|post| post.holds_back()) || !self.held.is_empty()
+    }
+
     /// Notes that the window was seen at `at`.
     pub(super) fn seen_at(&mut self, at: Rect) {
-        for last in [&mut self.frame, &mut self.post].into_iter().flatten() {
-            last.seen_at(at);
+        if let Some(post) = self.post.as_mut() {
+            post.seen_at(at);
         }
     }
 
