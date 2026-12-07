@@ -3,10 +3,9 @@
 //!
 //! [`Scheduler`] makes every timing decision: what runs first, which
 //! window events are repeats, when a display change has settled, when
-//! held effects are flushed, when moving windows step on and when the
-//! wheel's turns on a bar are applied. This loop only waits, keeps the
-//! thread's windows pumped, asks for frames while windows move, reads the
-//! clock and carries out the steps it gets back.
+//! held effects are flushed, and when moving windows step on. This loop
+//! only waits, keeps the thread's windows pumped, asks for frames while
+//! windows move, reads the clock and carries out the steps it gets back.
 
 use std::sync::mpsc;
 use std::time::Instant;
@@ -21,7 +20,6 @@ use mosaico_core::ipc::Command;
 use crate::tiling::{TilingManager, TilingViews};
 
 use super::daemon_inputs::Inputs;
-use super::daemon_loop_bar;
 use super::daemon_loop_handlers;
 use super::daemon_loop_pump::{PUMP_INTERVAL, pump_thread_messages};
 use super::daemon_loop_task::{self, Task, message};
@@ -57,8 +55,7 @@ pub(super) fn run(
         // daemon costs one wakeup per `PUMP_INTERVAL` and never spins.
         frames.want_frames(manager.wants_frames());
         let due = manager.frame_due(scheduler.last_frame_step());
-        let wheel = bar_mgr.wheel_due();
-        let wait = scheduler.begin_wait(manager.held_since(), due, wheel, Instant::now());
+        let wait = scheduler.begin_wait(manager.held_since(), due, Instant::now());
         let wait = wait.map_or(PUMP_INTERVAL, |left| left.min(PUMP_INTERVAL));
         let wake = match rx.recv_timeout(wait) {
             Ok(first) => Wake::Received(
@@ -123,15 +120,6 @@ pub(super) fn run(
                         bar_mgr.update(&manager.bar_states(&get_update(), hotkeys_paused));
                     }
                 }
-                // The wheel switches workspaces once it has gone quiet over
-                // a bar.
-                Step::Wheel => daemon_loop_bar::apply_wheel(
-                    manager,
-                    bar_mgr,
-                    inputs,
-                    &mut hotkeys_paused,
-                    get_update,
-                ),
                 Step::Frame => manager.frame(),
             }
         }

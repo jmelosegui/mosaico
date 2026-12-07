@@ -1,6 +1,6 @@
 //! Bars drawn by the fake renderer, and the pointer on them.
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::Action;
 use crate::action::Origin;
@@ -94,23 +94,17 @@ pub(super) fn clicked(
 /// as the bars of [`drawn`] are.
 pub(super) const FIRST_ON_THE_RIGHT: i32 = 1920 - EDGE - PILL / 2;
 
-/// Turns the wheel by each of `notches` over `bar`, 10 ms apart from
-/// `start`, and returns when the last turn came.
-pub(super) fn turn(
-    manager: &mut BarManager,
-    bar: BarId,
-    notches: &[f32],
-    start: Instant,
-) -> Instant {
-    let mut at = start;
-    for (i, &notches) in notches.iter().enumerate() {
-        at = start + Duration::from_millis(10) * i as u32;
-        let event = PointerEvent::Wheel {
-            notches,
-            x: 5,
-            y: 5,
-        };
-        manager.pointer(bar, event, at);
-    }
-    at
+/// Turns the wheel by each of `notches` over `bar`, and returns the
+/// workspace switches the turns ask for. The bars keep showing what they
+/// showed: the daemon carrying the switches out is up to the test.
+pub(super) fn turn(manager: &mut BarManager, bar: BarId, notches: &[f32]) -> Vec<(Action, Origin)> {
+    let now = Instant::now();
+    let wheel = |notches| PointerEvent::Wheel {
+        notches,
+        x: 5,
+        y: 5,
+    };
+    (notches.iter())
+        .filter_map(|&notches| manager.pointer(bar, wheel(notches), now))
+        .collect()
 }

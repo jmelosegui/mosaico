@@ -10,7 +10,7 @@ fn nothing_is_flushed_while_nothing_is_held() {
     scheduler.step(received(vec![task("tick")]), t0);
 
     // Act
-    let wait = scheduler.begin_wait(None, None, None, t0 + ms(1));
+    let wait = scheduler.begin_wait(None, None, t0 + ms(1));
     let steps = scheduler.step(timed_out(), t0 + ms(100));
 
     // Assert
@@ -27,7 +27,7 @@ fn a_hold_made_at_startup_is_flushed_once_the_loop_first_waits() {
     let held = Some(t0);
 
     // Act
-    let wait = scheduler.begin_wait(held, None, None, t0 + ms(30));
+    let wait = scheduler.begin_wait(held, None, t0 + ms(30));
     let steps = scheduler.step(timed_out(), t0 + ms(30));
 
     // Assert
@@ -42,13 +42,13 @@ fn a_hold_made_by_a_rebuild_is_flushed_once_the_rebuild_is_done() {
     let t0 = Instant::now();
     let mut scheduler = Scheduler::default();
     scheduler.step(display_changed(), t0);
-    scheduler.begin_wait(None, None, None, t0 + SETTLE);
+    scheduler.begin_wait(None, None, t0 + SETTLE);
     let rebuild = scheduler.step(timed_out(), t0 + SETTLE);
     let done = t0 + SETTLE + ms(30);
     let held = Some(t0 + SETTLE + ms(5));
 
     // Act
-    let wait = scheduler.begin_wait(held, None, None, done);
+    let wait = scheduler.begin_wait(held, None, done);
     let steps = scheduler.step(timed_out(), done);
 
     // Assert

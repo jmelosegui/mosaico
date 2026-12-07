@@ -19,16 +19,28 @@ pub(super) struct Slot {
     pub(super) tiled: bool,
     /// The press a click on the bar starts with.
     pub(super) press: Press,
-    /// The turns of the wheel waiting to be applied.
+    /// The fraction of a notch the wheel turned over the bar and has not
+    /// switched for yet.
     pub(super) wheel: WheelSteps,
-    /// The workspace the bar showed as the turns waiting began, which
-    /// they step from.
+    /// The workspace the wheel last took the bar to, or found it on: a
+    /// fraction left over counts only while the bar still shows it.
     pub(super) wheel_from: usize,
     /// Whether the bar lets the pointer through, as it does when made.
     click_through: bool,
 }
 
 impl Slot {
+    /// Notes that the bar shows workspace `active`: the fraction of a notch
+    /// left over is dropped once it shows one the wheel did not take it to,
+    /// since its monitor was switched some other way, even if it comes back
+    /// before the wheel turns again.
+    pub(super) fn shows_workspace(&mut self, active: usize) {
+        if active != self.wheel_from {
+            self.wheel.clear();
+            self.wheel_from = active;
+        }
+    }
+
     /// The bar `surface`, just made as `id`.
     pub(super) fn new(id: BarId, surface: Box<dyn BarSurface>) -> Self {
         Self {

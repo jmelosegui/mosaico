@@ -43,7 +43,7 @@ community rules.
 | `crates/mosaico-windows/src/daemon_types.rs` | `DaemonMsg` |
 | `crates/mosaico-windows/src/daemon_loop_run.rs` | The main loop: waits for messages and runs the scheduler's steps |
 | `crates/mosaico-windows/src/daemon_loop_task.rs` | `Task` -- every `DaemonMsg` except a window event or a frame, as the main loop runs it, and `run()`, which runs one |
-| `crates/mosaico-windows/src/daemon_loop_bar.rs` | `ChannelSink`, the `PointerSink` the bars report to; `handle_pointer()` and `apply_wheel()` -- what clicks and the wheel on the bars ask for |
+| `crates/mosaico-windows/src/daemon_loop_bar.rs` | `ChannelSink`, the `PointerSink` the bars report to; `handle_pointer()` -- what clicks and the wheel on the bars ask for |
 | `crates/mosaico-windows/src/daemon_loop_pump.rs` | `pump_thread_messages()`, `PUMP_INTERVAL` -- keeps the bar and border windows responsive |
 | `crates/mosaico-windows/src/daemon_loop_commands.rs` | `carry_out()`, `handle_command()` -- actions from hotkeys, the CLI and the bars, and CLI commands |
 | `crates/mosaico-windows/src/daemon_loop_handlers.rs` | `handle_event()`, `handle_reload()`, `handle_tick()` -- window events, config reloads and the bar's tick |
@@ -167,8 +167,7 @@ also when the bars' window procedures run and report what the pointer did on
 them, as `DaemonMsg::BarPointer` messages on the daemon channel, so a click
 can wait up to `PUMP_INTERVAL`, and can run after a key pressed just after
 it. Each time it is about to wait, it asks
-`mosaico_core::daemon::Scheduler` how long it may wait, giving it when the
-wheel's turns on a bar are due (`BarManager::wheel_due()`). When
+`mosaico_core::daemon::Scheduler` how long it may wait. When
 the wait ends, it hands what ended it (the messages that were queued, or a
 timeout) to the scheduler with the current time, and runs the steps it gets
 back, in order:
@@ -216,14 +215,7 @@ back, in order:
    fullscreen (`TilingManager::take_bars_changed()`), which decides whether
    the bar lets the pointer through: maximizing and restoring report
    nothing else.
-5. **Apply the wheel** (`daemon_loop_bar::apply_wheel()`): once the wheel
-   has been quiet over a bar for `bar::WHEEL_QUIET` (120 ms), carry out the
-   workspace switches its turns add up to, which `BarManager::take_wheel()`
-   says. It comes after the tasks and events of the wake, so a turn or a
-   click that came with them counts first, and before the frame step. Like
-   input, it ends the wait, so the time the switch takes never counts as
-   quiet.
-6. **Take the frame step** (`TilingManager::frame()`), which moves the
+5. **Take the frame step** (`TilingManager::frame()`), which moves the
    windows of transitions on: once per wake that brought display frames,
    however many, and once the wait reaches the earliest end of a motion
    after the last frame step (`Scheduler::last_frame_step`), which
@@ -245,8 +237,8 @@ back, in order:
 Input that ends a wait only finds the flush and the rebuild that were due
 when the wait began: an input message that arrives during the quiet window
 ends it without a flush, and the next wait starts the window over. The frame
-and wheel steps are found by the time the wait ended, so a wake for input
-after a motion's end, or after the wheel went quiet, still takes them. The
+step is found by the time the wait ended, so a wake for input after a
+motion's end still takes it. The
 scheduler never reads the clock itself, so its decisions are unit tested
 with a fake one.
 
@@ -265,9 +257,9 @@ Tasks are dispatched like this:
 - `DaemonMsg::BarPointer(bar, event)` -- handed to `BarManager::pointer()`
   with the time; the action a click asks for, a label's or the one a
   widget's button is bound to, from `Origin::Bar(monitor)`, is carried out
-  by `carry_out()` the same way, `toggle-pause` included, and a wheel turn
-  waits for step 5. Pausing pauses the hotkeys only, so the bars keep
-  working while they are paused
+  by `carry_out()` the same way, `toggle-pause` included, and so is the
+  workspace switch a turn of the wheel completes. Pausing pauses the
+  hotkeys only, so the bars keep working while they are paused
 - `DaemonMsg::Command(cmd, reply)` -- handles `Stop` (breaks loop),
   `Status` (replies with window count), `Action` (carried out the same way,
   `toggle-pause` included; replies `failed` with the reason when the action
@@ -290,7 +282,7 @@ Window events (`DaemonMsg::Event`) go to `TilingManager::handle_event()` in
 step 4, except a work area change, which resets and adjusts the work areas
 for the bar, and a display change, which the scheduler takes out of the
 batch for step 2. Display frames (`DaemonMsg::Frame`) fold into the frame
-step of step 6. The loop wakes as soon as any message arrives.
+step of step 5. The loop wakes as soon as any message arrives.
 
 ## Input Threads
 

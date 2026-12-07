@@ -118,12 +118,12 @@ mosaico action focus left -> Command::Action { action } -> named pipe
 
 ```
 Click or wheel on a bar -> bar window procedure -> PointerSink
-  -> DaemonMsg::BarPointer -> BarManager::pointer() / take_wheel()
+  -> DaemonMsg::BarPointer -> BarManager::pointer()
   -> (Action, Origin::Bar(monitor)) -> TilingManager::handle_action_from()
 ```
 
-The bar manager turns a left click on a workspace label, and the wheel once
-it goes quiet, into `GoToWorkspace(n)` from the bar's monitor, and a click on
+The bar manager turns a left click on a workspace label, and each notch of
+the wheel, into `GoToWorkspace(n)` from the bar's monitor, and a click on
 a widget into the action its button is bound to there by `[[mouse.click]]`,
 which may only be a `Monitor` or a `Daemon` action; see
 [status-bar.md](status-bar.md#pointer-input).

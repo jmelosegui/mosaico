@@ -32,7 +32,7 @@ fn a_frame_finds_what_is_due_by_the_time_it_arrives() {
     // Arrange -- effects are held as the loop starts waiting.
     let t0 = Instant::now();
     let mut scheduler = Scheduler::default();
-    scheduler.begin_wait(Some(t0), None, None, t0);
+    scheduler.begin_wait(Some(t0), None, t0);
 
     // Act
     let steps = scheduler.step(received(vec![frame()]), t0);
@@ -47,7 +47,7 @@ fn a_display_change_that_settles_while_frames_arrive_is_rebuilt_for() {
     let t0 = Instant::now();
     let mut scheduler = Scheduler::default();
     scheduler.step(display_changed(), t0);
-    scheduler.begin_wait(None, None, None, t0 + SETTLE - ms(5));
+    scheduler.begin_wait(None, None, t0 + SETTLE - ms(5));
 
     // Act -- frames are all that arrives once the change has settled.
     let steps = scheduler.step(received(vec![frame()]), t0 + SETTLE + ms(1));

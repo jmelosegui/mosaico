@@ -24,9 +24,9 @@ impl PointerSink for ChannelSink {
     }
 }
 
-/// Carries out the action a click on a bar asks for, the way a hotkey's
-/// is carried out, on the bar's monitor. Wheel turns wait for
-/// [`apply_wheel`]. Pausing pauses the hotkeys only: the bar keeps working.
+/// Carries out the action a click on a bar, or a turn of the wheel over it,
+/// asks for, the way a hotkey's is carried out, on the bar's monitor.
+/// Pausing pauses the hotkeys only: the bar keeps working.
 pub(super) fn handle_pointer(
     bar: BarId,
     event: PointerEvent,
@@ -37,28 +37,6 @@ pub(super) fn handle_pointer(
     get_update: &dyn Fn() -> String,
 ) {
     if let Some((action, origin)) = bar_mgr.pointer(bar, event, Instant::now()) {
-        let _ = carry_out(
-            action,
-            origin,
-            manager,
-            bar_mgr,
-            inputs,
-            hotkeys_paused,
-            get_update,
-        );
-    }
-}
-
-/// Carries out the workspace switches the wheel asks for on the bars it
-/// has gone quiet over.
-pub(super) fn apply_wheel(
-    manager: &mut TilingManager,
-    bar_mgr: &mut BarManager,
-    inputs: &mut Inputs,
-    hotkeys_paused: &mut bool,
-    get_update: &dyn Fn() -> String,
-) {
-    for (action, origin) in bar_mgr.take_wheel(Instant::now()) {
         let _ = carry_out(
             action,
             origin,

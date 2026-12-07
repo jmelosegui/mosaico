@@ -52,7 +52,7 @@ pub use sample::sample_text;
 pub use state::BarState;
 pub use system_info::{CpuTimes, NowPlaying, SystemInfo};
 pub use time::LocalTime;
-pub use wheel::{WHEEL_QUIET, WheelSteps};
+pub use wheel::WheelSteps;
 
 #[cfg(test)]
 #[path = "tests/fakes.rs"]

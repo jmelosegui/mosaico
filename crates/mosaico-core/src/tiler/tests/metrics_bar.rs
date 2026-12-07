@@ -4,12 +4,12 @@
 //! widget of another monitor's bar.
 
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::action::Origin;
 use crate::bar::fakes::layout::{EDGE, PILL};
 use crate::bar::fakes::{FakeRenderer, FakeSystem, NoPointer};
-use crate::bar::{BarManager, Button, PointerEvent, WHEEL_QUIET};
+use crate::bar::{BarManager, Button, PointerEvent};
 use crate::config::{BarConfig, Theme};
 use crate::{Action, Direction, Rect};
 
@@ -55,25 +55,24 @@ pub(super) fn click_on_another_monitor() -> Measured {
     click(1)
 }
 
-/// Three notches turned in a burst over monitor 0's bar, which its bar
-/// manager adds up and, once the wheel goes quiet, switches with once,
-/// three workspaces on.
+/// Three notches turned in a burst over monitor 0's bar, each of which
+/// its bar manager switches with, one workspace on, as it comes, the bar
+/// showing each switch before the next notch as the daemon has it.
 pub(super) fn scroll_burst() -> Measured {
     on(fourth_workspaces(), |m| {
         let renderer = FakeRenderer::default();
         let mut bars = drawn_bars(m, &renderer, BarConfig::default());
         let first = renderer.ids()[0];
-        let start = Instant::now();
-        for i in 0..3 {
-            let turn = PointerEvent::Wheel {
-                notches: 1.0,
-                x: 5,
-                y: 5,
-            };
-            bars.pointer(first, turn, start + Duration::from_millis(10) * i);
-        }
-        for (action, origin) in bars.take_wheel(start + Duration::from_millis(20) + WHEEL_QUIET) {
-            m.handle_action_from(&action, origin);
+        let turn = PointerEvent::Wheel {
+            notches: 1.0,
+            x: 5,
+            y: 5,
+        };
+        for _ in 0..3 {
+            if let Some((action, origin)) = bars.pointer(first, turn, Instant::now()) {
+                m.handle_action_from(&action, origin);
+                bars.update(&m.bar_states("", false));
+            }
         }
     })
 }
