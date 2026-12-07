@@ -41,7 +41,7 @@ fn a_change_it_posted_is_noted_and_one_that_failed_is_not() {
     let mut asked = Vec::new();
     let made = control.ordered(one.id(), |posted| {
         asked.push(posted);
-        Ok(())
+        Ok(true)
     });
     let failed = control.ordered(two.id(), |posted| {
         asked.push(posted);

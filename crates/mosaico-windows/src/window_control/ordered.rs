@@ -28,16 +28,18 @@ impl Win32WindowControl {
     }
 
     /// Makes `change` to `window` now, posted behind what may be queued
-    /// for the window when told to, and notes what was posted.
+    /// for the window when told to, and notes what was posted. `change`
+    /// says whether it did anything: one that leaves the window as it is
+    /// posts nothing, and nothing is noted.
     pub(super) fn ordered(
         &self,
         window: WindowId,
-        change: impl FnOnce(bool) -> Result<()>,
+        change: impl FnOnce(bool) -> Result<bool>,
     ) -> Result<()> {
         let now = Instant::now();
         let posted = self.posts_behind_at(window, now);
-        change(posted)?;
-        if posted {
+        let changed = change(posted)?;
+        if posted && changed {
             self.frames().posted(window, &Probe, now);
         }
         Ok(())

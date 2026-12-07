@@ -49,7 +49,9 @@ impl WindowControl for Win32WindowControl {
     /// Made at once, unless something may be queued for the window: then
     /// posted behind it, as the frame table says, to land after it.
     fn place(&self, window: WindowId, rect: Rect) -> Result<()> {
-        self.ordered(window, |posted| self.move_into_place(window, &rect, posted))
+        self.ordered(window, |posted| {
+            self.move_into_place(window, &rect, posted).map(|()| true)
+        })
     }
 
     /// Posts the move instead of sending it (see `Window::move_async`),

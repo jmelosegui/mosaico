@@ -33,10 +33,11 @@ use crate::window::Window;
 /// change to the thread of `window`, behind what was posted to it before,
 /// instead of waiting for it, with `SWP_FRAMECHANGED`, which has the window
 /// report where it is once its thread gets to it, as a change posted
-/// does, though it does not move.
-pub(super) fn put_behind(window: Window, other: Window, posted: bool) -> Result<()> {
+/// does, though it does not move. Says whether it reordered anything:
+/// a window left where it is gets nothing posted.
+pub(super) fn put_behind(window: Window, other: Window, posted: bool) -> Result<bool> {
     if Behind::new(is_topmost(window), is_topmost(other)) == Behind::Stay {
-        return Ok(());
+        return Ok(false);
     }
     let mut flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
     if posted {
@@ -45,7 +46,8 @@ pub(super) fn put_behind(window: Window, other: Window, posted: bool) -> Result<
     // SAFETY: SetWindowPos only reorders `window` here, after `other`,
     // which both exist; a window destroyed in the meantime makes it fail.
     unsafe { SetWindowPos(window.hwnd(), Some(other.hwnd()), 0, 0, 0, 0, flags) }
-        .or_platform("put the window behind another")
+        .or_platform("put the window behind another")?;
+    Ok(true)
 }
 
 /// Whether a window is in the topmost band of the z-order.
