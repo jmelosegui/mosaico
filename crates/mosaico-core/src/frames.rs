@@ -11,12 +11,14 @@
 //! [`FrameTable`]: crate::frames::FrameTable
 //! [`FrameProbe`]: crate::frames::FrameProbe
 
+mod change;
 mod control;
 mod frame;
 mod posted;
 mod probe;
 mod table;
 
+pub use change::{Change, Order};
 pub use control::FrameControl;
 pub use frame::{Frame, FrameOutcome};
 pub use probe::FrameProbe;

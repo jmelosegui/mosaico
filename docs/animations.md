@@ -53,7 +53,7 @@ wakes the daemon on display frames.
 | `crates/mosaico-core/src/tiler/applier_display.rs` | What a display change does to moving windows: each stops where it is and keeps its target, where it is placed once the change is rebuilt for |
 | `crates/mosaico-core/src/tiler/applier_borders.rs` | The borders of moving windows |
 | `crates/mosaico-core/src/tiler/applier_posted.rs`, `applier_reports.rs` | What may still be on its way to a window, which the applier does not read back as done, and what a report of the window says of it |
-| `crates/mosaico-core/src/tiler/applier_landing.rs` | The windows a posted placement is taking somewhere, until they land: on a report, or at `LANDING_WAIT` |
+| `crates/mosaico-core/src/tiler/applier_landing.rs` | The windows a posted placement is taking somewhere, until they land, on a report |
 | `crates/mosaico-core/src/tiler/applier_shows.rs`, `applier_view.rs` | The changes of show state on their way to windows, and the tiler's view of the desktop with each window as the change leaves it |
 | `crates/mosaico-core/src/tiler/plan_maximized.rs` | Whether a window placed in a step is still maximized after it, with its changes posted |
 | `crates/mosaico-core/src/tiler/applier_transitions.rs` | What the applier keeps for transitions, and the lines it logs of them |
@@ -143,18 +143,16 @@ wakes the daemon on display frames.
    frames still on their way to the window, so it lands after them, whatever
    became of them. Its border is drawn there at once when the placement is
    made at once, or finds the window there, where the last thing sent to it
-   took it exactly, as its last frames usually did, or with nothing sent to
-   it before, as after a drag. Otherwise the window is still to land
-   (`applier_landing.rs`): it is repainted again, and its border drawn
-   there, once it reports being there, within 4 pixels on every edge, or
-   being anywhere while nothing sent to it may still be on its way; and
-   `LANDING_WAIT` (500 ms) after the placement if it has moved since or is
-   there by then, as a placement that moves nothing reports nothing. One
-   that has not moved by then, as its application has not got to the
-   placement, lands on its next report, and the daemon no longer wakes for
-   it. Until then the border stays where the window was last found. A new
-   motion of the window, a stop on its way, or the user grabbing it ends
-   the wait.
+   took it exactly, as its last frames usually did, or with nothing sent to it
+   before, as after a drag. Otherwise the window is still to land
+   (`applier_landing.rs`): it is repainted again, and its border drawn there,
+   once it reports being there, within 4 pixels on every edge, or being
+   anywhere once it reported everything posted to it and nothing is held back
+   for it: the platform keeps one thing on its way to a window at a time, so
+   that report is the placement's, or of what came after it. Nothing waits by
+   time, so the daemon never wakes for it. Until then the border stays where
+   the window was last found. A new motion of the window, a stop on its way,
+   or the user grabbing it ends the wait.
 
 A new target mid-flight, as when a key is pressed again before the windows
 arrive, continues from where the motion has the window, keeping as much of
@@ -290,7 +288,13 @@ applications, and puts one `FrameOutcome` per frame in `outcomes`. In short
 - While `FrameControl::posts_behind` holds for a window, its placements,
   `put_behind` and changes of how it is shown, other than cloaking, are
   posted behind what was posted to it rather than made at once, and noted,
-  so the next ones go behind them too. A repaint is then made without
+  so the next ones go behind them too. Only one thing posted to a window is
+  on its way at a time: a change made while the window has not reported
+  what was posted to it is held back by the table (`FrameTable::order`,
+  `hold`), and posted on the report that lets it go, one at a time
+  (`next_held`), every frame waiting meanwhile; a change held back drops an
+  earlier one held that sets the same, the window's bounds, its place in
+  the stacking order or its show state. A repaint is then made without
   waiting for the application to paint, so it paints after what is queued,
   but it is never noted: it neither waits in the queue nor renews the
   grace. `focus` is never posted. It holds for `ASYNC_GRACE` (5 s) after the
@@ -461,21 +465,16 @@ applier's own record of what may be on its way to a window
   something placed or took out of view meanwhile gets none.
 - Each window a transition placed behind what was on its way to it that is
   still to land, at the end of its motion or at the target a display change
-  kept, once it lands, how, and how long after the placement: once it
-  reports being there, within 4 pixels, `transition: 0x1 is in place, 36 ms
-  after its placement was posted`; once the wait for it by time is over,
-  `LANDING_WAIT` (500 ms) after the placement, if it has moved since or is
-  there, `transition: 0x1 is taken to be in place, not reported there 500 ms
-  after its placement was posted`; on its next report, if it had not moved
-  by then, `transition: 0x1 is taken to be in place as it moves at last, 2310
-  ms after its placement was posted`; or, should it report being elsewhere
-  first with nothing posted to it that may still be on its way, `0x1 is not
-  where it was placed, with nothing on its way, ...`. Its border is drawn
-  then. A placement that finds the window there, where the last thing sent
-  to it took it exactly, or with nothing sent to it before, is not waited
-  for and gets none; neither does one that another replaces before it lands,
-  or whose wait a new motion of the window, a stop on its way or the user
-  grabbing it ends, nor one that ends no transition.
+  kept, once it lands, how, and how long after the placement: once it reports
+  being there, within 4 pixels, `transition: 0x1 is in place, 36 ms after its
+  placement was posted`; or, should it report being elsewhere once it reported
+  everything posted to it, with nothing held back for it, `0x1 is not where it
+  was placed, with nothing on its way, ...`, however late that comes. Its
+  border is drawn then. A placement that finds the window there, where the
+  last thing sent to it took it exactly, or with nothing sent to it before, is
+  not waited for and gets none; neither does one that another replaces before
+  it lands, or whose wait a new motion of the window, a stop on its way or the
+  user grabbing it ends, nor one that ends no transition.
 
 A failure to post frames, a platform without frames and a pacer that cannot
 start get a line of their own at a higher level, as often as

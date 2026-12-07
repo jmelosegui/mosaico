@@ -159,11 +159,21 @@ pub trait FrameControl {
 
     /// Notes that `window` reported where it is
     /// ([`WindowEvent::LocationChanged`]), as the platform has it report
-    /// every frame its application gets to: the frame posted to it before
-    /// no longer holds the next one back (see [`FrameTable::reported`]).
-    /// Does nothing by default.
+    /// everything posted to it that its application gets to: what was
+    /// posted to it before no longer holds the next change back (see
+    /// [`FrameTable::reported`]), and the first change held back behind it
+    /// is posted now ([`FrameTable::next_held`]). Does nothing by default.
     fn reported(&self, window: WindowId) {
         let _ = window;
+    }
+
+    /// Whether `window` reported everything posted to it, and nothing is
+    /// held back for it ([`FrameTable::caught_up`]): what was made of it
+    /// has got there, wherever that left it. A posted placement lands then.
+    /// Always by default, for a platform that posts nothing.
+    fn caught_up(&self, window: WindowId) -> bool {
+        let _ = window;
+        true
     }
 
     /// Forgets every window something was last posted to more than
