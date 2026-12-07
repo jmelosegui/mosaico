@@ -27,9 +27,10 @@ fn a_change_made_after_a_frame_that_landed_is_posted_behind_it_for_the_grace() {
 
     // Act
     let at_once = posts_behind(&mut table, &probe);
-    probe.now += ASYNC_GRACE - PENDING_LIMIT;
+    let bit = std::time::Duration::from_millis(1);
+    probe.now += ASYNC_GRACE - bit;
     let within = posts_behind(&mut table, &probe);
-    probe.now += PENDING_LIMIT;
+    probe.now += bit;
     let after = posts_behind(&mut table, &probe);
 
     // Assert

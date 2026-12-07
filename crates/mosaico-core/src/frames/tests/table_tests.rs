@@ -40,18 +40,20 @@ fn at(x: i32) -> Rect {
 }
 
 /// Places one frame at the probe's time and returns what was found of
-/// its window.
+/// its window. A window whose moves land at once reports a frame posted to
+/// it, and the report is passed on before the next frame, as the daemon
+/// does.
 fn place(table: &mut FrameTable<i32>, probe: &mut Probe, frame: Frame) -> FrameOutcome {
     let mut outcomes = vec![FrameOutcome::Gone; 3];
     let now = probe.now;
+    let posts = probe.posted.len();
     table.place(&[frame], probe, now, &mut outcomes);
+    let lands = probe.windows.get(&frame.window).is_some_and(|w| w.lands);
+    if lands && probe.posted.len() > posts {
+        table.reported(frame.window, probe);
+    }
     assert_eq!(outcomes.len(), 1, "{outcomes:?}");
     outcomes[0]
-}
-
-/// Milliseconds in the limit.
-fn limit_ms() -> u64 {
-    PENDING_LIMIT.as_millis() as u64
 }
 
 #[test]

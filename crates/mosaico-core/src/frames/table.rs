@@ -15,13 +15,6 @@ mod queue;
 
 use kept::Kept;
 
-/// How long a frame posted to a window that has not been seen to move
-/// since holds the next one back. A slow application gets at most one
-/// frame this often, never a backlog that grows with the frame rate, and
-/// a window that takes its frames without moving, as one that rounds its
-/// size or puts it back does, gets them at this pace too.
-pub const PENDING_LIMIT: Duration = Duration::from_millis(250);
-
 /// How long after something was posted to a window the changes made to
 /// it are posted too, behind it, rather than made at once, even once it
 /// has been seen to move since (see [`FrameTable::posts_behind`]). About
@@ -37,9 +30,10 @@ pub const ASYNC_GRACE: Duration = Duration::from_secs(5);
 /// is gone; a minimized or a maximized one is left alone; one that
 /// another owner has now, and whose motion is not starting over, is gone;
 /// the first frame of a motion reads the window again; a window whose
-/// application is not responding is pending; a frame posted less than
-/// [`PENDING_LIMIT`] ago to a window not seen to move since holds the new
-/// one back; a frame the window can only take at the rect it is at is not
+/// application is not responding is pending; a frame posted to a window
+/// that has not reported where it is since ([`reported`](Self::reported))
+/// holds the new one back, however long ago it was posted, even once the
+/// window is seen to move; a frame the window can only take at the rect it is at is not
 /// needed; and any other is posted. A post the system refuses leaves
 /// nothing behind.
 ///
@@ -86,6 +80,22 @@ impl<K: Copy> FrameTable<K> {
         }
     }
 
+    /// Notes that `window` reported where it is, as the platform has it
+    /// report every frame its application gets to, even one that leaves it
+    /// where it was: the last frame posted to it no longer holds the next
+    /// one back. A report before a frame is posted says nothing of it.
+    pub fn reported<P>(&mut self, window: WindowId, probe: &P)
+    where
+        P: FrameProbe<Kept = K>,
+    {
+        if let Some(owner) = probe.owner(window)
+            && let Some(kept) = self.known(window, owner)
+            && let Some(frame) = kept.frame.as_mut()
+        {
+            frame.reported();
+        }
+    }
+
     fn take<P: FrameProbe<Kept = K>>(
         &mut self,
         frame: &Frame,
@@ -116,7 +126,7 @@ impl<K: Copy> FrameTable<K> {
             return FrameOutcome::Gone;
         };
         kept.seen_at(at);
-        if kept.frame.is_some_and(|last| last.holds_back(now)) {
+        if kept.frame.is_some_and(|last| last.holds_back()) {
             return FrameOutcome::Pending;
         }
         let to = probe.aim(window, &platform, frame.rect);

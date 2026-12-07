@@ -6,11 +6,12 @@
 use std::thread;
 use std::time::{Duration, Instant};
 
-use mosaico_core::frames::{FrameOutcome, FrameProbe, PENDING_LIMIT};
+use mosaico_core::frames::{FrameOutcome, FrameProbe};
 use mosaico_core::{Rect, WindowId};
 
 use super::super::Probe;
-use super::super::tests::{frame, post, timed};
+use super::super::tests::reports::pass_on_within;
+use super::super::tests::{frame, post};
 use super::*;
 use crate::window::test_threads::{ThreadWindow, per_monitor_dpi_aware, within_a_second};
 use crate::window::test_windows::HiddenWindow;
@@ -80,19 +81,17 @@ fn a_frame_the_window_cannot_take_is_not_posted_and_finds_it_handled() {
         let posted = |(rect, first): (Option<Rect>, bool)| {
             rect.map(|rect| post(&control, frame(window, rect, first)))
         };
-        Some((start, timed(|| steps.map(posted))))
+        Some((start, steps.map(posted)))
     });
     drop(owned);
 
     // Assert -- only the far frame was posted, and holds the next back.
-    let Some((start, (outcomes, took))) = found.expect("place_frames returned at once") else {
+    let Some((start, outcomes)) = found.expect("place_frames returned at once") else {
         return;
     };
     let handled = start.map(|reached| FrameOutcome::Handled { reached });
     assert_eq!(outcomes[..3], [handled; 3]);
-    if took < PENDING_LIMIT {
-        assert_eq!(outcomes[3], Some(FrameOutcome::Pending));
-    }
+    assert_eq!(outcomes[3], Some(FrameOutcome::Pending));
 }
 
 #[test]
@@ -118,6 +117,7 @@ fn a_frame_takes_the_window_where_it_maps_to() {
             while Probe.at(window) != Some(aimed) && Instant::now() < until {
                 thread::sleep(Duration::from_millis(5));
             }
+            pass_on_within(&control, window);
             reached.push((Probe.at(window), aimed));
         }
         reached

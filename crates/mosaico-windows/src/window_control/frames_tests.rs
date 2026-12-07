@@ -8,7 +8,7 @@
 //! daemon is, so on a scaled display the DWM bounds `Window::rect` reads
 //! are in other units than the ones windows are moved in.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use mosaico_core::Rect;
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -58,20 +58,15 @@ pub(super) fn frame(window: WindowId, rect: Rect, first: bool) -> Frame {
     }
 }
 
-/// Posts one frame and returns what was found of its window.
+/// Posts one frame and returns what was found of its window, once the
+/// reports that came since the last post are passed on, as the daemon does.
 pub(super) fn post(control: &Win32WindowControl, frame: Frame) -> FrameOutcome {
+    reports::pass_on(control);
     let mut found = Vec::new();
     control
         .place_frames(&[frame], &mut found)
         .expect("frames are supported");
     found[0]
-}
-
-/// What `act` returns, and how long it took.
-pub(super) fn timed<T>(act: impl FnOnce() -> T) -> (T, Duration) {
-    let started = Instant::now();
-    let done = act();
-    (done, started.elapsed())
 }
 
 /// The window's visible bounds now.

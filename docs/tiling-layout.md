@@ -627,7 +627,7 @@ since, which waits the same way.
   border stays where the window was last found. It lands once it reports
   being there, within 4 pixels, as a window that rounds its own size is;
   once it reports being anywhere while nothing sent to it may still be on
-  its way; and when `LANDING_WAIT` (500 ms, twice `PENDING_LIMIT`) after
+  its way; and when `LANDING_WAIT` (500 ms) after
   the placement has passed, if it is there or has moved since the
   placement was posted, as a window that settles further away does, a
   console sized to whole text cells say, or one whose report was missed. A

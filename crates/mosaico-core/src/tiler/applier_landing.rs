@@ -23,7 +23,6 @@
 
 use std::time::{Duration, Instant};
 
-use crate::frames::PENDING_LIMIT;
 use crate::motion::{Landed, hardly_apart};
 use crate::{Rect, WindowId};
 
@@ -37,13 +36,12 @@ use super::borders::draw_border;
 /// border drawn there, anyway. A window that keeps away from where it was
 /// placed, as one sized to whole text cells does, may report its last move
 /// before the placement lands, and the placement then reports nothing;
-/// and a report may be missed. Twice [`PENDING_LIMIT`]: an application
-/// that keeps up gets to its placement within a few frames, and one that
-/// does not move is given a frame at most once in that time, so it has at
-/// most one queued ahead of the placement, and has got to both by then if
-/// it takes up to that for each. A border that comes half a second late is
+/// and a report may be missed. Half a second: an application that keeps up
+/// gets to its placement within a few frames, and has at most one frame
+/// queued ahead of it, as a frame is held back until the window got to the
+/// one before. A border that comes half a second late is
 /// seen to come late, not taken for one that is missing.
-pub(super) const LANDING_WAIT: Duration = PENDING_LIMIT.saturating_mul(2);
+pub(super) const LANDING_WAIT: Duration = Duration::from_millis(500);
 
 /// A posted placement on its way to its window.
 #[derive(Debug)]

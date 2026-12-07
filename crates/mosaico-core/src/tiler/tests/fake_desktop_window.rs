@@ -40,6 +40,9 @@ pub(crate) struct FakeWindow {
     /// How many frames its application got to, whether they moved it or
     /// not.
     pub(crate) frames_taken: usize,
+    /// Whether its application got to a frame whose report the daemon has
+    /// not passed on yet, which it does before the next frame step.
+    pub(crate) report_due: bool,
     /// Whether its reports never reach the daemon, as one that was missed.
     pub(crate) silent: bool,
     /// Whether its application is not responding, so it gets to nothing
@@ -84,6 +87,7 @@ impl FakeWindow {
             frame_delay: 0,
             absorbs_frames: false,
             frames_taken: 0,
+            report_due: false,
             silent: false,
             hung: false,
             hangs_on_place: false,

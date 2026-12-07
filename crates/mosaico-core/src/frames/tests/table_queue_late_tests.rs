@@ -46,12 +46,12 @@ fn a_change_of_show_state_posted_holds_until_the_window_moves() {
 
 #[test]
 fn the_later_of_two_queued_frames_holds_past_the_grace_only_while_the_application_hangs() {
-    // Arrange -- a slow window got a second frame after the limit, and
-    // took the first one late.
+    // Arrange -- a report let a slow window have a second frame while it
+    // still had the first, and it took the first one late.
     let mut table = FrameTable::default();
     let mut probe = Probe::new(false);
     place(&mut table, &mut probe, frame(120, true));
-    probe.wait(limit_ms());
+    table.reported(wid(1), &probe);
     place(&mut table, &mut probe, frame(140, false));
     probe.window().at = at(120);
     probe.now += ASYNC_GRACE;

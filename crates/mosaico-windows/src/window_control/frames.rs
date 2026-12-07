@@ -10,6 +10,9 @@
 //! the moves made to it to pixels of its own, are read with the first
 //! frame of its motion. A window whose
 //! application is not responding (`IsHungAppWindow`) gets nothing posted.
+//! A frame is posted with `SWP_FRAMECHANGED` too, so Windows reports the
+//! window's location once its thread gets to it, wherever that leaves it,
+//! and the daemon passes the report on (`FrameControl::reported`).
 //!
 //! A thread handles what is posted to it in order, so the other changes
 //! made to a window while something may still be queued for it are
@@ -45,6 +48,10 @@ impl FrameControl for Win32WindowControl {
 
     fn posts_behind(&self, window: WindowId) -> bool {
         self.posts_behind_at(window, Instant::now())
+    }
+
+    fn reported(&self, window: WindowId) {
+        self.frames().reported(window, &Probe);
     }
 
     fn settle_responding(&self) {

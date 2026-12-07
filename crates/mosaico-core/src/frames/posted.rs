@@ -5,11 +5,10 @@ use std::time::Instant;
 
 use crate::Rect;
 
-use super::PENDING_LIMIT;
-
 /// Something a [`FrameTable`](super::FrameTable) posted to a window, a
-/// frame or another change: when, where the window was then, and whether
-/// it has been seen anywhere else since.
+/// frame or another change: when, where the window was then, whether it
+/// has been seen anywhere else since, and whether it reported where it is
+/// since.
 ///
 /// A window that has moved since may have handled it, wherever it ended
 /// up: windows round their own size, put it back, or are moved by the
@@ -17,9 +16,11 @@ use super::PENDING_LIMIT;
 /// also still have it queued, moved by something else: the system, the
 /// user, or its application. One that has not moved may still have it
 /// queued, or may have taken it without moving, and nothing tells the two
-/// apart. So nothing depends on knowing whether it landed: a frame only
-/// holds the next one back for [`PENDING_LIMIT`], and any move seen, once
-/// the grace has run out, ends the order a change keeps with it. A move
+/// apart by where it is. So a frame holds the next one back until the
+/// window reports where it is, as the platform has it report every frame
+/// its application gets to, even one that leaves it where it was; and any
+/// move seen, once the grace has run out, ends the order a change keeps
+/// with it. A move
 /// seen once counts for good, even if the window is back where it was by
 /// the next look. Rects are in whatever terms the platform reads windows
 /// in, the same for all of them.
@@ -31,6 +32,8 @@ pub(super) struct LastPost {
     pub(super) from: Rect,
     /// Whether the window has been seen anywhere else since.
     moved: bool,
+    /// Whether the window reported where it is since.
+    reported: bool,
 }
 
 impl LastPost {
@@ -40,6 +43,7 @@ impl LastPost {
             when,
             from,
             moved: false,
+            reported: false,
         }
     }
 
@@ -48,17 +52,25 @@ impl LastPost {
         self.moved |= at != self.from;
     }
 
+    /// Notes that the window reported where it is: its application got to
+    /// what was posted, wherever that left it.
+    pub(super) fn reported(&mut self) {
+        self.reported = true;
+    }
+
     /// Whether the window has not been seen to move since, so that what
     /// was posted may still be queued.
     pub(super) fn unmoved(&self) -> bool {
         !self.moved
     }
 
-    /// Whether, as the last frame posted, it holds the next one back at
-    /// `now`: it was posted less than [`PENDING_LIMIT`] before, and the
-    /// window has not been seen to move since.
-    pub(super) fn holds_back(&self, now: Instant) -> bool {
-        self.unmoved() && now.saturating_duration_since(self.when) < PENDING_LIMIT
+    /// Whether, as the last frame posted, it holds the next one back: the
+    /// window has not reported where it is since, however long ago it was
+    /// posted. A move seen does not let it go: the move may be the frame
+    /// before landing, whose report is still to come, and would then let
+    /// this one go too while it is still queued.
+    pub(super) fn holds_back(&self) -> bool {
+        !self.reported
     }
 }
 
