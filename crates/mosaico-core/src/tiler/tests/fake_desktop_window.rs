@@ -37,6 +37,11 @@ pub(crate) struct FakeWindow {
     /// Whether the window takes the frames posted to it without moving,
     /// as one does with a step smaller than its pixels.
     pub(crate) absorbs_frames: bool,
+    /// How many frames its application got to, whether they moved it or
+    /// not.
+    pub(crate) frames_taken: usize,
+    /// Whether its reports never reach the daemon, as one that was missed.
+    pub(crate) silent: bool,
     /// Whether its application is not responding, so it gets to nothing
     /// queued for it.
     pub(crate) hung: bool,
@@ -78,6 +83,8 @@ impl FakeWindow {
             thread: THREADS.fetch_add(1, Ordering::Relaxed),
             frame_delay: 0,
             absorbs_frames: false,
+            frames_taken: 0,
+            silent: false,
             hung: false,
             hangs_on_place: false,
             place_takes: Duration::ZERO,

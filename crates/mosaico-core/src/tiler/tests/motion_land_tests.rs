@@ -2,6 +2,9 @@
 //! still queued when its motion ends, or when a display change places it.
 //! The placement lands after them.
 
+use crate::WindowEvent;
+use crate::id::wid;
+
 use super::display_tests::{fits, shorter};
 use super::{REFRESH, animated, frame_by_frame, placements, settle, swap, two};
 
@@ -60,4 +63,24 @@ fn a_display_change_while_a_frame_is_on_its_way_places_the_windows_behind_it() {
     let (one, two) = (platform.window(1).rect, platform.window(2).rect);
     assert!(two.x < one.x, "{two:?} {one:?}");
     assert!(fits(&one) && fits(&two), "{one:?} {two:?}");
+}
+
+#[test]
+fn a_window_that_takes_its_frames_without_moving_gets_one_each_refresh_it_reports() {
+    // Arrange -- window 1 takes every frame without moving, and only the
+    // reports the tiler is given reach the platform.
+    let (platform, mut manager) = two(&animated());
+    platform.edit(1, |w| (w.absorbs_frames, w.silent) = (true, true));
+    swap(&mut manager);
+
+    // Act -- five refreshes, the window reporting where it is after each.
+    for _ in 0..5 {
+        platform.advance(REFRESH);
+        manager.frame();
+        let window = wid(1);
+        manager.handle_event(&WindowEvent::LocationChanged { window });
+    }
+
+    // Assert -- none held back for a report already in.
+    assert_eq!(platform.window(1).frames_taken, 5);
 }

@@ -56,8 +56,9 @@ impl FakeDesktop {
 /// What `queued` does to the window when its application gets to it.
 pub(super) fn land(w: &mut FakeWindow, queued: Queued) {
     match queued {
-        Queued::Frame(_) if w.absorbs_frames => {}
+        Queued::Frame(_) if w.absorbs_frames => w.frames_taken += 1,
         Queued::Frame(rect) => {
+            w.frames_taken += 1;
             w.rect = rect;
             if !w.maximized {
                 w.normal = rect;

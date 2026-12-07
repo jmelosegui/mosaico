@@ -55,3 +55,52 @@ fn a_window_that_moved_gets_the_next_frame_at_once() {
     assert_eq!(outcome, FrameOutcome::Handled { reached: at(118) });
     assert_eq!(probe.posted, vec![(wid(1), at(120)), (wid(1), at(140))]);
 }
+
+#[test]
+fn a_frame_holds_the_next_one_back_until_the_window_reports_however_long_that_takes() {
+    // Arrange -- its application has not got to it.
+    let mut table = FrameTable::default();
+    let mut probe = Probe::new(false);
+    place(&mut table, &mut probe, frame(120, true));
+
+    // Act -- a minute on.
+    probe.wait(60_000);
+    let outcome = place(&mut table, &mut probe, frame(140, false));
+
+    // Assert
+    assert_eq!(outcome, FrameOutcome::Pending);
+    assert_eq!(probe.posted, vec![(wid(1), at(120))]);
+}
+
+#[test]
+fn a_window_that_reports_where_it_is_gets_the_next_frame_at_once() {
+    // Arrange -- it took the frame without moving, as one that puts its
+    // size back does.
+    let mut table = FrameTable::default();
+    let mut probe = Probe::new(false);
+    place(&mut table, &mut probe, frame(120, true));
+
+    // Act
+    table.reported(wid(1), &probe);
+    let outcome = place(&mut table, &mut probe, frame(140, false));
+
+    // Assert
+    assert_eq!(outcome, FrameOutcome::Handled { reached: START });
+    assert_eq!(probe.posted, vec![(wid(1), at(120)), (wid(1), at(140))]);
+}
+
+#[test]
+fn a_report_before_a_frame_was_posted_does_not_let_the_next_one_go() {
+    // Arrange -- a report of an earlier move, then a frame its
+    // application has not got to.
+    let mut table = FrameTable::default();
+    let mut probe = Probe::new(false);
+    table.reported(wid(1), &probe);
+    place(&mut table, &mut probe, frame(120, true));
+
+    // Act
+    let outcome = place(&mut table, &mut probe, frame(140, false));
+
+    // Assert
+    assert_eq!(outcome, FrameOutcome::Pending);
+}

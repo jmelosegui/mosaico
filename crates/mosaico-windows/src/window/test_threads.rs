@@ -63,7 +63,7 @@ pub(crate) fn per_monitor_dpi_aware() {
 }
 
 /// Handles every message queued for the calling thread.
-fn pump() {
+pub(crate) fn pump() {
     let mut msg = MSG::default();
     // SAFETY: PeekMessageW takes a message off this thread's queue
     // without blocking, and TranslateMessage and DispatchMessageW hand it
