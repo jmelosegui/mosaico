@@ -109,15 +109,21 @@ pub(super) fn minimize(win: Window, posted: bool) -> Result<()> {
 ///
 /// `ShowWindow` reports whether the window was visible before, not
 /// whether the call worked, so there is no failure to pass on.
-/// `ShowWindowAsync` says whether it queued the change.
+/// `ShowWindowAsync` says whether it queued the change. A change posted is
+/// followed by [`Window::post_report`], so that it is reported once the
+/// window's thread gets to it.
 fn set_show_state(window: Window, command: SHOW_WINDOW_CMD, posted: bool) -> Result<()> {
     if posted {
         // SAFETY: ShowWindowAsync only posts the show state to the
         // window's thread; an invalid handle makes it fail without side
         // effects.
-        return unsafe { ShowWindowAsync(window.hwnd(), command) }
+        unsafe { ShowWindowAsync(window.hwnd(), command) }
             .ok()
-            .or_platform("queue the window's show state");
+            .or_platform("queue the window's show state")?;
+        // A show state posted is not always reported: a hide or a show
+        // reports no move. The post after it is, once the window's thread
+        // got to both.
+        return window.post_report();
     }
     // SAFETY: ShowWindow is safe to call with a valid HWND; an invalid
     // one makes it fail without side effects.

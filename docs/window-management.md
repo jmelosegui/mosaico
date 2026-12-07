@@ -25,7 +25,7 @@ which includes invisible frame compensation and DPI awareness.
 | `crates/mosaico-core/src/tiler/window_effects.rs` | `apply_window_effect()`, which carries out window effects |
 | `crates/mosaico-windows/src/window.rs` | Win32 `Window` struct wrapping an `HWND`, and its basic queries |
 | `crates/mosaico-windows/src/window/place.rs` | `set_rect()` and `redraw()`: placing a window and repainting it |
-| `crates/mosaico-windows/src/window/posted_place.rs` | What a posted placement reads of a window and does to it: `is_shown()`, `post_restore()`, `post_move()` |
+| `crates/mosaico-windows/src/window/posted_place.rs` | What a posted placement reads of a window and does to it: `is_shown()`, `post_restore()`, `post_move()`, and `post_report()`, which has a window report a change posted to it |
 | `crates/mosaico-windows/src/window/pre_place.rs` | `move_async()`: moving a window that has not been shown yet |
 | `crates/mosaico-windows/src/window/process.rs` | The owning process: `process_id()`, `is_elevated()`, `exe_path()` |
 | `crates/mosaico-windows/src/window/kind.rs` | `app_window_caption()`: whether a window is an application window |
@@ -355,7 +355,8 @@ the network. A setting that cannot be read allows animations.
 - `SWP_NOSENDCHANGING` -- suppress `WM_WINDOWPOSCHANGING` so windows cannot
   reject the resize
 - `SWP_NOCOPYBITS` -- do not copy client area bits (prevents visual artifacts)
-- `SWP_FRAMECHANGED` -- conditionally added for Chromium/Firefox windows
+- `SWP_FRAMECHANGED` -- added for Chromium/Firefox windows, and to every
+  placement posted behind what was posted to the window (see below)
 
 ### Frames of a Transition
 
@@ -372,9 +373,16 @@ frame with `SetWindowPos` and these flags:
   it reports nothing for otherwise; that report lets the next frame go
 
 `SWP_NOCOPYBITS` is never used: it would discard the client area and make the
-application repaint all of it on every frame of a plain move. The final
-`place` still adds `SWP_FRAMECHANGED` for Chromium windows only, and
+application repaint all of it on every frame of a plain move. A final `place`
+made at once still adds `SWP_FRAMECHANGED` for Chromium windows only, and
 `repaint` realigns the GPU surface.
+
+Every other change posted behind what was posted to a window is reported too,
+once the window's thread gets to it: a posted placement and a posted change of
+the stacking order carry `SWP_FRAMECHANGED`, and a show state posted with
+`ShowWindowAsync`, which reports no move for a hide or a show, is followed by a
+posted `SetWindowPos` that changes nothing but carries the flag
+(`Window::post_report`).
 
 `Win32WindowControl` keeps a core `FrameTable`, which makes every decision, and
 reads and moves windows for it through a `FrameProbe` (`Probe` in
@@ -601,10 +609,10 @@ window positioning on high-DPI monitors.
   invisible shadow borders to all windows.
 - `SWP_NOSENDCHANGING` prevents windows from overriding the requested size,
   which is critical for a tiling manager that must enforce exact positions.
-- `SWP_FRAMECHANGED` is only added to placements for Chromium/Firefox because
-  it can cause other applications to enforce minimum size constraints,
-  breaking layouts. Frames add it to every window, with `SWP_NOSENDCHANGING`,
-  so their moves are reported, and the final placement leaves it out.
+- `SWP_FRAMECHANGED` is only added to placements made at once for
+  Chromium/Firefox because it can cause other applications to enforce minimum
+  size constraints, breaking layouts. Frames and every change posted add it
+  for every window, with `SWP_NOSENDCHANGING` on moves, so they are reported.
 - `RedrawWindow` with `RDW_INVALIDATE | RDW_ALLCHILDREN` flags forces
   GPU-composited applications (browsers, Electron apps) to repaint correctly
   after repositioning.
