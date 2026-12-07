@@ -1,6 +1,6 @@
 //! Forgetting the windows that no longer need their changes posted once
-//! transitions are off: past the grace, with an application that
-//! responds.
+//! transitions are off: past the grace, with everything posted to them
+//! reported, and an application that responds.
 
 use super::*;
 
@@ -11,12 +11,13 @@ fn posts_behind(table: &mut FrameTable<i32>, probe: &Probe) -> bool {
 
 #[test]
 fn settling_forgets_a_window_past_the_grace_whose_application_responds() {
-    // Arrange -- a placement posted after the frame, which holds until
-    // the window moves.
+    // Arrange -- a placement posted after the frame, which the window
+    // reported.
     let mut table = FrameTable::default();
     let mut probe = Probe::new(true);
     place(&mut table, &mut probe, frame(120, true));
     table.posted(wid(1), &probe, probe.now);
+    table.reported(wid(1), &probe);
     probe.now += ASYNC_GRACE;
 
     // Act
@@ -53,4 +54,20 @@ fn settling_keeps_a_window_within_the_grace_or_whose_application_hangs() {
     // Assert
     assert!(posts_behind(&mut table, &probe));
     assert!(table.posts_behind(wid(2), &probe, probe.now));
+}
+
+#[test]
+fn settling_keeps_a_window_that_has_not_reported_what_was_posted_to_it() {
+    // Arrange -- a placement posted long ago that the window never
+    // reported, as one whose application has not got to it.
+    let mut table = FrameTable::default();
+    let mut probe = Probe::new(true);
+    table.posted(wid(1), &probe, probe.now);
+    probe.now += ASYNC_GRACE * 4;
+
+    // Act
+    table.settle_responding(&probe, probe.now);
+
+    // Assert -- a change made at once would overtake it.
+    assert!(posts_behind(&mut table, &probe));
 }

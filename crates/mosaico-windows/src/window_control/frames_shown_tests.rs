@@ -49,7 +49,7 @@ fn a_maximized_window_placed_right_after_a_frame_is_restored_first_without_waiti
     };
     let window = owned.id();
     let control = Win32WindowControl::default();
-    post(&control, frame(window, A, true));
+    post_reported(&control, frame(window, A, true));
     assert!(owned.maximize(), "the window was not maximized");
 
     // Act -- ending the maximized state at once would wait for the thread.
@@ -75,7 +75,7 @@ fn a_maximized_window_out_of_view_is_placed_behind_a_frame_without_being_shown()
     };
     let window = owned.id();
     let control = Win32WindowControl::default();
-    post(&control, frame(window, A, true));
+    post_reported(&control, frame(window, A, true));
     assert!(owned.maximize(), "the window was not maximized");
     owned.pump();
 
@@ -105,7 +105,7 @@ fn a_minimize_made_right_after_a_frame_lands_after_it() {
     let kept = Probe.keep(window).expect("the window exists");
     let framed = Probe.aim(window, &kept, A);
     let control = Win32WindowControl::default();
-    post(&control, frame(window, A, true));
+    post_reported(&control, frame(window, A, true));
 
     // Act
     let how = HidingBehaviour::Minimize;

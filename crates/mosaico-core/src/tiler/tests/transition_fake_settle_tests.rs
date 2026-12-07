@@ -16,7 +16,7 @@ fn a_hung_window_out_of_view_stays_maximized_and_a_show_restores_its_old_bounds(
 
     // Act
     platform.place(wid(1), target).expect("placing works");
-    platform.catch_up(1);
+    catch_up_reporting(&platform);
     let placed = platform.window(1);
     platform
         .show(wid(1), HidingBehaviour::Hide)
@@ -31,9 +31,9 @@ fn a_hung_window_out_of_view_stays_maximized_and_a_show_restores_its_old_bounds(
 }
 
 #[test]
-fn a_maximized_window_placed_while_its_hide_is_queued_stays_maximized() {
+fn a_maximized_window_placed_behind_its_hide_is_no_longer_maximized_once_hidden() {
     // Arrange -- maximized and shown, its frame queued, then hidden behind
-    // it.
+    // it, which is held back until the frame is reported.
     let platform = frame_queued();
     platform.edit(1, |w| w.maximized = true);
     platform
@@ -43,11 +43,12 @@ fn a_maximized_window_placed_while_its_hide_is_queued_stays_maximized() {
 
     // Act
     platform.place(wid(1), target).expect("placing works");
-    platform.catch_up(1);
+    catch_up_reporting(&platform);
 
-    // Assert -- hidden, and moved without ending its maximized state.
+    // Assert -- the placement, posted once the window is hidden and out of
+    // view, ends its maximized state as one made at once would.
     let placed = platform.window(1);
-    assert!(placed.maximized && !placed.visible, "{placed:?}");
+    assert!(!placed.maximized && !placed.visible, "{placed:?}");
     assert_eq!(placed.rect, target);
 }
 
@@ -58,6 +59,7 @@ fn a_window_settled_once_transitions_are_off_is_changed_at_once_again() {
     let platform = frame_queued();
     platform.edit(1, |w| w.absorbs_frames = true);
     platform.catch_up(1);
+    platform.reported(wid(1));
     platform.advance(ASYNC_GRACE * 2);
 
     // Act

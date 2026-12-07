@@ -5,7 +5,7 @@
 
 use crate::frames::{Frame, FrameControl, FrameOutcome};
 use crate::id::wid;
-use crate::tiler::tests::fake_desktop::Queued;
+use crate::tiler::tests::fake_desktop::{FakeWindow, Queued};
 use crate::{Error, Result, WindowId};
 
 use super::{Call, FakePlatform};
@@ -64,7 +64,12 @@ impl FrameControl for FakePlatform {
     }
 
     fn reported(&self, window: WindowId) {
-        self.shared.desktop.borrow_mut().reported(window);
+        let now = self.shared.now.get();
+        self.shared.desktop.borrow_mut().reported(window, now);
+    }
+
+    fn caught_up(&self, window: WindowId) -> bool {
+        self.shared.desktop.borrow_mut().caught_up(window)
     }
 
     fn settle_responding(&self) {
@@ -75,10 +80,21 @@ impl FrameControl for FakePlatform {
 }
 
 impl FakePlatform {
-    /// The application of window `id` gets to everything queued for it,
-    /// in order, as one busy with something else does once it is done.
+    /// The application of window `id` gets to everything posted to it, in
+    /// order, as one busy with something else does once it is done, with
+    /// what was held back until it reported what came before: its reports
+    /// are passed on to the platform, all but the last, which is the
+    /// tiler's to pass on.
     pub(crate) fn catch_up(&self, id: u64) {
-        self.shared.desktop.borrow_mut().catch_up(wid(id));
+        let now = self.shared.now.get();
+        self.shared.desktop.borrow_mut().catch_up(wid(id), now);
+    }
+
+    /// The application of window `id` gets to what is queued for it, in
+    /// order, and to nothing held back for it, as its reports are not
+    /// passed on.
+    pub(crate) fn catch_up_queued(&self, id: u64) {
+        self.shared.desktop.borrow_mut().catch_up_queued(wid(id));
     }
 
     /// The application of window `id` gets to what is queued for it, in
@@ -90,22 +106,34 @@ impl FakePlatform {
 
     /// The application of every window that responds and is not slow gets
     /// to what is queued for it, as it does soon after its frames stop.
-    /// Gives the windows that moved, in the order of their ids: the ones a
-    /// platform reports, as one that is not moved reports nothing.
+    /// Gives the windows the platform reports, in the order of their ids:
+    /// every one that got to something, but a silent one. Their reports
+    /// are for the caller to pass on.
     pub(crate) fn catch_up_prompt(&self) -> Vec<WindowId> {
+        self.catch_up_where(|w| w.frame_delay == 0)
+    }
+
+    /// The application of every window that responds gets to what is
+    /// queued for it, slow or not, as [`catch_up_prompt`](Self::catch_up_prompt)
+    /// has the prompt ones do.
+    pub(crate) fn catch_up_responding(&self) -> Vec<WindowId> {
+        self.catch_up_where(|_| true)
+    }
+
+    /// The application of every window that responds, of those `which`
+    /// picks, gets to what is queued for it.
+    fn catch_up_where(&self, which: impl Fn(&FakeWindow) -> bool) -> Vec<WindowId> {
+        let now = self.shared.now.get();
         let mut desktop = self.shared.desktop.borrow_mut();
         let mut windows: Vec<_> = (desktop.windows.iter())
-            .filter(|(_, w)| !w.hung && w.frame_delay == 0 && !w.queued.is_empty())
-            .map(|(&window, w)| (window, w.rect))
+            .filter(|(_, w)| !w.hung && which(w) && (w.report_due || !w.queued.is_empty()))
+            .map(|(&window, _)| window)
             .collect();
-        windows.sort_by_key(|(window, _)| window.raw());
-        windows.retain(|&(window, before)| {
-            desktop.catch_up(window);
-            desktop
-                .windows
-                .get(&window)
-                .is_some_and(|w| w.rect != before)
+        windows.sort_by_key(|window| window.raw());
+        windows.retain(|&window| {
+            desktop.catch_up(window, now);
+            (desktop.windows.get_mut(&window)).is_some_and(|w| std::mem::take(&mut w.report_due))
         });
-        windows.into_iter().map(|(window, _)| window).collect()
+        windows
     }
 }

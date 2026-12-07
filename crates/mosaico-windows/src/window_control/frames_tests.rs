@@ -19,6 +19,8 @@ use super::*;
 use crate::window::test_windows::HiddenWindow;
 use crate::window_control::Win32WindowControl;
 
+#[path = "frames_held_tests.rs"]
+mod held_tests;
 #[path = "frames_kept_tests.rs"]
 mod kept_tests;
 #[path = "frames_order_tests.rs"]
@@ -69,6 +71,15 @@ pub(super) fn post(control: &Win32WindowControl, frame: Frame) -> FrameOutcome {
         .place_frames(&[frame], &mut found)
         .expect("frames are supported");
     found[0]
+}
+
+/// Posts one frame, as [`post`] does, and takes it to be reported, as when
+/// the window's thread got to it and then got busy: a change made next is
+/// posted behind what was posted to the window, not held back.
+pub(super) fn post_reported(control: &Win32WindowControl, frame: Frame) -> FrameOutcome {
+    let found = post(control, frame);
+    control.frames().reported(frame.window, &Probe);
+    found
 }
 
 /// The window's visible bounds now.
