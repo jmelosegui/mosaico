@@ -100,3 +100,13 @@ pub(crate) fn pass_on_within(control: &impl FrameControl, window: WindowId) -> b
         reported.contains(&window)
     })
 }
+
+/// Passes on to `control` every report that comes, for up to two seconds,
+/// until `window` reported everything posted to it and nothing is held
+/// back for it, as the daemon does. Says whether it did.
+pub(crate) fn catch_up(control: &impl FrameControl, window: WindowId) -> bool {
+    within_two_seconds(|| {
+        pass_on(control);
+        control.caught_up(window)
+    })
+}

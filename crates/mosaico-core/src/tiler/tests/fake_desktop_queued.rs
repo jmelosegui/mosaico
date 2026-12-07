@@ -1,6 +1,8 @@
 //! What can be queued for a window of the fake desktop, and what it does
 //! to the window when its application gets to it.
 
+use crate::config::HidingBehaviour;
+use crate::frames::Change;
 use crate::{Rect, WindowId};
 
 use super::super::{FakeDesktop, FakeWindow};
@@ -38,6 +40,34 @@ impl Queued {
             Self::Frame(_) | Self::Place(_) | Self::PlaceMaximized(_) | Self::PutBehind(_) => None,
         }
     }
+
+    /// The change a platform holds back for this, or `None` for one that is
+    /// never held back: a frame, or a placement decided as it was posted.
+    pub(super) fn held(self) -> Option<Change> {
+        match self {
+            Self::Place(rect) => Some(Change::Place(rect)),
+            Self::PutBehind(other) => Some(Change::PutBehind(other)),
+            Self::Minimize => Some(Change::Minimize),
+            Self::Hide => Some(Change::Hide(HidingBehaviour::Hide)),
+            Self::Show => Some(Change::Show(HidingBehaviour::Hide)),
+            Self::Reveal => Some(Change::Reveal),
+            Self::Frame(_) | Self::PlaceMaximized(_) => None,
+        }
+    }
+}
+
+impl From<Change> for Queued {
+    /// What a change held back is queued as once it is posted.
+    fn from(change: Change) -> Self {
+        match change {
+            Change::Place(rect) => Self::Place(rect),
+            Change::PutBehind(other) => Self::PutBehind(other),
+            Change::Minimize | Change::Hide(HidingBehaviour::Minimize) => Self::Minimize,
+            Change::Hide(_) => Self::Hide,
+            Change::Show(_) => Self::Show,
+            Change::Reveal => Self::Reveal,
+        }
+    }
 }
 
 impl FakeDesktop {
@@ -48,7 +78,7 @@ impl FakeDesktop {
         let at = w.queued.iter().position(|&(queued, _)| queued == until);
         let landing: Vec<_> = w.queued.drain(..=at.expect("queued")).collect();
         for (queued, _) in landing {
-            self.land_on(window, queued);
+            self.land_queued(window, queued);
         }
     }
 }

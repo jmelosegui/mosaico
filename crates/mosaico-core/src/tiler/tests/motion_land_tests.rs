@@ -34,14 +34,14 @@ fn a_window_placed_while_frames_are_on_their_way_ends_where_it_was_placed() {
     platform.edit(1, |w| w.frame_delay = 3);
     swap(&mut manager);
 
-    // Act -- its motion ends with frames still queued for it; then its
-    // application gets to them.
+    // Act -- its motion ends with a frame still queued for it, and its
+    // placement held back behind it; then its application gets to them.
     frame_by_frame(&platform, &mut manager);
     let queued = platform.window(1).queued.len();
     platform.catch_up(1);
 
-    // Assert -- the placement lands after them, not before.
-    assert!(queued > 1, "{queued} queued");
+    // Assert -- the placement lands after the frame, not before.
+    assert_eq!(queued, 1);
     assert_eq!(platform.window(1).rect, right);
 }
 

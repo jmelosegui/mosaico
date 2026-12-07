@@ -5,7 +5,6 @@
 //! kept drawn then, which until then stays where the window was last found.
 //! A window stopped on its way starts its next motion with a fresh border.
 
-use crate::frames::ASYNC_GRACE;
 use crate::id::wid;
 use crate::tiler::tests::fake_platform::Call;
 use crate::{Action, Direction, WindowEvent};
@@ -58,23 +57,17 @@ fn a_window_that_rounds_its_size_is_repainted_again_once_it_reports_being_about_
 }
 
 #[test]
-fn a_window_kept_away_from_where_it_was_placed_is_repainted_once_nothing_may_be_on_its_way() {
-    // Arrange -- window 1 lands 10 pixels wider than placed, as a window
-    // with a minimum size does, and reports it.
+fn a_window_kept_away_from_where_it_was_placed_is_repainted_once_it_reports_its_placement() {
+    // Arrange -- window 1, slow, gets to everything posted to it, and lands
+    // 10 pixels wider than placed, as a window with a minimum size does.
     let (platform, mut manager, _) = slow_swap();
     platform.catch_up(1);
     platform.edit(1, |w| w.rect.width += 10);
-    let report = WindowEvent::LocationChanged { window: wid(1) };
-    manager.handle_event(&report);
-    let landed = platform.take_calls();
 
-    // Act -- seconds later it moves a little, and reports that too.
-    platform.advance(ASYNC_GRACE * 2);
-    platform.edit(1, |w| w.rect.x += 1);
-    manager.handle_event(&report);
+    // Act -- it reports where that leaves it.
+    manager.handle_event(&WindowEvent::LocationChanged { window: wid(1) });
 
-    // Assert -- not while what was posted to it may be on its way.
-    assert!(!repaints(&landed, 1), "{landed:?}");
+    // Assert -- at once: nothing is on its way to it any more.
     assert!(repaints(&platform.take_calls(), 1));
 }
 

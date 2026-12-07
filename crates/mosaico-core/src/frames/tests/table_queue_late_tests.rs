@@ -1,7 +1,7 @@
 //! Whether the table still has a window's changes posted once the grace
-//! has run out: while the window has not been seen to move since the last
-//! thing posted to it, whatever that was, and while its application does
-//! not respond.
+//! has run out: while the window has not reported the last thing posted to
+//! it, whatever that was, nor been seen to move since, and while its
+//! application does not respond.
 
 use super::*;
 
@@ -11,7 +11,7 @@ fn posts_behind(table: &mut FrameTable<i32>, probe: &Probe) -> bool {
 }
 
 #[test]
-fn a_placement_posted_after_the_last_frame_landed_holds_until_the_window_moves() {
+fn a_placement_posted_after_the_last_frame_landed_holds_until_the_window_reports_it() {
     // Arrange -- the frame landed, and the motion's placement was posted.
     let mut table = FrameTable::default();
     let mut probe = Probe::new(true);
@@ -22,6 +22,7 @@ fn a_placement_posted_after_the_last_frame_landed_holds_until_the_window_moves()
     probe.now += ASYNC_GRACE * 4;
     let queued = posts_behind(&mut table, &probe);
     probe.window().at = at(300);
+    table.reported(wid(1), &probe);
     let landed = posts_behind(&mut table, &probe);
 
     // Assert -- no timer alone ends it.
@@ -45,7 +46,7 @@ fn a_change_of_show_state_posted_holds_until_the_window_moves() {
 }
 
 #[test]
-fn the_later_of_two_queued_frames_holds_past_the_grace_only_while_the_application_hangs() {
+fn the_later_of_two_queued_frames_holds_past_the_grace_until_it_is_reported() {
     // Arrange -- a report let a slow window have a second frame while it
     // still had the first, and it took the first one late.
     let mut table = FrameTable::default();
@@ -61,8 +62,8 @@ fn the_later_of_two_queued_frames_holds_past_the_grace_only_while_the_applicatio
     probe.window().responding = false;
     let hung = posts_behind(&mut table, &probe);
 
-    // Assert -- the gap the contract names, and how a hang closes it.
-    assert!(!responding);
+    // Assert -- the later one is not reported yet, however long ago.
+    assert!(responding);
     assert!(hung);
 }
 
@@ -74,6 +75,7 @@ fn a_move_made_by_anything_else_ends_the_order_past_the_grace() {
     place(&mut table, &mut probe, frame(120, true));
     table.posted(wid(1), &probe, probe.now);
     probe.window().at = at(500);
+    table.reported(wid(1), &probe);
 
     // Act
     probe.now += ASYNC_GRACE;

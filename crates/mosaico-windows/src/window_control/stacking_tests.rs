@@ -164,8 +164,8 @@ fn a_window_always_on_top_put_behind_one_that_is_not_stays_so() {
 
 #[test]
 fn a_window_left_where_it_is_in_the_stacking_order_is_not_noted_as_posted_to() {
-    // Arrange -- a window given a frame, which it takes at once, so that
-    // the change after it is posted, and one always on top to put it
+    // Arrange -- a window given a frame, which it takes at once and
+    // reports, so that the change after it is posted, and one always on top to put it
     // behind, which leaves it where it is.
     let (Some(other), Some(window)) = (TestWindow::new(true), TestWindow::new(false)) else {
         return;
@@ -179,6 +179,7 @@ fn a_window_left_where_it_is_in_the_stacking_order_is_not_noted_as_posted_to() {
     control
         .place_frames(&[frame], &mut Vec::new())
         .expect("frames are supported");
+    control.reported(window.id());
 
     // Act
     control

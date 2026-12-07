@@ -39,7 +39,7 @@ fn a_change_made_after_a_frame_that_landed_is_posted_behind_it_for_the_grace() {
 }
 
 #[test]
-fn a_change_made_while_the_last_frame_may_be_queued_is_posted_past_the_grace() {
+fn a_change_made_while_the_last_frame_is_not_reported_is_posted_past_the_grace() {
     // Arrange -- the window has not moved: the frame is still queued, or
     // was taken without moving.
     let mut table = FrameTable::default();
@@ -50,21 +50,23 @@ fn a_change_made_while_the_last_frame_may_be_queued_is_posted_past_the_grace() {
     probe.now += ASYNC_GRACE * 4;
     let unmoved = posts_behind(&mut table, &probe);
     probe.window().at = at(120);
+    table.reported(wid(1), &probe);
     let moved = posts_behind(&mut table, &probe);
 
-    // Assert -- until the window is seen to move.
+    // Assert -- until the window reports it.
     assert!(unmoved);
     assert!(!moved);
 }
 
 #[test]
-fn a_window_seen_to_move_is_changed_at_once_even_once_back_where_it_was() {
-    // Arrange -- past the grace, the frame was seen landed.
+fn a_window_that_reported_is_changed_at_once_even_once_back_where_it_was() {
+    // Arrange -- past the grace, the frame was seen landed, and reported.
     let mut table = FrameTable::default();
     let mut probe = Probe::new(false);
     place(&mut table, &mut probe, frame(120, true));
     probe.now += ASYNC_GRACE;
     probe.window().at = at(120);
+    table.reported(wid(1), &probe);
     let moved = posts_behind(&mut table, &probe);
 
     // Act -- then the window was sent back.

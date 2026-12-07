@@ -1,7 +1,7 @@
 //! Waiting for a window to land where a posted placement takes it: not for
-//! one the desktop has there already, where it was sent last, until
-//! `LANDING_WAIT` is over for one that moved and never reports being
-//! there, and for one whose application stops responding as it is placed.
+//! one the desktop has there already, where it was sent last, nor past
+//! its report once it reported everything posted to it, wherever that
+//! leaves it, and for one whose application stops responding as it is placed.
 //! A border decided meanwhile, for a placement that snaps too, is drawn
 //! once the window lands.
 
@@ -12,7 +12,7 @@ use crate::tiler::tests::fake_platform::Call;
 use crate::{Action, Direction, WindowEvent};
 
 use super::posted_tests::slow_swap;
-use super::{animated, bordered_at, frame_by_frame, settle, swap, two, wait_for_landing};
+use super::{animated, bordered_at, frame_by_frame, settle, swap, two};
 
 #[path = "motion_landing_order_tests.rs"]
 mod order_tests;
@@ -50,22 +50,18 @@ fn a_window_its_frames_took_into_place_is_bordered_and_repainted_once_as_its_mot
 }
 
 #[test]
-fn a_window_that_lands_away_from_its_slot_is_repainted_and_bordered_once_the_wait_is_over() {
-    // Arrange -- window 1 lands 10 pixels wider than placed, as a console
-    // sized to whole text cells may, and reports it while what was posted
-    // to it may still be on its way. It reports nothing after that.
+fn a_window_that_lands_away_from_its_slot_is_repainted_and_bordered_on_its_last_report() {
+    // Arrange -- window 1, slow, gets to everything posted to it, and lands
+    // 10 pixels wider than placed, as a console sized to whole text cells
+    // may.
     let (platform, mut manager, [_, right]) = slow_swap();
     platform.catch_up(1);
     platform.edit(1, |w| w.rect.width += 10);
+
+    // Act -- it reports where that leaves it, and nothing after that.
     manager.handle_event(&WindowEvent::LocationChanged { window: wid(1) });
-    let reported = platform.take_calls();
 
-    // Act
-    wait_for_landing(&platform, &mut manager);
-
-    // Assert -- only then.
-    assert!(!reported.contains(&Call::Repaint(wid(1))), "{reported:?}");
-    assert!(!bordered(&reported, 1), "{reported:?}");
+    // Assert -- it lands there, on that report.
     let calls = platform.take_calls();
     assert!(calls.contains(&Call::Repaint(wid(1))), "{calls:?}");
     assert!(bordered_at(&calls, 1, right), "{calls:?}");
