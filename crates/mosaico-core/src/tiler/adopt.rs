@@ -55,6 +55,11 @@ impl Tiler {
                 self.end_monocle_for(from, window);
                 self.monitors[from].active_ws_mut().remove(window);
                 self.monitors[to].active_ws_mut().add(window);
+                // Focus goes with the window, as a drop with
+                // `drag_to_swap` on takes it.
+                if self.focused_window == Some(window) {
+                    self.focused_monitor = to;
+                }
                 self.apply_layout_on(plan, from);
                 self.apply_layout_on(plan, to);
             }
