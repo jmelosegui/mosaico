@@ -54,3 +54,22 @@ fn with_drag_to_swap_off_dragging_the_monocle_window_away_ends_monocle_too() {
     // Assert
     assert_monocle_ended(&h);
 }
+
+#[test]
+fn with_drag_to_swap_off_the_window_dragged_away_takes_monitor_focus_with_it() {
+    // Arrange
+    let mut h = monocle_on_first(Settings::with_gap(8));
+    let there = center(h.rect_of(3));
+
+    // Act -- then the user turns monocle on for the window, now on the
+    // second monitor.
+    drag_to(&mut h, 1, there);
+    h.action(Action::ToggleMonocle);
+
+    // Assert -- focus used to stay on the first monitor, so monocle went
+    // on there, with window 1 as its monocle window though it is not on it.
+    assert_eq!(h.tiler.focused_monitor(), 1);
+    assert!(!h.workspace(0, 0).monocle());
+    assert!(h.workspace(1, 0).monocle());
+    assert_eq!(h.workspace(1, 0).monocle_window(), Some(wid(1)));
+}
