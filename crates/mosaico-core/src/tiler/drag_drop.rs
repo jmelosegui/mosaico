@@ -148,3 +148,7 @@ mod off_tests;
 #[cfg(test)]
 #[path = "tests/drag_drop_motion_tests.rs"]
 mod motion_tests;
+
+#[cfg(test)]
+#[path = "tests/drag_drop_monocle_tests.rs"]
+mod monocle_tests;
