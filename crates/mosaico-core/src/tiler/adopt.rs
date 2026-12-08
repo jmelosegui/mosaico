@@ -52,6 +52,7 @@ impl Tiler {
 
         match (old, new) {
             (Some(from), Some(to)) if from != to => {
+                self.end_monocle_for(from, window);
                 self.monitors[from].active_ws_mut().remove(window);
                 self.monitors[to].active_ws_mut().add(window);
                 self.apply_layout_on(plan, from);

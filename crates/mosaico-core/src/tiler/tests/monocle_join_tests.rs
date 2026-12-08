@@ -1,8 +1,9 @@
 //! How the windows a display change brings join a monocle workspace
 //! (#132).
 //!
-//! A workspace whose monocle window the user sent away is tiled, so a
-//! window that lands there does not wait, and keeps focus. A workspace
+//! A workspace the user took out of monocle to send its monocle window
+//! away is tiled, so a window that lands there does not wait, and keeps
+//! focus. A workspace
 //! whose monocle window goes home counts the windows that come in the same
 //! change. On an empty monocle workspace the window that has focus becomes
 //! the monocle window. The monocle window is placed before the windows
@@ -51,11 +52,13 @@ fn shown(window: u64) -> impl Fn(&Effect) -> bool {
 }
 
 /// The primary's workspace 1 holds window 3, in monocle with window 1,
-/// which the user sent to workspace 2 and left there, so workspace 1 is
-/// tiled. Window 2, on the second monitor, has focus.
+/// which the user takes out of monocle, as monocle keeps its window where
+/// it is (#291), and sends to workspace 2 and leaves there, so workspace
+/// 1 is tiled. Window 2, on the second monitor, has focus.
 fn monocle_window_sent_away() -> Harness {
     let mut h = Harness::new(2, &[(1, 0), (3, 0), (2, 1)]);
     // Window 1 has focus at the start.
+    h.action(Action::ToggleMonocle);
     h.action(Action::ToggleMonocle);
     h.action(Action::SendToWorkspace(2));
     h.action(Action::GoToWorkspace(1));

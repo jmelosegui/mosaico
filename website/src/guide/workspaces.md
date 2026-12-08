@@ -60,7 +60,8 @@ When you send a window to another workspace, Mosaico goes there with it:
 5. Focus stays on the window you sent
 
 In global mode, the other monitors switch to the target workspace too. If
-you are already on the target workspace, nothing happens.
+you are already on the target workspace, nothing happens. In monocle the
+window stays where it is: leave monocle (`Alt + T`) first, then send it.
 
 ## Hiding Behaviour
 

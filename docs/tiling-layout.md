@@ -824,9 +824,15 @@ the windows that come in the same change. So a window that arrives never turns
 monocle off, and a visit from another monitor, with focus or not, leaves the
 monocle window, monocle and the stacking as they were.
 
-A workspace whose monocle window the user sent or dragged away stays in
-monocle for it to come back, but is tiled meanwhile. A window that lands there
-is tiled with the others and keeps focus, as on any tiled workspace.
+Monocle keeps its window: `send_to_workspace` does nothing while the
+workspace shows one (`monocle_front()`), until the user leaves monocle. A
+drag that takes the monocle window onto another monitor, with `drag_to_swap`
+on or off, ends monocle on the workspace it leaves (`end_monocle_for()`), as
+`exit_monocle` does, so the windows left there are tiled (#291).
+
+A workspace whose monocle window is set but not on its tiles stays in
+monocle for it to come back, but is tiled meanwhile. A window that lands
+there is tiled with the others and keeps focus, as on any tiled workspace.
 
 A tiled window the user drags onto another monitor with `drag_to_swap` on
 ends monocle on the workspace there, as `exit_monocle` and `Alt+T` end it:

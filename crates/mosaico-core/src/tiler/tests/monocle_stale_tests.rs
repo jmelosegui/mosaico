@@ -124,20 +124,17 @@ fn a_window_the_rules_let_go_while_it_waits_leaves_nothing_waiting_for_its_id() 
 }
 
 #[test]
-fn a_display_change_leaves_a_stale_monocle_alone_where_it_took_no_window() {
+fn a_display_change_leaves_monocle_alone_where_it_took_no_window() {
     // Arrange -- the primary's workspace 1 holds windows 1 and 3, in
-    // monocle with window 1, which the user then sends to workspace 2.
-    // Workspace 1 stays in monocle, for window 1 to come back to.
+    // monocle with window 1. Monocle keeps it there (#291).
     let mut h = Harness::new(1, &[(1, 0), (3, 0)]);
     // Window 1 has focus at the start.
     h.action(Action::ToggleMonocle);
-    h.action(Action::SendToWorkspace(2));
 
-    // Act -- a second monitor connects, then window 1 is sent back.
+    // Act -- a second monitor connects.
     connect(&mut h, 2);
-    h.action(Action::SendToWorkspace(1));
 
-    // Assert -- monocle resumes with window 1, as without the display
+    // Assert -- monocle stays on with window 1, as without the display
     // change.
     assert!(h.workspace(0, 0).monocle());
     assert_eq!(h.workspace(0, 0).monocle_window(), Some(wid(1)));

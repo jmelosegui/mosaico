@@ -94,9 +94,8 @@ pub(super) fn clear_stale_monocle(monitor: &mut MonitorState) {
 /// window `went_home`, once all of them have joined. Returns the windows
 /// that joined and wait behind a monocle window.
 ///
-/// - A workspace whose monocle window is set but not on it, because the
-///   user sent or dragged it away, is tiled until it comes back, so
-///   nothing waits there.
+/// - A workspace whose monocle window is set but not on its tiles is
+///   tiled until it comes back, so nothing waits there.
 /// - Anywhere else in monocle each window waits behind the monocle
 ///   window, with focus or not. A workspace's own monocle window coming
 ///   home changes nothing.

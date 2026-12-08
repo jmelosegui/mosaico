@@ -1,5 +1,7 @@
 //! The layout actions: cycling layouts, monocle and retiling.
 
+use crate::WindowId;
+
 use super::{Effect, Plan, Tiler};
 
 impl Tiler {
@@ -39,6 +41,18 @@ impl Tiler {
         ws.set_monocle(false);
         ws.set_monocle_window(None);
         self.apply_layout_on(plan, mon_idx);
+    }
+
+    /// Ends monocle on the active workspace of `mon_idx`, as
+    /// [`exit_monocle`](Self::exit_monocle) does, when the user takes
+    /// `window`, the window it shows, off it, so monocle does not wait for
+    /// it to come back (#291).
+    pub(super) fn end_monocle_for(&mut self, mon_idx: usize, window: WindowId) {
+        if self.monocle_front(mon_idx) == Some(window) {
+            let ws = self.monitors[mon_idx].active_ws_mut();
+            ws.set_monocle(false);
+            ws.set_monocle_window(None);
+        }
     }
 
     /// Lays out every monitor again.

@@ -159,6 +159,10 @@ area. Other windows remain in the workspace but are not repositioned.
 - Toggle with `Alt + T` or `mosaico action toggle-monocle`
 - The focus border color changes to the configured monocle color
 - Each monitor has its own independent monocle state
+- The window stays on its workspace while monocle lasts: `send-to-workspace`
+  does nothing until you leave monocle
+- Dragging the window onto another monitor moves it there and ends monocle
+  on the workspace it left
 - Dropping a window you drag onto another monitor in monocle ends monocle
   there, and the window joins its tiles (see
   [Dragging Windows](#dragging-windows))
