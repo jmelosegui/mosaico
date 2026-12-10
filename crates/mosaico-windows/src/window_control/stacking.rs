@@ -19,8 +19,8 @@
 use mosaico_core::Result;
 use mosaico_core::window::Behind;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongPtrW, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SetWindowPos, WS_EX_TOPMOST,
+    GWL_EXSTYLE, GetWindowLongPtrW, SWP_ASYNCWINDOWPOS, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, WS_EX_TOPMOST,
 };
 
 use crate::error::OrPlatform;
@@ -31,19 +31,23 @@ use crate::window::Window;
 /// `SWP_NOACTIVATE` leave the position and size of `window` and the
 /// foreground window alone. When `posted`, `SWP_ASYNCWINDOWPOS` posts the
 /// change to the thread of `window`, behind what was posted to it before,
-/// instead of waiting for it.
-pub(super) fn put_behind(window: Window, other: Window, posted: bool) -> Result<()> {
+/// instead of waiting for it, with `SWP_FRAMECHANGED`, which has the window
+/// report where it is once its thread gets to it, as a change posted
+/// does, though it does not move. Says whether it reordered anything:
+/// a window left where it is gets nothing posted.
+pub(super) fn put_behind(window: Window, other: Window, posted: bool) -> Result<bool> {
     if Behind::new(is_topmost(window), is_topmost(other)) == Behind::Stay {
-        return Ok(());
+        return Ok(false);
     }
     let mut flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
     if posted {
-        flags |= SWP_ASYNCWINDOWPOS;
+        flags |= SWP_ASYNCWINDOWPOS | SWP_FRAMECHANGED;
     }
     // SAFETY: SetWindowPos only reorders `window` here, after `other`,
     // which both exist; a window destroyed in the meantime makes it fail.
     unsafe { SetWindowPos(window.hwnd(), Some(other.hwnd()), 0, 0, 0, 0, flags) }
-        .or_platform("put the window behind another")
+        .or_platform("put the window behind another")?;
+    Ok(true)
 }
 
 /// Whether a window is in the topmost band of the z-order.

@@ -87,6 +87,11 @@ use crate::{WindowControl, WindowEvent};
 ///   report may come late, and more than one may come for a frame, but none
 ///   comes for a frame before its application gets to it. Reports that come
 ///   together for one window are as good as one.
+/// - Every other change posted to a window, a placement, a change of the
+///   stacking order or of the show state, is reported the same way once
+///   the window's application gets to it, even one that leaves the window
+///   where it was or does not move it at all, and none before: so the
+///   window reports what it got to, whatever was posted.
 pub trait FrameControl {
     /// Moves and resizes windows to the frames of their transitions,
     /// without waiting for their applications. `outcomes` is cleared,
