@@ -103,6 +103,8 @@ mod monocle_join_tests;
 mod monocle_out_of_view_tests;
 #[path = "tests/monocle_return_tests.rs"]
 mod monocle_return_tests;
+#[path = "tests/monocle_send_tests.rs"]
+mod monocle_send_tests;
 #[path = "tests/monocle_stale_tests.rs"]
 mod monocle_stale_tests;
 #[path = "tests/move_monitor_tests.rs"]

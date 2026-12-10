@@ -165,8 +165,7 @@ which keeps a `ReconnectMemory` (`tiler/reconnect.rs`) owned by the core
   behind it there, with the one that has focus, or else the one in front of
   them, as its monocle window. Otherwise it keeps monocle with no monocle
   window if it is empty, and leaves monocle if other windows remain. A stale
-  monocle anywhere else, such as one whose monocle window the user sent away,
-  is left for that window to come back to.
+  monocle anywhere else, one whose monocle window is not on its tiles, is left for that window to come back to.
 - **New monitors** start with workspaces built from `[workspaces.layouts]`.
 
 A window displaced twice (its host disconnects as well) keeps its original

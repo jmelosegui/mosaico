@@ -88,7 +88,8 @@ impl Tiler {
 
     /// Sends the focused window to workspace `n` (1-indexed) on the same
     /// monitor and follows it there. In global mode every other monitor
-    /// switches to `n` too.
+    /// switches to `n` too. The window monocle shows stays where it is
+    /// until monocle ends (#291).
     pub(super) fn send_to_workspace(&mut self, plan: &mut Plan, n: u8) {
         let target_ws = usize::from(n.saturating_sub(1));
         let Some(window) = self.focused_window else {
@@ -98,8 +99,10 @@ impl Tiler {
         let Some(mon) = self.monitors.get(mon_idx) else {
             return;
         };
-        // A floating window stays on its workspace.
+        // A floating window stays on its workspace, and so does the one
+        // monocle shows.
         if mon.active_workspace == target_ws
+            || self.monocle_front(mon_idx).is_some()
             || target_ws >= mon.workspaces.len()
             || !mon.active_ws().contains(window)
         {

@@ -103,6 +103,7 @@ impl Tiler {
                 self.apply_layout_on(plan, from);
             }
             Target::Join { monitor, before } => {
+                self.end_monocle_for(from, window);
                 self.monitors[from].active_ws_mut().remove(window);
                 // Monocle ends there, as `exit_monocle` ends it.
                 let ws = self.monitors[monitor].active_ws_mut();
@@ -148,3 +149,7 @@ mod off_tests;
 #[cfg(test)]
 #[path = "tests/drag_drop_motion_tests.rs"]
 mod motion_tests;
+
+#[cfg(test)]
+#[path = "tests/drag_drop_monocle_tests.rs"]
+mod monocle_tests;
