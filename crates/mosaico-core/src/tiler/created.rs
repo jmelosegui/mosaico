@@ -60,10 +60,29 @@ impl Tiler {
     /// being opened, and `try_adopt` opens it on the focused monitor, as
     /// Telegram is when opened from the tray (#278). Any other was open
     /// already: it is taken in where it is, without focus. A minimized
-    /// window, such as one the tiler dropped and showed again, and one
-    /// that is managed, are left alone.
+    /// window, such as one the tiler dropped and showed again, is left
+    /// alone.
+    ///
+    /// A managed window on a workspace out of view that is in view now
+    /// brought itself there, as a browser does when a link is opened from
+    /// another application, and the system kept focus from it: its
+    /// workspace is brought into view, as when it gets focus. Any other
+    /// managed window is left alone, such as one a workspace switch showed
+    /// and hid again before its reveal was reported.
     pub(super) fn on_revealed(&mut self, plan: &mut Plan, window: WindowId) {
-        if self.find_managed(window).is_some() || plan.is_minimized(window) {
+        if let Some((mon_idx, ws_idx)) = self.find_managed(window) {
+            let out_of_view = ws_idx != self.monitors[mon_idx].active_workspace;
+            if out_of_view && plan.candidate(window).is_some() {
+                crate::log_info!(
+                    "{} revealed on workspace {} out of view",
+                    window,
+                    ws_idx + 1
+                );
+                self.bring_into_view(plan, window, (mon_idx, ws_idx));
+            }
+            return;
+        }
+        if plan.is_minimized(window) {
             return;
         }
         self.try_adopt(plan, window);
