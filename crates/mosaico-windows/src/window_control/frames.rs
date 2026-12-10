@@ -50,8 +50,23 @@ impl FrameControl for Win32WindowControl {
         self.posts_behind_at(window, Instant::now())
     }
 
+    /// Posts what was held back for the window, once it reported
+    /// everything posted to it.
     fn reported(&self, window: WindowId) {
         self.frames().reported(window, &Probe);
+        self.post_held(window);
+    }
+
+    fn caught_up(&self, window: WindowId) -> bool {
+        self.frames().caught_up(window, &Probe)
+    }
+
+    fn drop_held_placement(&self, window: WindowId) {
+        self.frames().drop_held_placement(window, &Probe);
+    }
+
+    fn post_all_held(&self) {
+        self.post_all_held_now();
     }
 
     fn settle_responding(&self) {

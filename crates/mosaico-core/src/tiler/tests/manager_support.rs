@@ -41,10 +41,9 @@ pub(in crate::tiler) fn animated() -> Config {
 
 /// Takes frames as the daemon does until no window moves, a display
 /// refresh apart. Then the applications get to what is queued for them,
-/// and the platform reports the windows that moved, as Windows does. A
-/// window still to land after that is waited for, until the frame step
-/// that ends the wait by time. With transitions off, there is nothing to
-/// wait for.
+/// and the platform reports the windows that moved, as Windows does, and
+/// again, while what it held back for one is posted on its report. With
+/// transitions off, there is nothing to wait for.
 pub(in crate::tiler) fn settle(platform: &FakePlatform, manager: &mut TilingManager<FakePlatform>) {
     for _ in 0..64 {
         if manager.wants_frames() {

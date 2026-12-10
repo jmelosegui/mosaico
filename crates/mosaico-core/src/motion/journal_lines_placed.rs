@@ -53,29 +53,16 @@ pub enum Landed {
     /// It reported being where it was placed, no edge of it more than
     /// [`MIN_TRAVEL`](super::super::MIN_TRAVEL) pixels away.
     There,
-    /// It reported being elsewhere while nothing posted to it may still be
-    /// on its way.
+    /// It reported being elsewhere once it had reported everything posted
+    /// to it, with nothing held back for it.
     Away,
-    /// It reported being elsewhere once it was no longer waited for by
-    /// time, as it had not moved by then, and is taken to be where it was
-    /// placed.
-    Late,
-    /// It had not reported being there by the end of the wait for it by
-    /// time, but had moved since the placement was posted, or was there,
-    /// and is taken to be where it was placed.
-    Overdue,
 }
 
 impl Landed {
     /// How a window that reports where it is lands: `there`, where it was
-    /// placed; elsewhere once it is no longer waited for by time, `late`;
-    /// or elsewhere with nothing on its way.
-    pub fn reported(there: bool, late: bool) -> Self {
-        match (there, late) {
-            (true, _) => Self::There,
-            (false, true) => Self::Late,
-            (false, false) => Self::Away,
-        }
+    /// placed, or elsewhere, once it caught up with what was posted to it.
+    pub fn reported(there: bool) -> Self {
+        if there { Self::There } else { Self::Away }
     }
 }
 
@@ -101,8 +88,6 @@ impl fmt::Display for LandedLine {
                 f,
                 "{window} is not where it was placed, with nothing on its way,"
             ),
-            Landed::Late => write!(f, "{window} is taken to be in place as it moves at last,"),
-            Landed::Overdue => write!(f, "{window} is taken to be in place, not reported there"),
         }?;
         let millis = self.after.as_millis();
         write!(f, " {millis} ms after its placement was posted")

@@ -6,7 +6,7 @@ use std::time::Instant;
 use crate::WindowId;
 
 use super::super::FrameProbe;
-use super::super::posted::ViewNote;
+use super::super::posted::{LastPost, ViewNote};
 use super::kept::Kept;
 use super::{ASYNC_GRACE, FrameTable};
 
@@ -47,6 +47,9 @@ impl<K: Copy> FrameTable<K> {
             return false;
         };
         kept.seen_in_view(in_view_now(window, probe));
+        if kept.unreported() {
+            return true;
+        }
         let since = |at: Instant| now.saturating_duration_since(at);
         if kept.post.is_some_and(|post| since(post.when) < ASYNC_GRACE) {
             return true;
@@ -125,7 +128,8 @@ impl<K: Copy> FrameTable<K> {
         P: FrameProbe<Kept = K>,
     {
         let recent = |kept: &Kept<K>| {
-            (kept.post).is_some_and(|post| now.saturating_duration_since(post.when) < ASYNC_GRACE)
+            let since = |post: LastPost| now.saturating_duration_since(post.when);
+            kept.unreported() || kept.post.is_some_and(|post| since(post) < ASYNC_GRACE)
         };
         self.windows
             .retain(|&window, kept| recent(kept) || !probe.responding(window));

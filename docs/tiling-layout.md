@@ -54,7 +54,7 @@ contracts the manager runs on.
 | `crates/mosaico-core/src/tiler/applier_display.rs` | What a display change does to moving windows: each stops where it is and keeps its target, where it is placed once the change is rebuilt for |
 | `crates/mosaico-core/src/tiler/applier_borders.rs` | The borders of moving windows |
 | `crates/mosaico-core/src/tiler/applier_posted.rs`, `applier_reports.rs` | What may still be on its way to a window, which the applier does not read back as done, and what a report of the window says of it, its echoes included (`Applier::echo`) |
-| `crates/mosaico-core/src/tiler/applier_landing.rs` | The windows a posted placement is taking somewhere, until they land: on a report, or at `LANDING_WAIT` |
+| `crates/mosaico-core/src/tiler/applier_landing.rs` | The windows a posted placement is taking somewhere, until they land, on a report |
 | `crates/mosaico-core/src/tiler/applier_shows.rs`, `applier_view.rs` | The changes of show state on their way to windows, and the tiler's view of the desktop with each window as the change leaves it |
 | `crates/mosaico-core/src/tiler/plan_maximized.rs` | Whether a window placed in a step is still maximized after it, with its changes posted |
 | `crates/mosaico-core/src/tiler/applier_transitions.rs` | What the applier keeps for transitions, and the lines it logs of them |
@@ -626,15 +626,14 @@ since, which waits the same way.
   motion kept is drawn then, around where it was placed; until then the
   border stays where the window was last found. It lands once it reports
   being there, within 4 pixels, as a window that rounds its own size is;
-  once it reports being anywhere while nothing sent to it may still be on
-  its way; and when `LANDING_WAIT` (500 ms) after
-  the placement has passed, if it is there or has moved since the
-  placement was posted, as a window that settles further away does, a
-  console sized to whole text cells say, or one whose report was missed. A
-  window that has not moved by then, as its application has not got to
-  the placement, is no longer waited for by time, so the daemon does not
-  wake for it: it lands on its next report, which comes once its
-  application gets there. A new motion of the window, or one that stops
+  and once it reports being anywhere after it reported everything posted to
+  it, with nothing held back for it (`FrameControl::caught_up`), as a window
+  that settles further away does, a console sized to whole text cells say:
+  the platform keeps one thing on its way to a window at a time, so that
+  report is the placement's, or of what came after it. Nothing waits by
+  time, so the daemon never wakes for it, and a window whose report was
+  missed lands on its next one.
+ A new motion of the window, or one that stops
   on its way, ends the wait, and so does the user grabbing the window. A
   `Border` effect for a window still to land, after any placement posted
   behind frames, one that snaps too, replaces the style drawn then; a hide

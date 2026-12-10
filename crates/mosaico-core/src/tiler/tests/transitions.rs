@@ -3,9 +3,9 @@
 use std::time::Duration;
 
 use crate::config::Config;
+use crate::tiler::TilingManager;
 use crate::tiler::tests::fake_platform::{Call, FakePlatform};
 use crate::tiler::tests::manager_support::start;
-use crate::tiler::{Platform, TilingManager};
 use crate::{Action, Direction, WindowEvent};
 
 #[path = "motion_apply_tests.rs"]
@@ -22,6 +22,8 @@ mod display_tests;
 mod end_tests;
 #[path = "motion_frame_tests.rs"]
 mod frame_tests;
+#[path = "motion_held_tests.rs"]
+mod held_tests;
 #[path = "motion_hidden_tests.rs"]
 mod hidden_tests;
 #[path = "motion_hiding_tests.rs"]
@@ -122,11 +124,19 @@ fn frame_by_frame(platform: &FakePlatform, manager: &mut Manager) -> Vec<Vec<Cal
 }
 
 /// The applications that respond promptly get to what is still queued for
-/// them, and the platform reports where that leaves each window that moved.
+/// them, and the platform reports where that leaves each window, until
+/// nothing held back for one is posted on its report.
 fn land_prompt(platform: &FakePlatform, manager: &mut Manager) {
-    for window in platform.catch_up_prompt() {
-        manager.handle_event(&WindowEvent::LocationChanged { window });
+    for _ in 0..16 {
+        let reported = platform.catch_up_prompt();
+        if reported.is_empty() {
+            return;
+        }
+        for window in reported {
+            manager.handle_event(&WindowEvent::LocationChanged { window });
+        }
     }
+    panic!("windows still getting changes after 16 reports");
 }
 
 /// Takes the next frame step as the daemon does while a window moves: on
@@ -140,12 +150,19 @@ fn step(platform: &FakePlatform, manager: &mut Manager) -> bool {
     true
 }
 
-/// Lets time pass to the frame step the daemon takes once it stops waiting
-/// for a window to land, and takes it. Fails the test if none is due.
+/// The applications that respond get to everything queued for them, slow
+/// ones too, and the platform reports where that leaves each window, until
+/// nothing held back for one is posted on its report: every window that
+/// can land lands.
 fn wait_for_landing(platform: &FakePlatform, manager: &mut Manager) {
-    let due = manager
-        .frame_due(Some(platform.now()))
-        .expect("a frame step due");
-    platform.advance(due.saturating_duration_since(platform.now()));
-    manager.frame();
+    for _ in 0..16 {
+        let reported = platform.catch_up_responding();
+        if reported.is_empty() {
+            return;
+        }
+        for window in reported {
+            manager.handle_event(&WindowEvent::LocationChanged { window });
+        }
+    }
+    panic!("windows still getting changes after 16 reports");
 }

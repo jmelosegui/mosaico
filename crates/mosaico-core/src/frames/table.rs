@@ -8,6 +8,8 @@ use crate::WindowId;
 
 use super::{Frame, FrameOutcome, FrameProbe};
 
+#[path = "table_held.rs"]
+mod held;
 #[path = "table_kept.rs"]
 mod kept;
 #[path = "table_queue.rs"]
@@ -81,18 +83,20 @@ impl<K: Copy> FrameTable<K> {
     }
 
     /// Notes that `window` reported where it is, as the platform has it
-    /// report every frame its application gets to, even one that leaves it
-    /// where it was: the last frame posted to it no longer holds the next
-    /// one back. A report before a frame is posted says nothing of it.
+    /// report everything posted to it that its application gets to, even
+    /// what leaves it where it was: the last thing posted to it no longer
+    /// holds the next back, and the first change held back behind it, if
+    /// any, is to be posted now ([`next_held`](Self::next_held)). A report
+    /// before something is posted says nothing of it.
     pub fn reported<P>(&mut self, window: WindowId, probe: &P)
     where
         P: FrameProbe<Kept = K>,
     {
         if let Some(owner) = probe.owner(window)
             && let Some(kept) = self.known(window, owner)
-            && let Some(frame) = kept.frame.as_mut()
+            && let Some(post) = kept.post.as_mut()
         {
-            frame.reported();
+            post.reported();
         }
     }
 
@@ -126,12 +130,12 @@ impl<K: Copy> FrameTable<K> {
             return FrameOutcome::Gone;
         };
         kept.seen_at(at);
-        if kept.frame.is_some_and(|last| last.holds_back()) {
+        if kept.unreported() {
             return FrameOutcome::Pending;
         }
         let to = probe.aim(window, &platform, frame.rect);
         if to != at && probe.post(window, to) {
-            kept.posted_frame(at, now);
+            kept.posted(at, now);
         }
         FrameOutcome::Handled {
             reached: probe.visible(&platform, at),

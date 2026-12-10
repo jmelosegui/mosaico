@@ -6,7 +6,6 @@
 use crate::config::HidingBehaviour;
 use crate::frames::ASYNC_GRACE;
 use crate::id::wid;
-use crate::tiler::tests::fake_desktop::Queued;
 use crate::tiler::tests::manager_support::tiled;
 use crate::{Action, WindowEvent};
 
@@ -16,8 +15,8 @@ use super::{REFRESH, animated, swap, two};
 fn a_minimize_reported_past_the_grace_after_the_show_is_the_users() {
     // Arrange -- workspaces hide windows by minimizing them, and window 1's
     // application is busy, with a frame on its way to it, which does not
-    // move it. Away and straight back: the minimize waits behind the frame,
-    // and the show behind the minimize.
+    // move it. Away and straight back: the minimize is held back behind
+    // the frame, and the show after it leaves it nothing to do.
     let mut config = animated();
     config.layout.hiding = HidingBehaviour::Minimize;
     let (platform, mut manager) = two(&config);
@@ -30,10 +29,10 @@ fn a_minimize_reported_past_the_grace_after_the_show_is_the_users() {
     manager.flush_pending();
 
     // Act -- well past the grace, window 2 reports where it is; then the
-    // application gets to the minimize, which it reports.
+    // user minimizes window 1, which reports it.
     platform.advance(ASYNC_GRACE * 2);
     manager.handle_event(&WindowEvent::LocationChanged { window: wid(2) });
-    platform.catch_up_through(1, Queued::Minimize);
+    platform.edit(1, |w| w.minimized = true);
     manager.handle_event(&WindowEvent::Minimized { window: wid(1) });
 
     // Assert -- the tiler no longer takes it for its own, so window 1
