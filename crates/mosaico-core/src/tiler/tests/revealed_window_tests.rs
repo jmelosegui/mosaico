@@ -69,17 +69,14 @@ fn a_minimized_window_that_is_revealed_is_left_alone() {
 }
 
 #[test]
-fn a_managed_window_revealed_on_a_workspace_out_of_view_stays_there() {
+fn a_late_reveal_of_a_window_hidden_again_leaves_it_on_its_workspace() {
     // Arrange -- window 1 is on workspace 1, and the user went to
-    // workspace 2; a reveal of window 1 comes in late, from when mosaico
-    // showed it again before the switch
+    // workspace 2, which hid it again; a reveal of window 1 comes in late,
+    // from when mosaico showed it before the switch
     let mut h = Harness::new(1, &[(1, 0)]);
     h.event(WindowEvent::Focused { window: wid(1) });
     h.action(Action::GoToWorkspace(2));
-    let window = h.window(1);
-    window.visible = true;
-    window.cloaked = false;
-    window.minimized = false;
+    assert!(h.window(1).cloaked, "setup: hidden by the switch");
 
     // Act
     h.event(WindowEvent::Revealed { window: wid(1) });
@@ -87,4 +84,30 @@ fn a_managed_window_revealed_on_a_workspace_out_of_view_stays_there() {
     // Assert
     assert_eq!(h.active(0), Vec::<u64>::new());
     assert_eq!(h.workspace(0, 0).windows(), &[wid(1)]);
+}
+
+#[test]
+fn a_managed_window_revealed_on_a_workspace_out_of_view_brings_it_into_view() {
+    // Arrange -- the browser is on workspace 1 and the user is on
+    // workspace 2, in the terminal; clicking a link there makes the
+    // browser bring itself into view, without the focus the system keeps
+    // from it
+    let mut h = Harness::new(1, &[(1, 0)]);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    h.action(Action::GoToWorkspace(2));
+    h.desktop.windows.insert(wid(2), FakeWindow::app(0));
+    h.event(WindowEvent::Created { window: wid(2) });
+    h.event(WindowEvent::Focused { window: wid(2) });
+    assert_eq!(h.active(0), vec![2], "setup: on workspace 2");
+    assert!(h.window(1).cloaked, "setup: the browser is out of view");
+
+    // Act
+    h.window(1).cloaked = false;
+    h.event(WindowEvent::Revealed { window: wid(1) });
+
+    // Assert -- its workspace comes into view, with it focused, as when
+    // it is picked from the taskbar
+    assert_eq!(h.active(0), vec![1]);
+    assert_eq!(h.workspace(0, 1).windows(), &[wid(2)]);
+    assert_eq!(h.tiler.focused_window(), Some(wid(1)));
 }
