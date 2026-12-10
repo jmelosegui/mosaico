@@ -16,13 +16,7 @@ impl Tiler {
                 // The window is on a workspace that is not on screen,
                 // which happens when the user picks it from the taskbar.
                 // Switch there so it becomes visible.
-                self.focused_monitor = mon_idx;
-                self.goto_workspace(plan, (ws_idx + 1) as u8);
-                self.focus_window(plan, window, true);
-                let ws = self.monitors[mon_idx].active_ws();
-                if ws.monocle() && ws.monocle_window() != Some(window) {
-                    self.exit_monocle(plan, mon_idx);
-                }
+                self.bring_into_view(plan, window, (mon_idx, ws_idx));
                 return;
             }
             // Followed wherever it is: the OS decides which window has the
@@ -56,6 +50,24 @@ impl Tiler {
             // is not tileable (the task switcher, the shell, system
             // dialogs) the border stays where it was.
             self.try_adopt(plan, window);
+        }
+    }
+
+    /// Switches to the workspace `at` holds `window` on, a monitor and a
+    /// workspace out of view, and focuses the window there, leaving
+    /// monocle if another window fills that workspace.
+    pub(super) fn bring_into_view(
+        &mut self,
+        plan: &mut Plan,
+        window: WindowId,
+        (mon_idx, ws_idx): (usize, usize),
+    ) {
+        self.focused_monitor = mon_idx;
+        self.goto_workspace(plan, (ws_idx + 1) as u8);
+        self.focus_window(plan, window, true);
+        let ws = self.monitors[mon_idx].active_ws();
+        if ws.monocle() && ws.monocle_window() != Some(window) {
+            self.exit_monocle(plan, mon_idx);
         }
     }
 }
