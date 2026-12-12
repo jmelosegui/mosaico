@@ -100,6 +100,12 @@ impl TempRecord {
     pub(super) fn file(&self) -> HiddenFile {
         HiddenFile::new(&self.path)
     }
+
+    /// Deletes the record of the workspaces kept beside it, as a daemon
+    /// from before that record leaves none.
+    pub(super) fn forget_session(&self) {
+        let _ = fs::remove_file(self.path.with_file_name("session.json"));
+    }
 }
 
 impl Drop for TempRecord {

@@ -501,6 +501,32 @@ the way it was hidden, then clears the record. Window handles can be reused,
 so an entry is only restored if the window still has the recorded process id
 and class.
 
+### Workspaces across a restart
+
+However a daemon stops, cleanly, killed or crashed, the next one puts each
+window back on the workspace it was on (#295). The tiling manager keeps a
+record of the workspaces (`mosaico_core::tiler::Session`), which
+`SessionFile` writes to `session.json` beside `hidden-windows.json`: per
+monitor key, the workspace on screen, and per workspace its tiles in order,
+the layout the user picked when it is not the configured one (so a change to
+`[workspaces.layouts]` still applies to the others), and monocle with its
+monocle window. It is written again after every step that changes any of
+that (`SessionKeeper::record`), never at shutdown, since shutdown only shows
+the windows again.
+
+On startup, after the hidden windows are shown, `TilingManager::new` reads
+the record and starts the tiler with `Tiler::resume`. Monitors are matched by
+key as in a display change (`match_monitors`). Each enumerated window the
+record names, with the recorded process id and class, goes back on its
+workspace in the recorded order; monocle comes back with its monocle window,
+or with none when it had none. Every other window, and those of a monitor no
+longer connected, is tiled where it is, as without a record. The windows of
+the workspaces out of view are then hidden, as a workspace switch hides
+them. Window ids are handed out again after the system restarts, so the
+record also carries the boot it was written in (`Enumerator::boot`, which
+Windows answers with the `BootId` registry value), and one from another
+boot is left unused. Floating windows and split ratios are not recorded.
+
 ## Design Decisions
 
 - Multi-thread architecture separates concerns: Win32 APIs require a message
