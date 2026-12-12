@@ -508,7 +508,9 @@ the layout the user picked when it is not the configured one (so a change to
 `[workspaces.layouts]` still applies to the others), and monocle with its
 monocle window. It is written again after every step that changes any of
 that (`SessionKeeper::record`), never at shutdown, since shutdown only shows
-the windows again.
+the windows again. A write that failed is tried again at the next step, and
+one that left out a window whose owner could not be read is written again
+once more owners can be.
 
 On startup, after the hidden windows are shown, `TilingManager::new` reads
 the record and starts the tiler with `Tiler::resume`. Monitors are matched by
@@ -518,7 +520,12 @@ workspace in the recorded order; monocle comes back with its monocle window,
 or with none when it had none. Every other window, and those of a monitor no
 longer connected, is tiled where it is, as without a record. The windows of
 the workspaces out of view are then hidden, as a workspace switch hides
-them. Window ids are handed out again after the system restarts, so the
+them. In global mode every monitor shows the first monitor's workspace.
+The other windows of a workspace on screen in monocle are put behind its
+monocle window, and focus goes to the window of the first monitor's
+workspace on screen, its monocle window when it has one, or, when that
+workspace is empty and the system focused a window about to be hidden, to
+the desktop. Window ids are handed out again after the system restarts, so the
 record also carries the boot it was written in (`Enumerator::boot`, which
 Windows answers with the `BootId` registry value), and one from another
 boot is left unused. Floating windows and split ratios are not recorded.
