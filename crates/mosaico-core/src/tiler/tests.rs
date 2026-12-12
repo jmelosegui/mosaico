@@ -57,6 +57,8 @@ mod harness;
 mod held_border_tests;
 #[path = "tests/held_removal_tests.rs"]
 mod held_removal_tests;
+#[path = "tests/hidden_crash_tests.rs"]
+mod hidden_crash_tests;
 #[path = "tests/hidden_how_tests.rs"]
 mod hidden_how_tests;
 #[path = "tests/hiding_change_record_tests.rs"]
