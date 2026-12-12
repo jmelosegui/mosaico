@@ -83,6 +83,7 @@ impl Applier {
                 posted.placed.remove(&window);
                 posted.states.remove(&window);
                 posted.framed.remove(&window);
+                platform.control().forget(window);
             }
             _ => {}
         }

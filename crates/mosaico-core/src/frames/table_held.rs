@@ -83,6 +83,13 @@ impl<K: Copy> FrameTable<K> {
         }
     }
 
+    /// Forgets `window`, which is gone: what was posted to it, and what
+    /// was held back for it, which a new window given its handle must never
+    /// get.
+    pub fn forget(&mut self, window: WindowId) {
+        self.windows.remove(&window);
+    }
+
     /// Takes every change held back out of the table, for every window, in
     /// the order each was held: the platform posts them all now, as when
     /// no more reports are to come to let them go one at a time. Windows

@@ -184,6 +184,13 @@ pub trait FrameControl {
         let _ = window;
     }
 
+    /// Forgets `window`, which is gone ([`FrameTable::forget`]): what was
+    /// posted to it, and what was held back for it, which a new window
+    /// given its handle must never get. Does nothing by default.
+    fn forget(&self, window: WindowId) {
+        let _ = window;
+    }
+
     /// Posts every change held back, for every window, in order, behind
     /// what was posted to it ([`FrameTable::take_all_held`]), without
     /// waiting for reports: called when no more reports are to be passed

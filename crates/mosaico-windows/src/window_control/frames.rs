@@ -65,6 +65,10 @@ impl FrameControl for Win32WindowControl {
         self.frames().drop_held_placement(window, &Probe);
     }
 
+    fn forget(&self, window: WindowId) {
+        self.frames().forget(window);
+    }
+
     fn post_all_held(&self) {
         self.post_all_held_now();
     }

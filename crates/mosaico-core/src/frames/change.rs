@@ -47,11 +47,23 @@ impl Change {
         }
     }
 
+    /// Whether this change leaves a minimized window minimized: a reveal,
+    /// and a hide that is not a minimize.
+    fn keeps_minimized(self) -> bool {
+        matches!(
+            self,
+            Self::Reveal | Self::Hide(HidingBehaviour::Hide | HidingBehaviour::Cloak)
+        )
+    }
+
     /// Whether this change, made after `earlier`, leaves `earlier` nothing
-    /// to do: it sets the same. A reveal never does: it leaves a minimized
-    /// window minimized, so a show or a minimize before it still matters.
+    /// to do: it sets the same. A reveal never does, and a hide does only
+    /// for one that leaves a minimized window minimized too: either leaves
+    /// a minimized window minimized, so a show, which restores it, or a
+    /// minimize before it still matters.
     pub(super) fn supersedes(self, earlier: Self) -> bool {
-        self != Self::Reveal && self.sets() == earlier.sets()
+        let keeps = !self.keeps_minimized() || earlier.keeps_minimized();
+        self != Self::Reveal && self.sets() == earlier.sets() && keeps
     }
 }
 
