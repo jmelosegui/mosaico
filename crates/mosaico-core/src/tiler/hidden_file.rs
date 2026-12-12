@@ -5,14 +5,17 @@
 //! It lives in the instance's data directory, next to the PID file.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::Instance;
 
-use super::HiddenWindows;
+use super::{HiddenWindows, SessionFile};
 
 /// File name of the record inside the instance's data directory.
 const FILE_NAME: &str = "hidden-windows.json";
+
+/// File name of the record of the workspaces, beside it.
+const SESSION_FILE_NAME: &str = "session.json";
 
 /// Where the record of hidden windows is kept.
 pub struct HiddenFile {
@@ -45,26 +48,37 @@ impl HiddenFile {
     }
 
     /// Writes the record, or deletes the file when nothing is hidden.
-    ///
-    /// Written to a temporary file and renamed over the old one, so a
-    /// daemon killed mid-write leaves the previous record rather than
-    /// half of a new one.
     pub(crate) fn save(&self, record: &HiddenWindows) {
         if record.is_empty() {
             let _ = fs::remove_file(&self.path);
             return;
         }
-        let result = (|| {
-            if let Some(dir) = self.path.parent() {
-                fs::create_dir_all(dir)?;
-            }
-            let temp = self.path.with_extension("json.tmp");
-            fs::write(&temp, record.to_text())?;
-            fs::rename(&temp, &self.path)
-        })();
-        if let Err(e) = result {
-            crate::log_warn!("could not write {}: {e}", self.path.display());
+        write_record(&self.path, &record.to_text());
+    }
+
+    /// Where the record of the workspaces is kept: beside this one, in
+    /// the same directory.
+    pub(crate) fn session(&self) -> SessionFile {
+        SessionFile::new(self.path.with_file_name(SESSION_FILE_NAME))
+    }
+}
+
+/// Writes `text` to the record at `path`, logging a failure.
+///
+/// Written to a temporary file and renamed over the old one, so a
+/// daemon killed mid-write leaves the previous record rather than half
+/// of a new one.
+pub(super) fn write_record(path: &Path, text: &str) {
+    let result = (|| {
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir)?;
         }
+        let temp = path.with_extension("json.tmp");
+        fs::write(&temp, text)?;
+        fs::rename(&temp, path)
+    })();
+    if let Err(e) = result {
+        crate::log_warn!("could not write {}: {e}", path.display());
     }
 }
 

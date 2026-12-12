@@ -127,6 +127,10 @@ mod revealed_window_tests;
 mod rules_release_tests;
 #[path = "tests/rules_reload_tests.rs"]
 mod rules_reload_tests;
+#[path = "tests/session_restart_tests.rs"]
+mod session_restart_tests;
+#[path = "tests/session_restore_tests.rs"]
+mod session_restore_tests;
 #[path = "tests/session_tests.rs"]
 mod session_tests;
 #[path = "tests/stacking_tests.rs"]

@@ -8,7 +8,8 @@ use crate::config::{AnimationConfig, BorderConfig, LayoutConfig, WindowRule, Wor
 use crate::{HidingSupport, LayoutKind, WindowId};
 
 use super::{
-    Desktop, Display, Effect, MonitorState, Plan, Tiler, bar_states, drag, hidden_how, reconnect,
+    Desktop, Display, Effect, MonitorState, Plan, Session, Tiler, bar_states, drag, hidden_how,
+    reconnect,
 };
 
 /// Everything the tiler is configured with at startup.
@@ -61,7 +62,22 @@ impl Tiler {
         displays: &[Display],
         windows: &[WindowId],
         desktop: &dyn Desktop,
+        now: Instant,
+    ) -> (Self, Vec<Effect>) {
+        Self::resume(settings, displays, windows, desktop, now, None)
+    }
+
+    /// Starts tiling as [`Tiler::new`] does, putting the windows that
+    /// `session`, the record a previous daemon left, says were on other
+    /// workspaces back where they were, and hiding the workspaces out of
+    /// view (#295).
+    pub fn resume(
+        settings: Settings,
+        displays: &[Display],
+        windows: &[WindowId],
+        desktop: &dyn Desktop,
         _now: Instant,
+        session: Option<&Session>,
     ) -> (Self, Vec<Effect>) {
         let workspace_layouts: Vec<LayoutKind> = (1..=MAX_WORKSPACES)
             .map(|n| {
@@ -113,14 +129,20 @@ impl Tiler {
         };
 
         let mut plan = Plan::new(desktop);
+        let placed = session
+            .map(|s| tiler.place_recorded(&plan, s, windows))
+            .unwrap_or_default();
         for &window in windows {
-            if tiler.is_tileable(&plan, window)
+            if placed.contains(&window) {
+                tiler.decorate(&mut plan, window);
+            } else if tiler.is_tileable(&plan, window)
                 && let Some(idx) = tiler.monitor_index_for(&plan, window)
             {
                 tiler.monitors[idx].active_ws_mut().add(window);
                 tiler.decorate(&mut plan, window);
             }
         }
+        tiler.hide_out_of_view(&mut plan);
         tiler.seed_filling(desktop);
         tiler.retile_all(&mut plan);
         tiler.focus_initial(&mut plan);

@@ -33,6 +33,10 @@ impl Enumerator for WindowsEnumerator {
         monitor::enumerate_monitors()
     }
 
+    fn boot(&self) -> Option<u64> {
+        crate::boot::boot_id()
+    }
+
     /// The frame is the invisible resize border Windows 10 and 11 draw
     /// around most windows: the difference between `GetWindowRect` and
     /// the DWM extended frame bounds.

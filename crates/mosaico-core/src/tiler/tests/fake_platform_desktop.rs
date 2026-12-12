@@ -117,6 +117,10 @@ impl Enumerator for FakePlatform {
             frame: None,
         }
     }
+
+    fn boot(&self) -> Option<u64> {
+        self.shared.boot.get()
+    }
 }
 
 #[path = "fake_platform_desktop_tests.rs"]
