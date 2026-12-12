@@ -25,6 +25,16 @@ impl FakePlatform {
         self.shared.desktop.borrow_mut().cursor = Some(at);
     }
 
+    /// Opens `window` as window `id`, as the system does when it gives a
+    /// new window the handle of one closed before.
+    pub(crate) fn open_window(&self, id: u64, window: FakeWindow) {
+        self.shared
+            .desktop
+            .borrow_mut()
+            .windows
+            .insert(wid(id), window);
+    }
+
     /// Closes a window, which leaves the desktop.
     pub(crate) fn close_window(&self, id: u64) {
         self.shared.desktop.borrow_mut().windows.remove(&wid(id));

@@ -191,3 +191,35 @@ fn everything_held_back_is_taken_out_at_once_in_order() {
     assert_eq!(taken, [(wid(1), vec![place_at(200), Change::Reveal])]);
     assert_eq!(report(&mut table, &probe), None);
 }
+
+#[test]
+fn a_hide_held_back_drops_no_show_held_before_it() {
+    // Arrange -- a hide leaves a minimized window minimized, so a show
+    // before it, which restores the window, still matters.
+    let (mut table, probe) = unreported();
+    let show = Change::Show(HidingBehaviour::Hide);
+    let hide = Change::Hide(HidingBehaviour::Hide);
+    table.hold(wid(1), &probe, show);
+
+    // Act
+    table.hold(wid(1), &probe, hide);
+    let handed: Vec<_> = std::iter::from_fn(|| report(&mut table, &probe)).collect();
+
+    // Assert
+    assert_eq!(handed, [show, hide]);
+}
+
+#[test]
+fn a_hide_held_back_drops_no_minimize_held_before_it() {
+    // Arrange
+    let (mut table, probe) = unreported();
+    let hide = Change::Hide(HidingBehaviour::Hide);
+    table.hold(wid(1), &probe, Change::Minimize);
+
+    // Act
+    table.hold(wid(1), &probe, hide);
+    let handed: Vec<_> = std::iter::from_fn(|| report(&mut table, &probe)).collect();
+
+    // Assert -- the window stays minimized under the hide.
+    assert_eq!(handed, [Change::Minimize, hide]);
+}

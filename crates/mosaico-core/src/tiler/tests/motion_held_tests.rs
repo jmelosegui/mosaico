@@ -7,6 +7,7 @@ use crate::WindowEvent;
 use crate::id::wid;
 
 use super::posted_tests::slow_swap;
+use crate::tiler::tests::fake_desktop::FakeWindow;
 
 #[test]
 fn shutdown_posts_what_was_held_back_as_no_report_will_let_it_go() {
@@ -41,4 +42,27 @@ fn a_placement_held_back_for_a_window_the_user_grabs_is_dropped() {
 
     // Assert -- left where the user took it.
     assert_eq!(platform.window(1).rect, dragged);
+}
+
+#[test]
+fn what_was_held_back_for_a_closed_window_never_reaches_one_given_its_handle() {
+    // Arrange -- window 1, slow, has its placement held back behind its
+    // first frame, and is closed before its application gets to any of it.
+    let (platform, mut manager, _) = slow_swap();
+    let thread = platform.window(1).thread;
+    platform.close_window(1);
+    manager.handle_event(&WindowEvent::Destroyed { window: wid(1) });
+
+    // Act -- its thread opens a window the system gives the same handle,
+    // one that is not tiled, which reports where it is.
+    let mut reused = FakeWindow::app(0);
+    reused.facts = None;
+    reused.thread = thread;
+    let opened = reused.rect;
+    platform.open_window(1, reused);
+    manager.handle_event(&WindowEvent::LocationChanged { window: wid(1) });
+    platform.catch_up(1);
+
+    // Assert -- left where it opened.
+    assert_eq!(platform.window(1).rect, opened);
 }
