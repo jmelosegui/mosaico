@@ -111,3 +111,46 @@ fn a_managed_window_revealed_on_a_workspace_out_of_view_brings_it_into_view() {
     assert_eq!(h.workspace(0, 1).windows(), &[wid(2)]);
     assert_eq!(h.tiler.focused_window(), Some(wid(1)));
 }
+
+/// Window 1 on workspace 1, out of view, uncloaked but kept out of view
+/// some other way by `out_of_view`, as by another hiding strategy, and
+/// window 2 focused on workspace 2.
+fn uncloaked_out_of_view(out_of_view: impl FnOnce(&mut FakeWindow)) -> Harness {
+    let mut h = Harness::new(1, &[(1, 0)]);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    h.action(Action::GoToWorkspace(2));
+    h.desktop.windows.insert(wid(2), FakeWindow::app(0));
+    h.event(WindowEvent::Created { window: wid(2) });
+    h.event(WindowEvent::Focused { window: wid(2) });
+    let window = h.window(1);
+    window.cloaked = false;
+    out_of_view(window);
+    h
+}
+
+#[test]
+fn a_managed_window_revealed_while_minimized_leaves_its_workspace_out_of_view() {
+    // Arrange -- #293: a reveal of a window it showed comes in late, after
+    // a switch away minimized it
+    let mut h = uncloaked_out_of_view(|w| w.minimized = true);
+
+    // Act
+    h.event(WindowEvent::Revealed { window: wid(1) });
+
+    // Assert -- it did not come into view
+    assert_eq!(h.active(0), vec![2]);
+    assert_eq!(h.tiler.focused_window(), Some(wid(2)));
+}
+
+#[test]
+fn a_managed_window_revealed_while_hidden_leaves_its_workspace_out_of_view() {
+    // Arrange -- #293: as above, with the switch away hiding it
+    let mut h = uncloaked_out_of_view(|w| w.visible = false);
+
+    // Act
+    h.event(WindowEvent::Revealed { window: wid(1) });
+
+    // Assert
+    assert_eq!(h.active(0), vec![2]);
+    assert_eq!(h.tiler.focused_window(), Some(wid(2)));
+}
