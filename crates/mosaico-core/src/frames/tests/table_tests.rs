@@ -8,6 +8,8 @@ use crate::id::wid;
 use super::*;
 use probe::{Probe, START, Window};
 
+#[path = "table_held_tests.rs"]
+mod held_tests;
 #[path = "table_limit_tests.rs"]
 mod limit_tests;
 #[path = "table_motion_tests.rs"]

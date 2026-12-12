@@ -246,42 +246,40 @@ Color selection per window:
 ### Borders of Moving Windows
 
 Drawing a border can take tens of milliseconds for a large window, too long
-for a frame of a transition, so a border is never drawn while its window
-moves (`tiler/applier_borders.rs`). A `Border` effect for a moving window
-only replaces the style that is drawn once the window is in place, around
-the rect it ends at; a hide happens at once, since it costs nothing. On the
-way, the border follows the window: each frame step moves it with
-`move_border` to where the platform found the window, or, when the window
-took the frame posted at the step before exactly, to the frame now posted.
-So it neither trails a window that keeps up nor runs ahead of a slow
-application, and it stays where it is while the window is still to handle
-its frame. A window sent to a rect of another size, as its motion starts or
-on its way, has its border hidden when the step's `Border` effect for it
-comes, since the border could not follow it, and drawn once at the end. The
-placement that ends a motion usually finds the window there already, as its
-last frame took it to its target, and the border is drawn at once. When the
-placement is posted behind what is still on its way to the window, and the
-window is not there yet, within 4 pixels on every edge, or its last frame
-took it elsewhere, if only a pixel short, the border is drawn once the
-window reports being there (`tiler/applier_landing.rs`). As a placement that
-moves nothing reports nothing, the border of a window that has not reported
-half a second after the placement is drawn then, if the window has moved
-since or is there. One that has not moved, as its application has not got
-to the placement, has its border drawn once it reports where it is next.
-Until then the border stays where the window was last found, so it never
-runs ahead of a window that fell behind. A `Border` effect for a window
-still to land that way, after any placement posted behind frames, one that
-snaps too, replaces the style drawn then, around where the window was
-placed; a hide happens at once. A new motion of the window, or the user
-grabbing it, ends the wait. A window whose motion stops on the way, as when
-it is hidden, maximized or minimized, or the user grabs it, gets no border
-drawn for that motion, and what its motion kept for the border is dropped
-with it: what the tiler decides for it next is drawn as it comes. Nor does
-one the tiler lets go of while it moves: it is placed where it was going,
-and the step drops its border. One a display change stops keeps the style
-until it is placed at its target, after the rebuild, and has it drawn there,
-unless the tiler placed it or took it out of view meanwhile; a `Border`
-effect for it meanwhile replaces the style, as for a moving window.
+for a frame of a transition, so a border is never drawn while its window moves
+(`tiler/applier_borders.rs`). A `Border` effect for a moving window only
+replaces the style that is drawn once the window is in place, around the rect
+it ends at; a hide happens at once, since it costs nothing. On the way, the
+border follows the window: each frame step moves it with `move_border` to
+where the platform found the window, or, when the window took the frame posted
+at the step before exactly, to the frame now posted. So it neither trails a
+window that keeps up nor runs ahead of a slow application, and it stays where
+it is while the window is still to handle its frame. A window sent to a rect
+of another size, as its motion starts or on its way, has its border hidden
+when the step's `Border` effect for it comes, since the border could not
+follow it, and drawn once at the end. The placement that ends a motion usually
+finds the window there already, as its last frame took it to its target, and
+the border is drawn at once. When the placement is posted behind what is still
+on its way to the window, and the window is not there yet, within 4 pixels on
+every edge, or its last frame took it elsewhere, if only a pixel short, the
+border is drawn once the window reports being there
+(`tiler/applier_landing.rs`). One that settles elsewhere, as a console sized
+to whole text cells does, has its border drawn on its report once it reported
+everything posted to it, as the platform keeps one thing on its way to a
+window at a time, however late that comes. Until then the border stays where
+the window was last found, so it never runs ahead of a window that fell
+behind. A `Border` effect for a window still to land that way, after any
+placement posted behind frames, one that snaps too, replaces the style drawn
+then, around where the window was placed; a hide happens at once. A new motion
+of the window, or the user grabbing it, ends the wait. A window whose motion
+stops on the way, as when it is hidden, maximized or minimized, or the user
+grabs it, gets no border drawn for that motion, and what its motion kept for
+the border is dropped with it: what the tiler decides for it next is drawn as
+it comes. Nor does one the tiler lets go of while it moves: it is placed where
+it was going, and the step drops its border. One a display change stops keeps
+the style until it is placed at its target, after the rebuild, and has it
+drawn there, unless the tiler placed it or took it out of view meanwhile; a
+`Border` effect for it meanwhile replaces the style, as for a moving window.
 `DropBorder` forgets the style a motion kept, or one kept for a window still
 to land, so a border dropped meanwhile is not drawn again.
 
@@ -392,37 +390,37 @@ Theme tests assert that `border_focused`,
 match their Catppuccin palette values.
 
 In `mosaico-core`, `tiler/tests/decoration_effects_tests.rs` drives
-`apply_decoration_effect` against a platform that records what it is
-asked to draw, `tiler/tests/border_tests.rs` checks the colors borders are
-drawn in, including the fallback and `"none"`, and
-`tiler/tests/corner_tests.rs` checks which windows get their corners back.
-`tiler/tests/border_once_tests.rs` checks that opening a window, a retile,
-a focus change and a workspace switch decide each border once, after its
-window's last placement, and `tiler/tests/border_order_tests.rs` that each
-border is drawn right after its own window. `tiler/tests/plan_borders_tests.rs` and
-`tiler/tests/coalesce_border_tests.rs` check which border is kept, in a
-step and while a burst of moves is held. `tiler/tests/held_border_tests.rs`
-checks that a focus change or a border refresh before a held move lands
-still draws each border around its window's new slot, in the right color.
+`apply_decoration_effect` against a platform that records what it is asked to
+draw, `tiler/tests/border_tests.rs` checks the colors borders are drawn in,
+including the fallback and `"none"`, and `tiler/tests/corner_tests.rs` checks
+which windows get their corners back. `tiler/tests/border_once_tests.rs`
+checks that opening a window, a retile, a focus change and a workspace switch
+decide each border once, after its window's last placement, and
+`tiler/tests/border_order_tests.rs` that each border is drawn right after its
+own window. `tiler/tests/plan_borders_tests.rs` and
+`tiler/tests/coalesce_border_tests.rs` check which border is kept, in a step
+and while a burst of moves is held. `tiler/tests/held_border_tests.rs` checks
+that a focus change or a border refresh before a held move lands still draws
+each border around its window's new slot, in the right color.
 `tiler/tests/motion_border_tests.rs` checks the borders of moving windows:
-drawn once each window is in place, hidden while a window changes size and
-at once when they are to be hidden, not drawn for a motion that stops on the
-way, and drawn for one a display change stopped once the window is placed.
-`tiler/tests/motion_landed_tests.rs` checks that the border of a window
-whose final placement is posted is drawn once the window reports being
-there, and that a window maximized on its way starts its next motion with a
-fresh border; `tiler/tests/motion_landing_tests.rs` that a window its
-frames took into place has its border drawn at once, and one that moved but
-never reports being there has it drawn at its slot once the wait is over;
-`tiler/tests/motion_landing_wait_tests.rs` that one that has not moved by
-then keeps its border where it was until it reports, and that one the user
-grabs is no longer waited for; `tiler/tests/motion_landing_order_tests.rs`
-that one its last frame left short of its slot, by as little as a pixel, is
-waited for, and that a border dropped meanwhile is not drawn as it lands;
-and `tiler/tests/motion_kept_border_tests.rs` that a border the tiler
-decided meanwhile is drawn instead, and none when it hid, minimized or moved
-the window on. `tiler/tests/motion_frame_tests.rs` checks that a moving
-window's border follows where each frame finds the window.
+drawn once each window is in place, hidden while a window changes size and at
+once when they are to be hidden, not drawn for a motion that stops on the way,
+and drawn for one a display change stopped once the window is placed.
+`tiler/tests/motion_landed_tests.rs` checks that the border of a window whose
+final placement is posted is drawn once the window reports being there, and
+that a window maximized on its way starts its next motion with a fresh border;
+`tiler/tests/motion_landing_tests.rs` that a window its frames took into place
+has its border drawn at once, and one that lands away from its slot has it
+drawn there on its last report; `tiler/tests/motion_landing_wait_tests.rs`
+that one that has not reported its placement keeps its border where it was
+until it does, however late, and that one the user grabs is no longer waited
+for; `tiler/tests/motion_landing_order_tests.rs` that one its last frame left
+short of its slot, by as little as a pixel, is waited for, and that a border
+dropped meanwhile is not drawn as it lands; and
+`tiler/tests/motion_kept_border_tests.rs` that a border the tiler decided
+meanwhile is drawn instead, and none when it hid, minimized or moved the
+window on. `tiler/tests/motion_frame_tests.rs` checks that a moving window's
+border follows where each frame finds the window.
 
 `tiler/tests/last_drawn_tests.rs` checks when a border needs drawing
 again. `tiler/tests/border_redraw_tests.rs` runs the tiling manager on a

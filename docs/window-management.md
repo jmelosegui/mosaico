@@ -136,14 +136,18 @@ starts over for a window whose owner changed, a new window given the id of an
 old one; a window whose application is not responding is `Pending`; a frame
 posted to a window that has not reported where it is since (`reported`) holds
 the new one back, `Pending`, however long ago it was posted and even once the
-window is seen to move; a frame the window can only take at the rect it is at is not needed, `Handled`; and any other is posted,
-`Handled`. A post the system refuses holds nothing back, and is `Handled` too.
-The table also says when a window's other changes have to be posted behind
-what may be queued for it (`posts_behind`), is told what was posted
-(`posted`, `posted_show_state`) and what was made at once
-(`show_state_made`), and keeps what a posted placement needs: what the
-platform read with the window's frames (`kept_for`), and whether the window is
-to be in view once what was posted lands (`in_view_once_landed`).
+window is seen to move; a frame the window can only take at the rect it is at
+is not needed, `Handled`; and any other is posted, `Handled`. A post the
+system refuses holds nothing back, and is `Handled` too. The table also says
+when a window's other changes have to be posted behind what may be queued for
+it (`posts_behind`), is told what was posted (`posted`, `posted_show_state`)
+and what was made at once (`show_state_made`), holds back a change made while
+the window has not reported what was posted to it (`order`, `hold`) and hands
+it back once it has (`next_held`), says when the window reported everything
+posted to it with nothing held back (`caught_up`), and keeps what a posted
+placement needs: what the platform read with the window's frames (`kept_for`),
+and whether the window is to be in view once what was posted lands
+(`in_view_once_landed`).
 
 The contract, in the traits' docs, spells out what callers rely on:
 
@@ -197,30 +201,38 @@ The contract, in the traits' docs, spells out what callers rely on:
   (`minimize`, `hide`, `show`, `reveal`) keep their order with the frames
   posted before them. One made while something posted to the window may still
   be queued, as `FrameTable::posts_behind` says, is posted behind it instead
-  of made at once: less than `ASYNC_GRACE` (5 s) after anything was posted to
-  the window; after that, for as long as the window has not been seen to move
-  since the last thing posted to it, a frame or any other change, which may
-  still be queued or may have been taken without a move; and, once the
-  window was given a frame, while its application does not respond, since a
-  change made at once would wait for it. A window never given a frame is
-  changed at once, responding or not, as it always was, so with animations
-  off from startup every change is, and the calls made to one whose
-  application does not respond wait for it, as they always did. Once they
-  are turned off, `FrameControl::settle_responding`, which the tiler calls
-  while they stay off, forgets every window something was last posted to
-  more than `ASYNC_GRACE` before and whose application responds, which is
-  then changed at once again; one whose application hangs stays posted to
-  while it does. Hiding that does not go through the window's own queue, as
-  cloaking does not, is never posted. A change applied at once, a move or a
-  resize alike, would be overtaken by a frame still queued. So callers never
-  wait for a frame before placing, hiding or showing a window: a motion ends
-  with `place` and `repaint` at its target, which land after its frames. A
-  caller stops sending a window frames before hiding or minimizing it, since
-  a frame posted after lands after the change. Past the grace, any move of
-  the window, whoever made it, ends the order, and a change made at once
-  then lands before anything still queued: the later of two frames queued,
-  when the application took the earlier and stopped before it was reported
-  not responding, or what was queued when something else moved the window.
+  of made at once: while the window has not reported everything posted to it;
+  less than `ASYNC_GRACE` (5 s) after anything was posted to the window; after
+  that, for as long as the window has not been seen to move since the last
+  thing posted to it, a frame or any other change, which may still be queued
+  or may have been taken without a move; and, once the window was given a
+  frame, while its application does not respond, since a change made at once
+  would wait for it. Only one thing posted to a window is on its way at a
+  time: a change made while the window has not reported what was posted to it
+  is held back by the table instead (`FrameTable::order`, `hold`), dropping an
+  earlier one held that sets the same, the window's bounds, its place in the
+  stacking order or its show state, and posted on the report that lets it go,
+  one at a time (`FrameControl::reported`, `FrameTable::next_held`). A report
+  says nothing of what it is for; with one thing on its way, it is for that
+  one. A window never given a frame is changed at once, responding or not, as
+  it always was, so with animations off from startup every change is, and the
+  calls made to one whose application does not respond wait for it, as they
+  always did. Once they are turned off, `FrameControl::settle_responding`,
+  which the tiler calls while they stay off, forgets every window something
+  was last posted to more than `ASYNC_GRACE` before and whose application
+  responds, which is then changed at once again; one whose application hangs
+  stays posted to while it does. Hiding that does not go through the window's
+  own queue, as cloaking does not, is never posted. A change applied at once,
+  a move or a resize alike, would be overtaken by a frame still queued. So
+  callers never wait for a frame before placing, hiding or showing a window: a
+  motion ends with `place` and `repaint` at its target, which land after its
+  frames. A caller stops sending a window frames before hiding or minimizing
+  it, since a frame posted after lands after the change. Past the grace, once
+  the window reported what was posted to it, any move of the window, whoever
+  made it, ends the order, and a change made at once then lands before
+  anything still queued: the later of two frames queued, when the application
+  took the earlier and stopped before it was reported not responding, or what
+  was queued when something else moved the window.
 - `FrameControl::posts_behind` tells the caller whether a change made to a
   window now is posted. Asked right before the change, its answer can only go
   from posted to made at once by the time the change is made, as time passes,
@@ -511,23 +523,23 @@ frame step on every display frame while windows move (see
   and every later placement snaps. Any other error places the windows the
   frames were for at their targets, and transitions stay on.
 - While `posts_behind` holds for a window, the tiler does not read what it
-  sent back as done (`applier_posted.rs`), and it asks right after each
-  change it keeps a record of. A placement is not skipped because the
-  desktop has the window in place already, unless the window was last sent
-  there too, by a placement or a frame. `Focus { move_cursor: true }` and
-  `CenterCursor` aim at the center of where the window was last sent, and a
-  new motion starts from there. A posted placement that finds the window
-  there already, within 4 pixels, where the last thing sent took it, to
-  the pixel, moves nothing and reports nothing, so the window has its
-  border drawn at once. Any other is repainted again, and has its border
-  drawn, once the window reports being within 4 pixels of it, as a posted
-  repaint asks, or 500 ms after it if the window has moved since or is
-  there; one that has not moved lands on its next report. A posted hide,
-  minimize or show that changes something keeps the window as it leaves it
-  in the tiler's view of the desktop until it lands. A window placed while
-  it is out of view, or is to be, with its changes posted, counts as
-  maximized as long as the desktop says so, and a display change shows
-  such a window, if it is hidden, before it places it.
+  sent back as done (`applier_posted.rs`), and it asks right after each change
+  it keeps a record of. A placement is not skipped because the desktop has the
+  window in place already, unless the window was last sent there too, by a
+  placement or a frame. `Focus { move_cursor: true }` and `CenterCursor` aim
+  at the center of where the window was last sent, and a new motion starts
+  from there. A posted placement that finds the window there already, within 4
+  pixels, where the last thing sent took it, to the pixel, moves nothing and
+  reports nothing, so the window has its border drawn at once. Any other is
+  repainted again, and has its border drawn, once the window reports being
+  within 4 pixels of it, as a posted repaint asks, or on any report once the
+  window reported everything posted to it, with nothing held back for it
+  (`FrameControl::caught_up`). A posted hide, minimize or show that changes
+  something keeps the window as it leaves it in the tiler's view of the
+  desktop until it lands. A window placed while it is out of view, or is to
+  be, with its changes posted, counts as maximized as long as the desktop says
+  so, and a display change shows such a window, if it is hidden, before it
+  places it.
 - Once transitions are off, by the config, by the system's setting, or as
   the platform has no frames, the tiler calls `settle_responding` as they
   turn off and at the start of every step after, before the tiler reads

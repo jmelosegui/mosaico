@@ -21,11 +21,14 @@ impl<P: Platform> TilingManager<P> {
     /// Shows every window again and restores their frames. Called on
     /// shutdown so nothing is left hidden. Windows still moving are placed
     /// in their slots first, behind the frames on their way to them, and
-    /// have no border drawn there: the tiler hides them all.
+    /// have no border drawn there: the tiler hides them all. What the
+    /// platform held back for a window until it reports is posted then, as
+    /// no report is passed on after this.
     pub fn restore_all_windows(&mut self) {
         let now = self.platform.now();
         self.applier.finish_motions(&mut self.platform, now);
         self.step(Input::Shutdown);
+        self.platform.control().post_all_held();
     }
 
     /// Applies a new layout, border, mouse and animation config, then

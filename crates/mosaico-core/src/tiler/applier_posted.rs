@@ -27,7 +27,7 @@ use crate::{Rect, WindowControl, WindowId};
 use super::super::Platform;
 use super::super::window_effects::place_and_repaint;
 use super::Applier;
-use super::landing::{LANDING_WAIT, Landing, is_there};
+use super::landing::{Landing, is_there};
 use super::shows::ShowState;
 
 /// What the applier keeps of the changes that may be on their way.
@@ -110,13 +110,9 @@ impl Applier {
         let landing = posted && (elsewhere || !is_there(desktop, window, rect));
         self.posted.placed.remove(&window);
         if landing {
-            let from = desktop.rect(window);
-            let until = Some(platform.now() + LANDING_WAIT);
             let placed = Landing {
                 rect,
-                from,
                 border: None,
-                until,
                 logged: None,
             };
             self.posted.placed.insert(window, placed);

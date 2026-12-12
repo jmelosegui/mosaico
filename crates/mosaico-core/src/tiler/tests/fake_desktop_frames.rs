@@ -10,15 +10,18 @@
 //! goes behind what may be queued is queued too, as a platform posts it,
 //! and lands as late, after what was queued before it: for a window whose
 //! `frame_delay` is 0, and whose frames land at once, on the next call of
-//! `place_frames`, or on `catch_up`. A window with `absorbs_frames` takes
-//! its frames without moving, and a `hung` one gets to nothing queued.
+//! `place_frames`, or on `catch_up`. One the table holds back, as the
+//! window has not reported what was posted to it, is queued once it does.
+//! Everything queued that the application gets to is reported, unless the
+//! window is `silent`. A window with `absorbs_frames` takes its frames
+//! without moving, and a `hung` one gets to nothing queued.
 //!
 //! [`FrameTable`]: crate::frames::FrameTable
 
 use std::time::Instant;
 
 use crate::WindowId;
-use crate::frames::{Frame, FrameOutcome};
+use crate::frames::{Frame, FrameOutcome, Order};
 
 #[path = "fake_desktop_probe.rs"]
 mod probe;
@@ -33,7 +36,7 @@ use super::{FakeDesktop, FakeWindow};
 
 impl FakeDesktop {
     /// Moves each window to its frame at `now`, the way `place_frames`
-    /// does, once what was due has landed, and the reports of the frames the
+    /// does, once what was due has landed, and the reports of what the
     /// windows got to were passed on.
     pub(crate) fn take_frames(
         &mut self,
@@ -42,17 +45,17 @@ impl FakeDesktop {
         outcomes: &mut Vec<FrameOutcome>,
     ) {
         self.land_due();
-        let mut probe = Probe {
-            windows: &mut self.windows,
-        };
-        // The daemon passes on the reports of the frames the windows got
-        // to before it takes the next frame step.
-        let due: Vec<WindowId> = (probe.windows.iter_mut())
+        // The daemon passes on the reports of what the windows got to
+        // before it takes the next frame step.
+        let due: Vec<WindowId> = (self.windows.iter_mut())
             .filter_map(|(&window, w)| std::mem::take(&mut w.report_due).then_some(window))
             .collect();
         for window in due {
-            self.frames.reported(window, &probe);
+            self.reported(window, now);
         }
+        let mut probe = Probe {
+            windows: &mut self.windows,
+        };
         self.frames.place(frames, &mut probe, now, outcomes);
     }
 
@@ -65,29 +68,51 @@ impl FakeDesktop {
         self.frames.posts_behind(window, &probe, now)
     }
 
-    /// Makes `change` to `window` at `now`: at once, unless the table
-    /// says it goes behind what may be queued for the window, as a
-    /// platform posts it, and notes it as a platform does.
-    pub(super) fn change(&mut self, window: WindowId, change: Queued, now: Instant) {
-        let behind = self.posts_behind(window, now);
+    /// Whether `window` reported everything posted to it, and nothing is
+    /// held back for it, as `FrameControl::caught_up` says.
+    pub(crate) fn caught_up(&mut self, window: WindowId) -> bool {
         let probe = Probe {
             windows: &mut self.windows,
         };
-        match (change.in_view(), behind) {
-            (Some(in_view), true) => self.frames.posted_show_state(window, &probe, now, in_view),
-            (Some(_), false) => self.frames.show_state_made(window, &probe),
-            (None, true) => self.frames.posted(window, &probe, now),
-            (None, false) => {}
+        self.frames.caught_up(window, &probe)
+    }
+
+    /// Makes `change` to `window` at `now`: at once, unless the table
+    /// says it goes behind what may be queued for the window, as a
+    /// platform posts it, or holds it back until the window reports what
+    /// was posted to it, and notes it as a platform does.
+    pub(super) fn change(&mut self, window: WindowId, change: Queued, now: Instant) {
+        let probe = Probe {
+            windows: &mut self.windows,
+        };
+        match (self.frames.order(window, &probe, now), change.held()) {
+            (Order::AtOnce, _) => {
+                if change.in_view().is_some() {
+                    self.frames.show_state_made(window, &probe);
+                }
+                self.land_on(window, change);
+            }
+            (Order::Hold, Some(held)) => self.frames.hold(window, &probe, held),
+            (Order::Hold | Order::Post, _) => self.post(window, change, now),
+        }
+    }
+
+    /// Posts `change` to `window` at `now`, behind what was posted to it,
+    /// and notes it as a platform does.
+    fn post(&mut self, window: WindowId, change: Queued, now: Instant) {
+        let probe = Probe {
+            windows: &mut self.windows,
+        };
+        match change.in_view() {
+            Some(in_view) => self.frames.posted_show_state(window, &probe, now, in_view),
+            None => self.frames.posted(window, &probe, now),
         }
         let change = match change {
-            Queued::Place(rect) if behind && self.stays_maximized(window) => {
-                Queued::PlaceMaximized(rect)
-            }
+            Queued::Place(rect) if self.stays_maximized(window) => Queued::PlaceMaximized(rect),
             _ => change,
         };
-        match self.windows.get_mut(&window) {
-            Some(w) if behind => w.queued.push((change, w.frame_delay)),
-            _ => self.land_on(window, change),
+        if let Some(w) = self.windows.get_mut(&window) {
+            w.queued.push((change, w.frame_delay));
         }
     }
 
@@ -105,13 +130,39 @@ impl FakeDesktop {
         w.is_some_and(|w| w.maximized && !w.minimized && (w.hung || w.visible) && out_of_view(w))
     }
 
-    /// Notes that `window` reported where it is, as `FrameControl::reported`
-    /// does.
-    pub(crate) fn reported(&mut self, window: WindowId) {
+    /// Notes that `window` reported where it is at `now`, as
+    /// `FrameControl::reported` does, and posts the first change held back
+    /// for it, once it reported everything posted to it.
+    pub(crate) fn reported(&mut self, window: WindowId, now: Instant) {
+        // A report passed on is the one due, if any.
+        if let Some(w) = self.windows.get_mut(&window) {
+            w.report_due = false;
+        }
         let probe = Probe {
             windows: &mut self.windows,
         };
         self.frames.reported(window, &probe);
+        if let Some(change) = self.frames.next_held(window, &probe) {
+            self.post(window, Queued::from(change), now);
+        }
+    }
+
+    /// Drops the placement held back for `window`, as
+    /// `FrameControl::drop_held_placement` does.
+    pub(crate) fn drop_held_placement(&mut self, window: WindowId) {
+        let probe = Probe {
+            windows: &mut self.windows,
+        };
+        self.frames.drop_held_placement(window, &probe);
+    }
+
+    /// Posts everything held back, as `FrameControl::post_all_held` does.
+    pub(crate) fn post_all_held(&mut self, now: Instant) {
+        for (window, changes) in self.frames.take_all_held() {
+            for change in changes {
+                self.post(window, Queued::from(change), now);
+            }
+        }
     }
 
     /// Forgets the windows past the grace whose application responds, as
@@ -123,15 +174,42 @@ impl FakeDesktop {
         self.frames.settle_responding(&probe, now);
     }
 
-    /// The application of `window` gets to everything queued for it.
-    pub(crate) fn catch_up(&mut self, window: WindowId) {
+    /// The application of `window` gets to everything posted to it at
+    /// `now`, what the platform held back for it included: each report it
+    /// makes is passed on to the platform, which posts what it held back,
+    /// and the application gets to that too. The last report is left for
+    /// the tiler. A silent window reports nothing, so what was held back
+    /// for it stays held.
+    pub(crate) fn catch_up(&mut self, window: WindowId, now: Instant) {
+        loop {
+            self.catch_up_queued(window);
+            if !self.windows.get(&window).is_some_and(|w| w.report_due) {
+                return;
+            }
+            self.reported(window, now);
+            let Some(w) = self.windows.get_mut(&window) else {
+                return;
+            };
+            if w.queued.is_empty() {
+                w.report_due = true;
+                return;
+            }
+        }
+    }
+
+    /// The application of `window` gets to everything queued for it, and
+    /// nothing held back for it. Says whether there was anything.
+    pub(crate) fn catch_up_queued(&mut self, window: WindowId) -> bool {
         let queued = self
             .windows
             .get_mut(&window)
-            .map(|w| std::mem::take(&mut w.queued));
-        for (queued, _) in queued.unwrap_or_default() {
-            self.land_on(window, queued);
+            .map(|w| std::mem::take(&mut w.queued))
+            .unwrap_or_default();
+        let any = !queued.is_empty();
+        for (queued, _) in queued {
+            self.land_queued(window, queued);
         }
+        any
     }
 
     /// Lands what has been queued long enough, in order, and counts down
@@ -146,7 +224,16 @@ impl FakeDesktop {
             }
         }
         for (window, queued) in landing {
-            self.land_on(window, queued);
+            self.land_queued(window, queued);
+        }
+    }
+
+    /// What `queued` does to `window` when its application gets to it,
+    /// which the platform reports, unless the window is silent.
+    pub(super) fn land_queued(&mut self, window: WindowId, queued: Queued) {
+        self.land_on(window, queued);
+        if let Some(w) = self.windows.get_mut(&window) {
+            w.report_due |= !w.silent;
         }
     }
 

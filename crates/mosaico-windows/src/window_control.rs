@@ -9,7 +9,7 @@ mod stacking;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use mosaico_core::config::HidingBehaviour;
-use mosaico_core::frames::FrameTable;
+use mosaico_core::frames::{Change, FrameTable};
 use mosaico_core::{Error, HidingEvents, Rect, Result, WindowControl, WindowId};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -27,7 +27,8 @@ use frames::Kept;
 /// of transitions leave something behind: the [`FrameTable`] that holds
 /// a frame back while the last one may be on its way, read through
 /// `window_control/frames.rs`, and says when a change is to be posted
-/// behind it (`window_control/ordered.rs`). `ShowWindow` does not say
+/// behind it, or held back until the window reported what was posted to
+/// it (`window_control/ordered.rs`). `ShowWindow` does not say
 /// whether it worked, so the calls built on it first check that the
 /// window still exists. Hiding, showing and minimizing windows are in
 /// `window_control/hiding.rs`, and putting one behind another in
@@ -47,11 +48,10 @@ impl Win32WindowControl {
 
 impl WindowControl for Win32WindowControl {
     /// Made at once, unless something may be queued for the window: then
-    /// posted behind it, as the frame table says, to land after it.
+    /// posted behind it, or held back until the window reported it, as the
+    /// frame table says, to land after it.
     fn place(&self, window: WindowId, rect: Rect) -> Result<()> {
-        self.ordered(window, |posted| {
-            self.move_into_place(window, &rect, posted).map(|()| true)
-        })
+        self.make(window, Change::Place(rect))
     }
 
     /// Posts the move instead of sending it (see `Window::move_async`),
@@ -102,10 +102,12 @@ impl WindowControl for Win32WindowControl {
         Ok(())
     }
 
-    /// Posted behind what may be queued for `window`, as a placement is.
+    /// Posted behind what may be queued for `window`, or held back, as a
+    /// placement is.
     fn put_behind(&self, window: WindowId, other: WindowId) -> Result<()> {
-        let (win, other) = (existing(window)?, existing(other)?);
-        self.ordered(window, |posted| stacking::put_behind(win, other, posted))
+        existing(window)?;
+        existing(other)?;
+        self.make(window, Change::PutBehind(other))
     }
 
     /// Posts `WM_CLOSE`, the message the window's close button leads
@@ -118,8 +120,8 @@ impl WindowControl for Win32WindowControl {
     }
 
     fn minimize(&self, window: WindowId) -> Result<()> {
-        let win = existing(window)?;
-        self.ordered_show_state(window, false, |posted| hiding::minimize(win, posted))
+        existing(window)?;
+        self.make(window, Change::Minimize)
     }
 
     fn hide(&self, window: WindowId, how: HidingBehaviour) -> Result<()> {
@@ -127,7 +129,7 @@ impl WindowControl for Win32WindowControl {
         if !hiding::sets_show_state(how) {
             return hiding::hide(win, how, false);
         }
-        self.ordered_show_state(window, false, |posted| hiding::hide(win, how, posted))
+        self.make(window, Change::Hide(how))
     }
 
     fn show(&self, window: WindowId, how: HidingBehaviour) -> Result<()> {
@@ -135,7 +137,7 @@ impl WindowControl for Win32WindowControl {
         if !hiding::sets_show_state(how) {
             return hiding::show(win, how, false);
         }
-        self.ordered_show_state(window, true, |posted| hiding::show(win, how, posted))
+        self.make(window, Change::Show(how))
     }
 
     fn hiding_events(&self, how: HidingBehaviour) -> Option<HidingEvents> {
@@ -145,7 +147,7 @@ impl WindowControl for Win32WindowControl {
     fn reveal(&self, window: WindowId) -> Result<()> {
         let win = existing(window)?;
         let uncloaked = hiding::uncloak(win);
-        self.show_revealed(window, win).and(uncloaked)
+        self.make(window, Change::Reveal).and(uncloaked)
     }
 
     fn move_cursor(&self, x: i32, y: i32) -> Result<()> {

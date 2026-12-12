@@ -56,7 +56,8 @@ impl Applier {
     /// one that reports a show, a hide or a minimize got to it, one that
     /// reports where it is got to the frame posted to it before, and may be
     /// where a posted placement took it, one the
-    /// user grabs is no longer where it was sent, and one destroyed is
+    /// user grabs is no longer where it was sent, nor to be placed where the
+    /// platform held a placement back for it, and one destroyed is
     /// forgotten.
     fn posted_seen(&mut self, event: &WindowEvent, platform: &mut dyn Platform, now: Instant) {
         let posted = &mut self.posted;
@@ -75,12 +76,14 @@ impl Applier {
             WindowEvent::MoveStarted { window, .. } => {
                 posted.sent.remove(&window);
                 posted.placed.remove(&window);
+                platform.control().drop_held_placement(window);
             }
             WindowEvent::Destroyed { window } => {
                 posted.sent.remove(&window);
                 posted.placed.remove(&window);
                 posted.states.remove(&window);
                 posted.framed.remove(&window);
+                platform.control().forget(window);
             }
             _ => {}
         }

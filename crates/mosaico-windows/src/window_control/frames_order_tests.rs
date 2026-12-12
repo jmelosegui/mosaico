@@ -1,7 +1,7 @@
 //! What keeps its order with the frames posted to a hidden window of the
 //! test's own: a placement, and changes of show state and of the stacking
-//! order, posted behind the frames while they may be queued, so they land
-//! after them.
+//! order, posted behind the frames while they may be queued, once the
+//! window reported them, so they land after them.
 
 use std::thread;
 use std::time::{Duration, Instant};
@@ -46,7 +46,7 @@ fn a_placement_made_right_after_a_frame_lands_after_it() {
     let placed = within_a_second(move || {
         per_monitor_dpi_aware();
         let control = Win32WindowControl::default();
-        post(&control, frame(window, A, true));
+        post_reported(&control, frame(window, A, true));
         control.place(window, target).is_ok()
     });
     owned.pump();
@@ -71,7 +71,7 @@ fn changes_of_show_state_made_right_after_a_frame_are_posted_behind_it() {
     // Act -- a show state set at once would wait for that thread.
     let changed = within_a_second(move || {
         let control = Win32WindowControl::default();
-        post(&control, frame(window, A, true));
+        post_reported(&control, frame(window, A, true));
         let how = HidingBehaviour::Minimize;
         let hidden = control.hide(window, how).is_ok() && control.minimize(window).is_ok();
         hidden && control.show(window, how).is_ok()
@@ -90,7 +90,7 @@ fn a_frame_after_a_placement_takes_the_window_from_where_it_was_placed() {
         per_monitor_dpi_aware();
         let window = HiddenWindow::new()?;
         let control = Win32WindowControl::default();
-        post(&control, frame(window.id(), A, true));
+        post_reported(&control, frame(window.id(), A, true));
         control.place(window.id(), B).ok()?;
         let placed = post(&control, frame(window.id(), A, false));
         let back = post(&control, frame(window.id(), B, false));
@@ -113,7 +113,7 @@ fn putting_a_window_behind_another_right_after_a_frame_is_posted_behind_it() {
     };
     let (window, behind) = (owned.id(), other.id());
     let control = Win32WindowControl::default();
-    post(&control, frame(window, A, true));
+    post_reported(&control, frame(window, A, true));
 
     // Act -- reordered at once, it would wait for that thread.
     let reordered = within_a_second(move || control.put_behind(window, behind).is_ok());

@@ -1,8 +1,7 @@
-//! What `ordered` notes of the changes it makes, and how a repaint is
+//! What `make` notes of the changes it makes, and how a repaint is
 //! made, on hidden windows of the test's own.
 
-use mosaico_core::Error;
-use mosaico_core::frames::{ASYNC_GRACE, Frame, FrameControl};
+use mosaico_core::frames::{ASYNC_GRACE, Change, Frame, FrameControl};
 use windows::Win32::Graphics::Gdi::RDW_UPDATENOW;
 
 use crate::window::test_windows::HiddenWindow;
@@ -29,30 +28,26 @@ fn post_first_frames(control: &Win32WindowControl, windows: &[&HiddenWindow]) {
 
 #[test]
 fn a_change_it_posted_is_noted_and_one_that_failed_is_not() {
-    // Arrange -- two windows that took their frames at once, so only the
-    // grace has the changes made right after posted.
+    // Arrange -- two windows that took their frames at once, and reported
+    // them, so only the grace has the changes made right after posted.
     let (Some(one), Some(two)) = (HiddenWindow::new(), HiddenWindow::new()) else {
         return;
     };
     let control = Win32WindowControl::default();
     post_first_frames(&control, &[&one, &two]);
+    for window in [&one, &two] {
+        control.frames().reported(window.id(), &Probe);
+    }
 
-    // Act -- a change to each, the second failing.
-    let mut asked = Vec::new();
-    let made = control.ordered(one.id(), |posted| {
-        asked.push(posted);
-        Ok(true)
-    });
-    let failed = control.ordered(two.id(), |posted| {
-        asked.push(posted);
-        Err(Error::Unsupported("a test change"))
-    });
+    // Act -- a change to each, the second failing, as the window it is to
+    // be put behind does not exist.
+    let made = control.make(one.id(), Change::Place(Rect::new(50, 30, 120, 90)));
+    let gone = WindowId::from_raw(0);
+    let failed = control.make(two.id(), Change::PutBehind(gone));
 
-    // Assert -- both were posted. Long after the grace, the one noted
-    // still holds, as the window has not moved since, and the frames,
-    // which moved them, do not.
+    // Assert -- long after the grace, the one posted still holds, as the
+    // window has not reported it, and the frames, reported, do not.
     let later = Instant::now() + ASYNC_GRACE * 4;
-    assert_eq!(asked, [true, true]);
     assert!(made.is_ok() && failed.is_err());
     assert!(control.posts_behind_at(one.id(), later));
     assert!(!control.posts_behind_at(two.id(), later));

@@ -55,26 +55,23 @@ fn a_window_minimized_on_its_way_and_shown_straight_back_stays_tiled_in_its_slot
     platform.advance(REFRESH);
     manager.frame();
 
-    // Act -- away and straight back: the minimize waits behind the frame,
-    // and the show behind the minimize. Window 2 reports where it is, and
-    // two seconds later the application gets to the minimize, which the
-    // platform reports, the layout is laid out again, and then the
-    // application gets to the rest.
+    // Act -- away and straight back: the minimize is held back behind the
+    // frame, and the show after it leaves it nothing to do. Window 2
+    // reports where it is; two seconds later the layout is laid out again,
+    // and then the application gets to everything.
     manager.handle_action(&Action::GoToWorkspace(2));
     manager.handle_action(&Action::GoToWorkspace(1));
     manager.flush_pending();
     manager.handle_event(&WindowEvent::LocationChanged { window: wid(2) });
     platform.advance(Duration::from_secs(2));
-    platform.catch_up_through(1, Queued::Minimize);
-    manager.handle_event(&WindowEvent::Minimized { window: wid(1) });
     manager.handle_action(&Action::Retile);
     let minimized = tiled(&manager, 0);
     platform.catch_up(1);
-    manager.handle_event(&WindowEvent::Restored { window: wid(1) });
+    manager.handle_event(&WindowEvent::LocationChanged { window: wid(1) });
     settle(&platform, &mut manager);
 
-    // Assert -- the late minimize and restore are the tiler's own: window 1
-    // stays tiled throughout, and is shown in its slot.
+    // Assert -- window 1 is never minimized: it stays tiled throughout,
+    // and is shown in its slot.
     assert_eq!(minimized, [2, 1]);
     assert_eq!(tiled(&manager, 0), [2, 1]);
     let one = platform.window(1);
@@ -94,8 +91,8 @@ fn a_window_minimized_on_its_way_is_placed_behind_the_show_behind_the_minimize()
     manager.frame();
 
     // Act -- away: the minimize waits behind the frame, and both land.
-    // Back: the show waits behind the minimize, and the placement behind
-    // the show. Then the application gets to both.
+    // Back: the show is posted behind the minimize, and the placement held
+    // back behind the show. Then the application gets to both.
     manager.handle_action(&Action::GoToWorkspace(2));
     platform.catch_up(1);
     manager.handle_event(&WindowEvent::Minimized { window: wid(1) });
@@ -108,7 +105,7 @@ fn a_window_minimized_on_its_way_is_placed_behind_the_show_behind_the_minimize()
     // Assert -- still minimized until then, and shown in its slot after.
     let queued: Vec<Queued> = waiting.queued.iter().map(|&(q, _)| q).collect();
     assert!(waiting.minimized, "{waiting:?}");
-    assert_eq!(queued, [Queued::Show, Queued::Place(right)]);
+    assert_eq!(queued, [Queued::Show]);
     let one = platform.window(1);
     assert!(one.visible && !one.minimized, "{one:?}");
     assert_eq!(one.rect, right);
