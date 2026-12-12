@@ -16,7 +16,9 @@ fn hiding(how: HidingBehaviour) -> Config {
 /// Kills the daemon running `manager` without a clean shutdown and
 /// starts the next one on the same desktop, with the same record: it
 /// shows what the record says the old one hid, then tiles whatever
-/// exists.
+/// exists. The record of the workspaces is left out, as a daemon from
+/// before it leaves none, so each window is tiled where it is (#295 is
+/// in `session_restore_tests.rs`).
 fn kill_and_restart(
     manager: TilingManager<FakePlatform>,
     platform: &FakePlatform,
@@ -24,6 +26,7 @@ fn kill_and_restart(
     config: &Config,
 ) -> TilingManager<FakePlatform> {
     drop(manager);
+    record.forget_session();
     start(platform, Some(record.file()), config)
 }
 

@@ -18,7 +18,10 @@ mod frames;
 mod inputs;
 #[path = "manager_launch.rs"]
 mod launch;
+#[path = "manager_session.rs"]
+mod session;
 pub use launch::Launched;
+use session::SessionKeeper;
 
 /// Manages tiled windows across all connected monitors.
 ///
@@ -30,6 +33,8 @@ pub struct TilingManager<P> {
     tiler: Tiler,
     applier: Applier,
     platform: P,
+    /// The record of the workspaces, kept beside `hidden`.
+    session: Option<SessionKeeper>,
 }
 
 impl<P: Platform> TilingManager<P> {
@@ -39,14 +44,23 @@ impl<P: Platform> TilingManager<P> {
     ///
     /// `hidden` is where the record of the windows hidden by workspace
     /// switching is kept, so that the next daemon can show them again if
-    /// this one is killed. `None` keeps no record. Fails when the
-    /// platform cannot list the monitors or the windows.
+    /// this one is killed. The record of the workspaces is kept beside
+    /// it, so that the next daemon puts each window back on its
+    /// workspace, however this one stops. `None` keeps no records. Fails
+    /// when the platform cannot list the monitors or the windows.
     pub fn new(
         mut platform: P,
         hidden: Option<HiddenFile>,
         config: &Config,
         rules: Vec<WindowRule>,
     ) -> Result<Self> {
+        let (session, previous) = match hidden.as_ref().map(HiddenFile::session) {
+            Some(file) => {
+                let (keeper, previous) = SessionKeeper::open(file, &platform);
+                (Some(keeper), previous)
+            }
+            None => (None, None),
+        };
         // Show what a killed or crashed daemon left hidden before looking
         // at the windows, so they are found and adopted like any other.
         let hiding = HidingSupport::new(|how| platform.control().hiding_events(how));
@@ -69,13 +83,23 @@ impl<P: Platform> TilingManager<P> {
             hiding_support: hiding,
         };
         let now = platform.now();
-        let (tiler, effects) = Tiler::new(settings, &displays, &windows, platform.desktop(), now);
+        let desktop = platform.desktop();
+        let (tiler, effects) = Tiler::resume(
+            settings,
+            &displays,
+            &windows,
+            desktop,
+            now,
+            previous.as_ref(),
+        );
         let mut manager = Self {
             tiler,
             applier,
             platform,
+            session,
         };
         manager.applier.apply(effects, &mut manager.platform, now);
+        manager.record_session();
         Ok(manager)
     }
 
@@ -87,6 +111,14 @@ impl<P: Platform> TilingManager<P> {
         let desktop = self.applier.view(&self.platform, now);
         let effects = self.tiler.step(input, &desktop, now);
         self.applier.apply(effects, &mut self.platform, now);
+        self.record_session();
+    }
+
+    /// Writes the record of the workspaces when they changed.
+    fn record_session(&mut self) {
+        if let Some(session) = &mut self.session {
+            session.record(&self.tiler, &self.platform);
+        }
     }
 
     /// Carries out `order`, and says whether what it names exists. An

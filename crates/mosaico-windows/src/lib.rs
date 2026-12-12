@@ -16,6 +16,9 @@ pub mod bar;
 /// Border overlay windows for visual focus indicators.
 pub mod border;
 
+/// Which boot of the system this is.
+mod boot;
+
 /// Ctrl+C in the console, through SetConsoleCtrlHandler.
 pub mod ctrl_c;
 
