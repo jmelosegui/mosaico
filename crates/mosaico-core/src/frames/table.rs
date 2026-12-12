@@ -87,7 +87,8 @@ impl<K: Copy> FrameTable<K> {
     /// what leaves it where it was: the last thing posted to it no longer
     /// holds the next back, and the first change held back behind it, if
     /// any, is to be posted now ([`next_held`](Self::next_held)). A report
-    /// before something is posted says nothing of it.
+    /// passed on before something is posted says nothing of it; one passed
+    /// on after it is taken for it, whenever it was made.
     pub fn reported<P>(&mut self, window: WindowId, probe: &P)
     where
         P: FrameProbe<Kept = K>,

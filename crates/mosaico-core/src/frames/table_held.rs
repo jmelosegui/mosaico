@@ -6,6 +6,14 @@
 //! for that one, so a placement lands on its own report, not on that of a
 //! frame still queued ahead of it, and a change made at once never
 //! overtakes one still queued.
+//!
+//! Nor does a report say when it was made. One the application makes on
+//! its own, as when it moves itself, or one made before a post but passed
+//! on after it, is taken for the post: a placement then lands, and its
+//! border is drawn, before the window gets there, and the next change
+//! held back goes a little early, with two on their way at once, as every
+//! change did before one was kept in flight. Nothing a platform reports
+//! ties a report to the post it is for.
 
 use std::time::Instant;
 
