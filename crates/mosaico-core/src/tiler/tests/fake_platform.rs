@@ -49,6 +49,8 @@ struct Shared {
     hiding: Cell<HidingSupport>,
     /// Whether listing the monitors fails.
     monitors_fail: Cell<bool>,
+    /// The boot of the system, as `Enumerator::boot` says.
+    boot: Cell<Option<u64>>,
     /// Whether a move that does not wait lands at once.
     pre_places_land: Cell<bool>,
     /// How `place_frames` fails, if it does.
@@ -82,6 +84,7 @@ impl FakePlatform {
                 calls: RefCell::new(Vec::new()),
                 hiding: Cell::new(HidingSupport::default()),
                 monitors_fail: Cell::new(false),
+                boot: Cell::new(None),
                 pre_places_land: Cell::new(false),
                 frame_fault: Cell::new(frames::FrameFault::Works),
                 drawn: RefCell::new(HashMap::new()),
@@ -106,6 +109,11 @@ impl FakePlatform {
     /// Makes listing the monitors fail.
     pub(crate) fn fail_monitors(&self) {
         self.shared.monitors_fail.set(true);
+    }
+
+    /// Says the system is in boot `boot`.
+    pub(crate) fn set_boot(&self, boot: u64) {
+        self.shared.boot.set(Some(boot));
     }
 
     /// Makes a move that does not wait land at once, as it does when the

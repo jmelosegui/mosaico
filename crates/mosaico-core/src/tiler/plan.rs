@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use crate::config::HidingBehaviour;
 use crate::{MonitorId, Rect, WindowId};
 
-use super::{Desktop, Effect, WindowFacts};
+use super::{Desktop, Effect, WindowFacts, WindowIdentity};
 
 #[path = "plan_borders.rs"]
 mod borders;
@@ -122,6 +122,10 @@ impl<'a> Plan<'a> {
 
     pub(super) fn owner(&self, window: WindowId) -> Option<WindowId> {
         self.desktop.owner(window)
+    }
+
+    pub(super) fn identity(&self, window: WindowId) -> Option<WindowIdentity> {
+        self.desktop.identity(window)
     }
 
     pub(super) fn monitor_of(&self, window: WindowId) -> MonitorId {

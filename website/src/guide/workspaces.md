@@ -63,6 +63,16 @@ In global mode, the other monitors switch to the target workspace too. If
 you are already on the target workspace, nothing happens. In monocle the
 window stays where it is: leave monocle (`Alt + T`) first, then send it.
 
+### Restarting
+
+When Mosaico starts again, after `mosaico stop`, an upgrade or a crash, each
+window still open goes back to the monitor and workspace it was on, in the
+same order, and each monitor shows the workspace it showed. A layout you
+picked with `cycle-layout` and monocle come back too. Windows opened since,
+and those of a monitor no longer connected, are tiled where they are.
+After the computer restarts, every window is tiled where it is. Floating
+windows and resized splits are not kept.
+
 ## Hiding Behaviour
 
 The `hiding` setting in `[layout]` controls how windows are hidden during

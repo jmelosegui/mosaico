@@ -87,6 +87,22 @@ pub trait Enumerator {
     ///   window that no longer exists it may be an id that is in no list.
     fn details(&self, window: WindowId) -> WindowDetails;
 
+    /// An id of the system's current boot, which tells a record written
+    /// before the system last restarted, whose window ids may now belong
+    /// to other windows (#295).
+    ///
+    /// # Contract for platform implementations
+    ///
+    /// - The same for every call until the system restarts, and a
+    ///   different one after it.
+    /// - Never built from the time it is asked, which would differ from
+    ///   one daemon to the next.
+    /// - `None` when the platform cannot tell, the default: records are
+    ///   then trusted on the windows' identities alone.
+    fn boot(&self) -> Option<u64> {
+        None
+    }
+
     /// Every connected monitor, left to right.
     ///
     /// Sorted by the left edge of the work area. Monitors that share a
