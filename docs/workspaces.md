@@ -157,14 +157,16 @@ On Windows every strategy is available:
 
 | Strategy | Method | Events |
 |----------|--------|--------|
-| `"cloak"` | COM ImmersiveShell cloaking | None |
+| `"cloak"` | COM ImmersiveShell cloaking | `EVENT_OBJECT_UNCLOAKED` when shown, reported as `Revealed` |
 | `"hide"` | `ShowWindow(SW_HIDE)`, shown with `SW_SHOWNOACTIVATE` | `EVENT_OBJECT_HIDE` |
 | `"minimize"` | `ShowWindow(SW_MINIMIZE)`, shown with `SW_SHOWNOACTIVATE` | `EVENT_SYSTEM_MINIMIZESTART`, and `EVENT_SYSTEM_MINIMIZEEND` when shown |
 
 **Cloak** is the recommended default. It uses the same undocumented COM
 interface (`IApplicationView::SetCloak`) that Windows uses internally for
 virtual desktops. Windows become invisible but keep their taskbar icons and
-do not fire any events that would confuse the tiling manager.
+fire no hide or minimize events that would look like the window closing.
+Showing one again fires `EVENT_OBJECT_UNCLOAKED`, reported as `Revealed`,
+which the tiler takes as a window coming into view (see below).
 
 The implementation lives in `crates/mosaico-windows/src/com/` and uses raw
 `#[repr(C)]` vtable structs for the ImmersiveShell COM interfaces.
@@ -194,8 +196,10 @@ them:
   or the desktop has it minimized at the show. A window the user restored
   first, as from the taskbar, reports nothing for the show, so no restore is
   expected and the user's next one reaches the tiler;
-- a `Focused` event for a window hidden less than `HIDE_FOCUS_ECHO_TTL` ago,
-  whatever the strategy.
+- a `Focused` event for a window that no longer has focus when it is
+  handled, or that comes while a focus change of the tiler's own is held
+  back for another window, which lands on the next flush
+  (`crates/mosaico-core/src/tiler/echo_focus.rs`), whatever the strategy.
 
 A hide event for a window hidden a way that reports nothing, such as cloaking
 on Windows, comes from the application itself and reaches the tiler. Showing a
@@ -208,6 +212,17 @@ When using Cloak mode, cloaked windows retain their taskbar icons. If a user
 clicks a cloaked window's taskbar icon, Windows fires `EVENT_SYSTEM_FOREGROUND`.
 The `Focused` event handler detects that the window belongs to an inactive
 workspace and automatically switches to that workspace.
+
+### Windows That Bring Themselves Into View
+
+A window can uncloak itself without getting focus, as a browser does when a
+link is opened from another application and the system keeps focus on that
+one. Only `Revealed` is reported. A managed window on a workspace out of view
+that is in view when its reveal is handled, shown, not minimized and not
+cloaked, brought itself there: its workspace is switched to and the window
+focused, as from the taskbar (#293). A reveal of a window mosaico showed
+itself finds its workspace in view, or, when it comes in late, the window
+hidden again, and is ignored.
 
 ### After the Daemon Is Killed
 
@@ -299,9 +314,9 @@ Parsing validates the range and rejects invalid workspace numbers.
 - **Echo suppression follows what the platform reports.** The platform says
   which hide and restore events each hiding strategy causes, and those are
   taken for the tiler's own, so programmatic hides are not mistaken for
-  windows closing. Focus reports for a window hidden moments ago are the one
-  thing dropped whatever the strategy: hiding the focused window makes the OS
-  report it for a while after the switch.
+  windows closing. A focus report is dropped, whatever the strategy, only
+  when the window no longer has focus as it is handled, or while a focus
+  change of the tiler's own is about to land.
 - **Per-monitor by default, global as opt-in.** Per-monitor matches the
   mental model where each monitor is independent (you can flip one screen
   without disturbing the others). The `Global` mode is for users who

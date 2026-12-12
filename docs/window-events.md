@@ -37,6 +37,7 @@ WinEvent hooks and a hidden window that receives broadcasts.
 | `Moved { window, pointer }` | The user finishes dragging a window to a new place or size, with where the pointer is as the platform saw the drag end |
 | `Minimized { window }` | A window is minimized |
 | `Restored { window }` | A minimized window is shown again |
+| `Revealed { window }` | A window comes into view without being shown again, as when it is uncloaked |
 | `TitleChanged { window }` | A window's title changes |
 | `LocationChanged { window }` | A window's position or size changes, for any reason |
 | `DisplayChanged` | Monitors are connected, disconnected, rearranged or change resolution |
@@ -86,6 +87,7 @@ The details of each variant are in the docs of `WindowEvent`.
 | `EVENT_SYSTEM_MOVESIZEEND` | `Moved` |
 | `EVENT_SYSTEM_MINIMIZESTART` | `Minimized` |
 | `EVENT_SYSTEM_MINIMIZEEND` | `Restored` |
+| `EVENT_OBJECT_UNCLOAKED` | `Revealed` |
 | `EVENT_OBJECT_NAMECHANGE` | `TitleChanged` |
 | `EVENT_OBJECT_LOCATIONCHANGE` | `LocationChanged` |
 | `WM_DISPLAYCHANGE` | `DisplayChanged` |
@@ -211,8 +213,9 @@ or size loop. The next report once the window is let go applies as usual.
 | `Moved` | Drop the window whose drag the tiler followed where the pointer is, with `[mouse] drag_to_swap`; otherwise detect monitor reassignment of a window on a workspace on screen, re-tile if needed (see [tiling-layout.md](tiling-layout.md#dragging-windows)) |
 | `Minimized` | Remove from workspace, re-tile, and stop the window's transition, if it is really minimized |
 | `Restored` | Re-add to workspace, re-tile |
+| `Revealed` | Bring the workspace of a managed window that is in view, but on a workspace out of view, into view and focus the window there; leave any other managed window alone; adopt a window not managed that is not minimized, on the focused monitor when its show was reported while it was out of view, otherwise where it is |
 | `TitleChanged` | Adopt a window that only became recognizable once it had a title |
-| `LocationChanged` | Notice any window on screen starting or stopping to be maximized or fullscreen, for the bars (`bar_filling.rs`), the one the user drags too; then hide the border of a window the user drags once it has left where it started, lay out live the tiles its drop would move, and move the preview of where it would land, or otherwise notice the focused window entering or leaving maximized state; once a window still to land where a posted placement takes it reports being there, or being anywhere once the wait for it by time is over, repaint it again and draw its border there (`applier_landing.rs`) |
+| `LocationChanged` | Notice any window on screen starting or stopping to be maximized or fullscreen, for the bars (`bar_filling.rs`), the one the user drags too; then hide the border of a window the user drags once it has left where it started, lay out live the tiles its drop would move, and move the preview of where it would land, or otherwise notice the focused window entering or leaving maximized state; once a window still to land where a posted placement takes it reports being there, or having caught up with everything posted to it, repaint it again and draw its border there (`applier_landing.rs`) |
 
 A drag of a tiled window lasts from its `MoveStarted` to its `Moved`.
 Windows does not say that `EVENT_SYSTEM_MOVESIZEEND` follows every
