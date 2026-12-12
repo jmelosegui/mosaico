@@ -36,6 +36,12 @@ impl Applier {
                     _ => Stop::Hidden,
                 };
                 self.stop_motion(window, Ending::Stopped(stop), now);
+                // A window is recorded hidden before it is hidden, so a
+                // daemon that dies in between leaves the next one a window
+                // to show again rather than one hidden for good (#298). One
+                // recorded and never hidden is shown again, which is
+                // harmless.
+                self.record_hidden(effect, platform);
                 apply_window_effect(effect, platform.desktop(), platform.control());
                 self.show_state(window, left_by(effect), platform);
             }
@@ -128,6 +134,15 @@ impl Applier {
             | Effect::HidePreview => apply_decoration_effect(effect, platform.decorations()),
         }
         self.expectations.applied(effect, now);
+        if !matches!(effect, Effect::Hide { .. }) {
+            self.record_hidden(effect, platform);
+        }
+    }
+
+    /// Updates the record of hidden windows with `effect`, and saves it
+    /// when it changed. A record that cannot be saved is only logged: the
+    /// effect is applied all the same.
+    fn record_hidden(&mut self, effect: &Effect, platform: &dyn Platform) {
         if self
             .hidden
             .applied(effect, |w| platform.desktop().identity(w))
