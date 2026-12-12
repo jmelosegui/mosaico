@@ -33,8 +33,10 @@ use crate::window::Window;
 /// change to the thread of `window`, behind what was posted to it before,
 /// instead of waiting for it, with `SWP_FRAMECHANGED`, which has the window
 /// report where it is once its thread gets to it, as a change posted
-/// does, though it does not move. Says whether it reordered anything:
-/// a window left where it is gets nothing posted.
+/// does, though it does not move. Says whether it asked for the change:
+/// a window in another band than `other` is left where it is, and gets
+/// nothing posted. One already right behind `other` in the same band
+/// still gets the change, which leaves it there and is reported.
 pub(super) fn put_behind(window: Window, other: Window, posted: bool) -> Result<bool> {
     if Behind::new(is_topmost(window), is_topmost(other)) == Behind::Stay {
         return Ok(false);
