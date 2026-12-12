@@ -63,16 +63,18 @@ impl Tiler {
     /// window, such as one the tiler dropped and showed again, is left
     /// alone.
     ///
-    /// A managed window on a workspace out of view that is in view now
+    /// A managed window on a workspace out of view that is in view now,
+    /// shown, not minimized and not kept out of view by the system,
     /// brought itself there, as a browser does when a link is opened from
     /// another application, and the system kept focus from it: its
     /// workspace is brought into view, as when it gets focus. Any other
     /// managed window is left alone, such as one a workspace switch showed
-    /// and hid again before its reveal was reported.
+    /// and hid again, whatever the hiding strategy, before its reveal was
+    /// reported.
     pub(super) fn on_revealed(&mut self, plan: &mut Plan, window: WindowId) {
         if let Some((mon_idx, ws_idx)) = self.find_managed(window) {
             let out_of_view = ws_idx != self.monitors[mon_idx].active_workspace;
-            if out_of_view && plan.candidate(window).is_some() {
+            if out_of_view && in_view_now(plan, window) {
                 crate::log_info!(
                     "{} revealed on workspace {} out of view",
                     window,
@@ -128,4 +130,10 @@ impl Tiler {
         );
         plan.emit(Effect::PrePlace { window, rect });
     }
+}
+
+/// Whether `window` is in view now: shown, not minimized, and not kept
+/// out of view by the system.
+fn in_view_now(plan: &Plan, window: WindowId) -> bool {
+    plan.is_visible(window) && !plan.is_minimized(window) && plan.candidate(window).is_some()
 }
