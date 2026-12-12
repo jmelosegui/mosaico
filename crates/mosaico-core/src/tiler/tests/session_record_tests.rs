@@ -194,7 +194,7 @@ fn a_window_on_a_workspace_out_of_view_is_hidden() {
 
 /// What a tiler started on `monitors` monitors of `h`'s desktop with
 /// `settings` and the record `session` does first.
-fn resume_effects(
+pub(super) fn resume_effects(
     h: &mut Harness,
     monitors: usize,
     settings: Settings,
