@@ -63,12 +63,13 @@ impl HiddenFile {
     }
 }
 
-/// Writes `text` to the record at `path`, logging a failure.
+/// Writes `text` to the record at `path`, logging a failure, and says
+/// whether it did.
 ///
 /// Written to a temporary file and renamed over the old one, so a
 /// daemon killed mid-write leaves the previous record rather than half
 /// of a new one.
-pub(super) fn write_record(path: &Path, text: &str) {
+pub(super) fn write_record(path: &Path, text: &str) -> bool {
     let result = (|| {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
@@ -77,9 +78,10 @@ pub(super) fn write_record(path: &Path, text: &str) {
         fs::write(&temp, text)?;
         fs::rename(&temp, path)
     })();
-    if let Err(e) = result {
+    if let Err(e) = &result {
         crate::log_warn!("could not write {}: {e}", path.display());
     }
+    result.is_ok()
 }
 
 #[cfg(test)]

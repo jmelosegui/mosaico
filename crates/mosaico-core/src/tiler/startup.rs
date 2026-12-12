@@ -145,7 +145,8 @@ impl Tiler {
         tiler.hide_out_of_view(&mut plan);
         tiler.seed_filling(desktop);
         tiler.retile_all(&mut plan);
-        tiler.focus_initial(&mut plan);
+        tiler.put_behind_monocle(&mut plan);
+        tiler.focus_initial(&mut plan, desktop.focused());
         let start = tiler.step_kind(true);
         (tiler, plan.finish(&start))
     }

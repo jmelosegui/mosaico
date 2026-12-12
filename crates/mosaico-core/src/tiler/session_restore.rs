@@ -3,10 +3,11 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::config::WorkspaceMode;
 use crate::{WindowId, match_monitors};
 
 use super::session::Session;
-use super::{Plan, Tiler};
+use super::{Effect, Plan, Tiler};
 
 impl Tiler {
     /// Puts each of `windows` that `session` recorded back on its
@@ -50,6 +51,16 @@ impl Tiler {
                 }
             }
         }
+        // In global mode every monitor shows the same workspace: the first
+        // monitor's, whatever the record has for the others, as when the
+        // mode is turned on.
+        if self.workspace_mode == WorkspaceMode::Global
+            && let Some(active) = self.monitors.first().map(|m| m.active_workspace)
+        {
+            for mon in &mut self.monitors {
+                mon.active_workspace = active;
+            }
+        }
 
         let mut placed: Vec<((usize, usize, usize), WindowId)> = windows
             .iter()
@@ -82,6 +93,28 @@ impl Tiler {
             crate::log_info!("put {} window(s) back where they were", placed.len());
         }
         placed
+    }
+
+    /// Puts the other windows of every workspace on screen in monocle
+    /// behind its monocle window: a daemon starts with every window shown,
+    /// in whatever order the stop left them, and the monocle window may
+    /// not be the one that gets focus.
+    pub(super) fn put_behind_monocle(&self, plan: &mut Plan) {
+        for mon in &self.monitors {
+            let ws = mon.active_ws();
+            let Some(front) = ws
+                .monocle_window()
+                .filter(|&w| ws.monocle() && ws.contains(w))
+            else {
+                continue;
+            };
+            for &window in ws.windows().iter().filter(|&&w| w != front) {
+                plan.emit(Effect::PutBehind {
+                    window,
+                    other: front,
+                });
+            }
+        }
     }
 
     /// Hides the windows of every workspace out of view, as a workspace

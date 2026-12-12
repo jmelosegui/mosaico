@@ -31,8 +31,8 @@ impl SessionFile {
             .ok()
     }
 
-    /// Writes the record over the previous one.
-    pub(crate) fn save(&self, record: &Session) {
-        write_record(&self.path, &record.to_text());
+    /// Writes the record over the previous one, and says whether it did.
+    pub(crate) fn save(&self, record: &Session) -> bool {
+        write_record(&self.path, &record.to_text())
     }
 }

@@ -100,14 +100,19 @@ impl Tiler {
         }
     }
 
-    /// Focuses the first window on the first monitor at startup.
-    pub(super) fn focus_initial(&mut self, plan: &mut Plan) {
-        if let Some(&window) = self
-            .monitors
-            .first()
-            .and_then(|mon| mon.active_ws().windows().first())
-        {
+    /// Focuses the window of the first monitor's workspace on screen at
+    /// startup ([`focus_target`]): its monocle window, if it has one, or
+    /// its first tile. With none there, the desktop takes focus when the
+    /// window `focused`, as the system has it, is about to be hidden, so
+    /// keys do not go to a window out of view.
+    pub(super) fn focus_initial(&mut self, plan: &mut Plan, focused: Option<WindowId>) {
+        let Some(mon) = self.monitors.first() else {
+            return;
+        };
+        if let Some(window) = focus_target(mon.active_ws()) {
             self.focus_window(plan, window, false);
+        } else if focused.is_some_and(|w| self.find_managed(w).is_some() && !self.is_in_view(w)) {
+            self.focus_nothing(plan, 0, false);
         }
     }
 

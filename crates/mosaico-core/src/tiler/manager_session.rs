@@ -11,6 +11,9 @@ pub(super) struct SessionKeeper {
     boot: Option<u64>,
     /// The workspaces last written, to write them only when they change.
     last: Option<Vec<MonitorRecord>>,
+    /// How many of their windows the last write held: fewer than they
+    /// have when the owner of some could not be read.
+    written: usize,
 }
 
 impl SessionKeeper {
@@ -29,20 +32,36 @@ impl SessionKeeper {
             file,
             boot,
             last: None,
+            written: 0,
         };
         (keeper, previous)
     }
 
     /// Writes the workspaces of `tiler` when they changed since the last
-    /// time, with each window's owner as `platform` finds it.
+    /// write, with each window's owner as `platform` finds it. A write that
+    /// failed is tried again at the next call, and one that left out a
+    /// window whose owner could not be read once more owners can be.
     pub(super) fn record(&mut self, tiler: &Tiler, platform: &dyn Platform) {
         let monitors = tiler.session_monitors();
-        if self.last.as_ref() == Some(&monitors) {
+        let unchanged = self.last.as_ref() == Some(&monitors);
+        if unchanged && self.written == window_count(&monitors) {
             return;
         }
         let desktop = platform.desktop();
         let record = Session::new(self.boot, monitors.clone(), |w| desktop.identity(w));
-        self.file.save(&record);
-        self.last = Some(monitors);
+        let found = window_count(&record.monitors);
+        if unchanged && found <= self.written {
+            return;
+        }
+        if self.file.save(&record) {
+            self.last = Some(monitors);
+            self.written = found;
+        }
     }
+}
+
+/// How many windows the workspaces of `monitors` hold.
+fn window_count(monitors: &[MonitorRecord]) -> usize {
+    let workspaces = monitors.iter().flat_map(|m| &m.workspaces);
+    workspaces.map(|ws| ws.windows.len()).sum()
 }
