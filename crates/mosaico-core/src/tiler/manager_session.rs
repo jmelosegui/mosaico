@@ -48,7 +48,7 @@ impl SessionKeeper {
             return;
         }
         let desktop = platform.desktop();
-        let record = Session::new(self.boot, monitors.clone(), |w| desktop.identity(w));
+        let record = Session::of(tiler, self.boot, desktop);
         let found = window_count(&record.monitors);
         if unchanged && found <= self.written {
             return;

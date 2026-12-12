@@ -10,9 +10,7 @@ use crate::{Action, LayoutKind, WindowEvent, WindowId};
 
 /// The record of `h`'s workspaces, written in `boot`.
 pub(super) fn record(h: &Harness, boot: Option<u64>) -> Session {
-    let desktop = &h.desktop;
-    use crate::tiler::Desktop;
-    Session::new(boot, h.tiler.session_monitors(), |w| desktop.identity(w))
+    Session::of(&h.tiler, boot, &h.desktop)
 }
 
 /// Shows every window again, as a daemon that stops cleanly does.

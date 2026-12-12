@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Error, LayoutKind, MonitorKey, Result, WindowId};
 
-use super::{Tiler, WindowIdentity};
+use super::{Desktop, Tiler, WindowIdentity};
 
 /// Version of the text written by [`Session::to_text`].
 const FORMAT_VERSION: u32 = 1;
@@ -100,10 +100,17 @@ impl Tiler {
 }
 
 impl Session {
+    /// The record of the workspaces of `tiler`, written in `boot`, with
+    /// each window's owner as `desktop` finds it. A window whose owner it
+    /// does not find is left out.
+    pub(super) fn of(tiler: &Tiler, boot: Option<u64>, desktop: &dyn Desktop) -> Self {
+        Self::new(boot, tiler.session_monitors(), |w| desktop.identity(w))
+    }
+
     /// The record of `monitors`, written in `boot`, with each window's
     /// owner as `identity` finds it. A window it does not find is left
     /// out.
-    pub(super) fn new(
+    fn new(
         boot: Option<u64>,
         mut monitors: Vec<MonitorRecord>,
         identity: impl Fn(WindowId) -> Option<WindowIdentity>,
