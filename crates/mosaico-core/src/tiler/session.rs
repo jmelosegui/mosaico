@@ -33,6 +33,12 @@ pub struct Session {
     pub(super) monitors: Vec<MonitorRecord>,
     /// Who owned each window recorded.
     pub(super) identities: BTreeMap<WindowId, WindowIdentity>,
+    /// Which of `monitors` the system found each window on as the record
+    /// was written, which may not be its workspace's: one wider than its
+    /// slot reaches into the next, and one on its way to another monitor
+    /// is still on the first. A window found on another since then was
+    /// moved (#299).
+    pub(super) seen_on: BTreeMap<WindowId, usize>,
 }
 
 /// One monitor of a [`Session`].
@@ -101,10 +107,18 @@ impl Tiler {
 
 impl Session {
     /// The record of the workspaces of `tiler`, written in `boot`, with
-    /// each window's owner as `desktop` finds it. A window whose owner it
-    /// does not find is left out.
+    /// each window's owner as `desktop` finds it, and the monitor it finds
+    /// it on. A window whose owner it does not find is left out.
     pub(super) fn of(tiler: &Tiler, boot: Option<u64>, desktop: &dyn Desktop) -> Self {
-        Self::new(boot, tiler.session_monitors(), |w| desktop.identity(w))
+        let mut record = Self::new(boot, tiler.session_monitors(), |w| desktop.identity(w));
+        let monitor_index = |w| {
+            let id = desktop.monitor_of(w);
+            tiler.monitors.iter().position(|m| m.id == id)
+        };
+        record.seen_on = (record.identities.keys())
+            .filter_map(|&w| monitor_index(w).map(|index| (w, index)))
+            .collect();
+        record
     }
 
     /// The record of `monitors`, written in `boot`, with each window's
@@ -129,6 +143,7 @@ impl Session {
             boot,
             monitors,
             identities,
+            seen_on: BTreeMap::new(),
         }
     }
 
@@ -152,6 +167,7 @@ impl Session {
                     window,
                     process: who.process,
                     class: who.class.clone(),
+                    monitor: self.seen_on.get(&window).copied(),
                 })
                 .collect(),
         };
@@ -169,6 +185,9 @@ impl Session {
                 file.version
             )));
         }
+        let seen_on = (file.windows.iter())
+            .filter_map(|e| e.monitor.map(|index| (e.window, index)))
+            .collect();
         let identities = file
             .windows
             .into_iter()
@@ -184,6 +203,7 @@ impl Session {
             boot: file.boot,
             monitors: file.monitors,
             identities,
+            seen_on,
         })
     }
 }
@@ -208,4 +228,7 @@ struct WindowEntry {
     window: WindowId,
     process: u32,
     class: String,
+    /// Which of `monitors` the system found the window on, by index.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    monitor: Option<usize>,
 }

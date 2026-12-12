@@ -512,25 +512,29 @@ the windows again. A write that failed is tried again at the next step, and
 one that left out a window whose owner could not be read is written again
 once more owners can be.
 
-On startup, after the hidden windows are shown, `TilingManager::new` reads
-the record and starts the tiler with `Tiler::resume`. Monitors are matched by
-key as in a display change (`match_monitors`). Each enumerated window the
-record names, with the recorded process id and class, goes back on its
-workspace in the recorded order, unless it is now on another monitor than
-that workspace's, as when it was moved while no daemon kept the record
-(#299): it is then tiled where it is. Monocle comes back with its monocle
-window, or with none when it had none. Every other window, and those of a
-monitor no longer connected, is tiled where it is, as without a record. The
-windows of the workspaces out of view are then hidden, as a workspace switch
-hides them. In global mode every monitor shows the first monitor's workspace.
-The other windows of a workspace on screen in monocle are put behind its
-monocle window, and focus goes to the window of the first monitor's
-workspace on screen, its monocle window when it has one, or, when that
-workspace is empty and the system focused a window about to be hidden, to
-the desktop. Window ids are handed out again after the system restarts, so the
-record also carries the boot it was written in (`Enumerator::boot`, which
-Windows answers with the `BootId` registry value), and one from another
-boot is left unused. Floating windows and split ratios are not recorded.
+On startup, after the hidden windows are shown, `TilingManager::new`
+reads the record and starts the tiler with `Tiler::resume`. Monitors are
+matched by key as in a display change (`match_monitors`). Each enumerated
+window the record names, with the recorded process id and class, goes
+back on its workspace in the recorded order, unless the system finds
+it on another monitor than it did when the record was written, as when
+it was moved while no daemon kept the record (#299): it is then tiled
+where it is. The record notes that monitor for each window, as it may
+not be its workspace's: a window wider than its slot reaches into the
+next one, and one whose move to another had not landed is still on the
+first. Monocle comes back with its monocle window, or with none when it
+had none. Every other window, and those of a monitor no longer connected,
+is tiled where it is, as without a record. The windows of the workspaces
+out of view are then hidden, as a workspace switch hides them. In global
+mode every monitor shows the first monitor's workspace. The other windows
+of a workspace on screen in monocle are put behind its monocle window,
+and focus goes to the window of the first monitor's workspace on screen,
+its monocle window when it has one, or, when that workspace is empty and
+the system focused a window about to be hidden, to the desktop. Window
+ids are handed out again after the system restarts, so the record also
+carries the boot it was written in (`Enumerator::boot`, which Windows
+answers with the `BootId` registry value), and one from another boot is
+left unused. Floating windows and split ratios are not recorded.
 
 ## Design Decisions
 
