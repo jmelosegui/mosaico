@@ -76,9 +76,13 @@ impl Window {
         // to trigger WM_NCCALCSIZE, which makes them recalculate their
         // client area and update the rendering surface. However,
         // SWP_FRAMECHANGED also lets windows enforce size constraints
-        // via WM_NCCALCSIZE, so we only add it for Chromium-based
-        // windows that are known to need it.
-        let frame_changed = self.needs_frame_changed();
+        // via WM_NCCALCSIZE, so a move made at once only adds it for
+        // Chromium-based windows that are known to need it. A posted
+        // move always has it, as every frame does: it has the window
+        // report where it is once its thread gets to it, even when the
+        // move leaves it where it was, so that what is posted after it
+        // can wait for it.
+        let frame_changed = posted || self.needs_frame_changed();
         if frame_changed {
             flags |= SWP_FRAMECHANGED;
         }

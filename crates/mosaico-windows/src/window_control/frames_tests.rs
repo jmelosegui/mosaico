@@ -25,6 +25,8 @@ mod kept_tests;
 mod order_tests;
 #[path = "frames_pace_tests.rs"]
 mod pace_tests;
+#[path = "frames_posted_report_tests.rs"]
+mod posted_report_tests;
 #[path = "frames_report_tests.rs"]
 mod report_tests;
 #[path = "frames_reports.rs"]

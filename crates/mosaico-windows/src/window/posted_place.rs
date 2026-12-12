@@ -4,7 +4,9 @@
 
 use mosaico_core::{Rect, Result};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_STYLE, GetWindowLongW, SW_SHOWNOACTIVATE, ShowWindowAsync, WS_VISIBLE,
+    GWL_STYLE, GetWindowLongW, SW_SHOWNOACTIVATE, SWP_ASYNCWINDOWPOS, SWP_FRAMECHANGED,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSENDCHANGING, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos,
+    ShowWindowAsync, WS_VISIBLE,
 };
 
 use crate::error::OrPlatform;
@@ -35,6 +37,27 @@ impl Window {
         unsafe { ShowWindowAsync(self.hwnd, SW_SHOWNOACTIVATE) }
             .ok()
             .or_platform("queue the restore of the window")
+    }
+
+    /// Posts the window a change that changes nothing but has it report
+    /// where it is (`EVENT_OBJECT_LOCATIONCHANGE`) once its thread gets to
+    /// it, behind what was posted to it before: `SWP_FRAMECHANGED` makes
+    /// every `SWP_ASYNCWINDOWPOS` post report, even one that moves nothing,
+    /// in any show state. Posted after a change that may not report, such as
+    /// a hide, so that each change posted is reported.
+    pub(crate) fn post_report(&self) -> Result<()> {
+        let flags = SWP_ASYNCWINDOWPOS
+            | SWP_NOMOVE
+            | SWP_NOSIZE
+            | SWP_NOZORDER
+            | SWP_NOACTIVATE
+            | SWP_NOSENDCHANGING
+            | SWP_FRAMECHANGED;
+        // SAFETY: SetWindowPos with SWP_ASYNCWINDOWPOS only posts the
+        // change to the window's thread; an invalid handle makes it fail
+        // without side effects.
+        unsafe { SetWindowPos(self.hwnd, None, 0, 0, 0, 0, flags) }
+            .or_platform("queue the report of the window")
     }
 
     /// Posts the move of the window to its thread, behind what was posted

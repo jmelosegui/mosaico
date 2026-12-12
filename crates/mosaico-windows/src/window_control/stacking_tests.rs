@@ -1,7 +1,10 @@
 //! `put_behind` on windows of the test's own, which are never shown.
 //! No other window is touched.
 
-use mosaico_core::{WindowControl, WindowId};
+use std::time::Instant;
+
+use mosaico_core::frames::{ASYNC_GRACE, Frame, FrameControl};
+use mosaico_core::{Rect, WindowControl, WindowId};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GW_HWNDNEXT, GWL_EXSTYLE, GetWindow,
@@ -157,4 +160,33 @@ fn a_window_always_on_top_put_behind_one_that_is_not_stays_so() {
     assert!(window.on_top(), "the window is no longer always on top");
     assert!(!other.on_top());
     assert!(window.in_front_of(&other));
+}
+
+#[test]
+fn a_window_left_where_it_is_in_the_stacking_order_is_not_noted_as_posted_to() {
+    // Arrange -- a window given a frame, which it takes at once, so that
+    // the change after it is posted, and one always on top to put it
+    // behind, which leaves it where it is.
+    let (Some(other), Some(window)) = (TestWindow::new(true), TestWindow::new(false)) else {
+        return;
+    };
+    let control = Win32WindowControl::default();
+    let frame = Frame {
+        window: window.id(),
+        rect: Rect::new(40, 30, 120, 90),
+        first: true,
+    };
+    control
+        .place_frames(&[frame], &mut Vec::new())
+        .expect("frames are supported");
+
+    // Act
+    control
+        .put_behind(window.id(), other.id())
+        .expect("both windows exist");
+
+    // Assert -- nothing was posted, so long after the grace nothing it has
+    // not moved since holds the next change back: the frame moved it.
+    let later = Instant::now() + ASYNC_GRACE * 4;
+    assert!(!control.posts_behind_at(window.id(), later));
 }
