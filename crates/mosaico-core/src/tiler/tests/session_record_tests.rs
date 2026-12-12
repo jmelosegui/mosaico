@@ -9,10 +9,8 @@ use crate::tiler::{Session, Settings, Tiler};
 use crate::{Action, LayoutKind, WindowEvent, WindowId};
 
 /// The record of `h`'s workspaces, written in `boot`.
-fn record(h: &Harness, boot: Option<u64>) -> Session {
-    let desktop = &h.desktop;
-    use crate::tiler::Desktop;
-    Session::new(boot, h.tiler.session_monitors(), |w| desktop.identity(w))
+pub(super) fn record(h: &Harness, boot: Option<u64>) -> Session {
+    Session::of(&h.tiler, boot, &h.desktop)
 }
 
 /// Shows every window again, as a daemon that stops cleanly does.
@@ -24,7 +22,7 @@ fn reveal_all(h: &mut Harness) {
 
 /// A tiler started on `monitors` monitors of `h`'s desktop, once the
 /// daemon before it stopped, with the record `session`.
-fn resume(h: &mut Harness, monitors: usize, session: &Session) -> Tiler {
+pub(super) fn resume(h: &mut Harness, monitors: usize, session: &Session) -> Tiler {
     reveal_all(h);
     let windows: Vec<WindowId> = h.desktop.windows.keys().copied().collect();
     let settings = Settings::with_gap(8);
@@ -41,7 +39,7 @@ fn resume(h: &mut Harness, monitors: usize, session: &Session) -> Tiler {
     .0
 }
 
-fn windows_of(tiler: &Tiler, mon: usize, ws: usize) -> Vec<u64> {
+pub(super) fn windows_of(tiler: &Tiler, mon: usize, ws: usize) -> Vec<u64> {
     let ws = &tiler.monitors()[mon].workspaces()[ws];
     ws.windows().iter().map(|w| w.raw()).collect()
 }
@@ -196,7 +194,7 @@ fn a_window_on_a_workspace_out_of_view_is_hidden() {
 
 /// What a tiler started on `monitors` monitors of `h`'s desktop with
 /// `settings` and the record `session` does first.
-fn resume_effects(
+pub(super) fn resume_effects(
     h: &mut Harness,
     monitors: usize,
     settings: Settings,

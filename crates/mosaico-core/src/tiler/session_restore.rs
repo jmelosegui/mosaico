@@ -17,8 +17,9 @@ impl Tiler {
     /// for the caller to tile as any window at startup.
     ///
     /// A window is put back when the platform still finds it owned by the
-    /// process and of the class recorded, and its monitor is connected. A
-    /// workspace's monocle comes back with its monocle window, or with
+    /// process and of the class recorded, and not moved to another monitor
+    /// since the record was written ([`moved_since`](Self::moved_since)).
+    /// A workspace's monocle comes back with its monocle window, or with
     /// none when it had none.
     pub(super) fn place_recorded(
         &mut self,
@@ -67,6 +68,7 @@ impl Tiler {
             .filter(|&&w| self.is_tileable(plan, w))
             .filter(|&&w| session.identities.get(&w) == plan.identity(w).as_ref())
             .filter_map(|&w| slots.get(&w).map(|&slot| (slot, w)))
+            .filter(|&(_, w)| !self.moved_since(plan, session, &matched, w))
             .collect();
         placed.sort();
         for &((mi, wi, _), window) in &placed {
@@ -93,6 +95,29 @@ impl Tiler {
             crate::log_info!("put {} window(s) back where they were", placed.len());
         }
         placed
+    }
+
+    /// Whether `window` was moved to another monitor since `session` was
+    /// written, as while no daemon kept the record (#299): the platform
+    /// finds it on another than the one it found it on then, whose record
+    /// `matched` pairs with each monitor now. Where a window is says
+    /// nothing on its own: one wider than its slot reaches into the next
+    /// monitor, and one whose move to another had not landed is still on
+    /// the first. A window the record does not say it found is not moved.
+    fn moved_since(
+        &self,
+        plan: &Plan,
+        session: &Session,
+        matched: &[Option<usize>],
+        window: WindowId,
+    ) -> bool {
+        let Some(&seen) = session.seen_on.get(&window) else {
+            return false;
+        };
+        let id = plan.monitor_of(window);
+        (self.monitors.iter())
+            .position(|m| m.id == id)
+            .is_some_and(|now| matched[now] != Some(seen))
     }
 
     /// Puts the other windows of every workspace on screen in monocle
@@ -141,3 +166,7 @@ impl Tiler {
 #[cfg(test)]
 #[path = "tests/session_record_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/session_moved_tests.rs"]
+mod moved_tests;
