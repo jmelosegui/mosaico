@@ -17,9 +17,11 @@ impl Tiler {
     /// for the caller to tile as any window at startup.
     ///
     /// A window is put back when the platform still finds it owned by the
-    /// process and of the class recorded, and its monitor is connected. A
-    /// workspace's monocle comes back with its monocle window, or with
-    /// none when it had none.
+    /// process and of the class recorded, and on the monitor of its
+    /// workspace: one moved to another since the record was written, as
+    /// while no daemon kept it (#299), is left where it is. A workspace's
+    /// monocle comes back with its monocle window, or with none when it
+    /// had none.
     pub(super) fn place_recorded(
         &mut self,
         plan: &Plan,
@@ -67,6 +69,7 @@ impl Tiler {
             .filter(|&&w| self.is_tileable(plan, w))
             .filter(|&&w| session.identities.get(&w) == plan.identity(w).as_ref())
             .filter_map(|&w| slots.get(&w).map(|&slot| (slot, w)))
+            .filter(|&((mi, _, _), w)| plan.monitor_of(w) == self.monitors[mi].id)
             .collect();
         placed.sort();
         for &((mi, wi, _), window) in &placed {
