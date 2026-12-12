@@ -67,7 +67,8 @@ impl Desktop for FakeDesktop {
     }
 
     fn identity(&self, window: WindowId) -> Option<WindowIdentity> {
-        self.windows.get(&window).map(|w| WindowIdentity {
+        let found = self.windows.get(&window).filter(|w| !w.owner_unread);
+        found.map(|w| WindowIdentity {
             process: w.process,
             class: w
                 .facts

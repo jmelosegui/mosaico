@@ -81,3 +81,50 @@ fn each_restart_keeps_the_record_of_where_the_windows_went_back() {
     assert_eq!(windows_of(&last, 0, 1), vec![2]);
     assert!(platform.window(2).cloaked);
 }
+
+#[test]
+fn a_record_that_could_not_be_written_is_written_at_the_next_step() {
+    // Arrange -- the record cannot be written: a folder has its name.
+    let record = TempRecord::new("session-unwritable");
+    let session = record.path().with_file_name("session.json");
+    std::fs::create_dir_all(&session).expect("a folder in the way");
+    let platform = FakePlatform::new(1, &[(1, 0), (2, 0)]);
+    let mut manager = start(&platform, Some(record.file()), &config());
+    let window = wid(2);
+    assert!(manager.order(Order::Send {
+        window,
+        workspace: 1
+    }));
+
+    // Act -- the folder goes, and a step changes nothing.
+    std::fs::remove_dir_all(&session).expect("the folder removed");
+    manager.handle_action(&Action::Retile);
+
+    // Assert -- it used to count as written.
+    assert!(session.is_file(), "the record was never written");
+}
+
+#[test]
+fn a_window_whose_owner_could_not_be_read_is_recorded_once_it_can() {
+    // Arrange -- who owns window 2 cannot be read as it is sent to
+    // workspace 2 and the record is written, then can, and a step
+    // changes nothing.
+    let record = TempRecord::new("session-unread");
+    let platform = FakePlatform::new(1, &[(1, 0), (2, 0)]);
+    let mut manager = start(&platform, Some(record.file()), &config());
+    platform.edit(2, |w| w.owner_unread = true);
+    let window = wid(2);
+    assert!(manager.order(Order::Send {
+        window,
+        workspace: 1
+    }));
+    manager.handle_action(&Action::GoToWorkspace(1));
+    platform.edit(2, |w| w.owner_unread = false);
+    manager.handle_action(&Action::Retile);
+
+    // Act
+    let next = restart(manager, &platform, &record);
+
+    // Assert -- it used to be left out of the record for good.
+    assert_eq!(windows_of(&next, 0, 1), vec![2]);
+}

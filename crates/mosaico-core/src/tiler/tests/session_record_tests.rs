@@ -193,3 +193,102 @@ fn a_window_on_a_workspace_out_of_view_is_hidden() {
         .collect();
     assert_eq!(hidden, vec![wid(2)]);
 }
+
+/// What a tiler started on `monitors` monitors of `h`'s desktop with
+/// `settings` and the record `session` does first.
+fn resume_effects(
+    h: &mut Harness,
+    monitors: usize,
+    settings: Settings,
+    session: &Session,
+) -> (Tiler, Vec<crate::tiler::Effect>) {
+    reveal_all(h);
+    let windows: Vec<WindowId> = h.desktop.windows.keys().copied().collect();
+    let displays = displays(monitors);
+    Tiler::resume(
+        settings,
+        &displays,
+        &windows,
+        &h.desktop,
+        Instant::now(),
+        Some(session),
+    )
+}
+
+#[test]
+fn focus_goes_to_the_monocle_window_that_came_back() {
+    // Arrange -- workspace 1 is in monocle with window 2.
+    let mut h = Harness::new(1, &[(1, 0), (2, 0)]);
+    h.event(WindowEvent::Focused { window: wid(2) });
+    h.action(Action::ToggleMonocle);
+    let session = record(&h, None);
+
+    // Act
+    let (tiler, _) = resume_effects(&mut h, 1, Settings::with_gap(8), &session);
+
+    // Assert -- focus used to go to window 1, the first tile, which came
+    // up in front of the monocle window.
+    assert_eq!(tiler.focused_window(), Some(wid(2)));
+}
+
+#[test]
+fn the_desktop_takes_focus_when_the_workspace_on_screen_is_empty() {
+    // Arrange -- window 1 is on workspace 2, and workspace 1 is on screen;
+    // the stop showed window 1 again, and the system focused it.
+    let mut h = Harness::new(1, &[(1, 0)]);
+    h.action(Action::SendToWorkspace(2));
+    h.action(Action::GoToWorkspace(1));
+    let session = record(&h, None);
+    h.desktop.focused = Some(wid(1));
+
+    // Act
+    let (tiler, effects) = resume_effects(&mut h, 1, Settings::with_gap(8), &session);
+
+    // Assert -- window 1, about to be hidden, kept the keys.
+    assert_eq!(tiler.focused_window(), None);
+    let parked = |e: &crate::tiler::Effect| matches!(e, crate::tiler::Effect::FocusDesktop { .. });
+    assert!(effects.iter().any(parked), "{effects:?}");
+}
+
+#[test]
+fn a_monocle_window_that_came_back_without_focus_is_put_in_front() {
+    // Arrange -- the second monitor's workspace 1 is in monocle with
+    // window 3, with windows 2 and 4 behind it.
+    let mut h = Harness::new(2, &[(1, 0), (2, 1), (3, 1), (4, 1)]);
+    h.event(WindowEvent::Focused { window: wid(3) });
+    h.action(Action::ToggleMonocle);
+    let session = record(&h, None);
+
+    // Act -- focus goes to the first monitor.
+    let (_, effects) = resume_effects(&mut h, 2, Settings::with_gap(8), &session);
+
+    // Assert -- the windows shown again at the stop used to be left in
+    // front of it.
+    for behind in [2, 4] {
+        let put = crate::tiler::Effect::PutBehind {
+            window: wid(behind),
+            other: wid(3),
+        };
+        assert!(effects.contains(&put), "window {behind} is not put behind");
+    }
+}
+
+#[test]
+fn in_global_mode_every_monitor_shows_the_same_workspace() {
+    // Arrange -- recorded in per-monitor mode, the second monitor shows
+    // workspace 5, the first workspace 1.
+    let mut h = Harness::new(2, &[(1, 0), (2, 1)]);
+    h.event(WindowEvent::Focused { window: wid(2) });
+    h.action(Action::SendToWorkspace(5));
+    let session = record(&h, None);
+    let mut settings = Settings::with_gap(8);
+    settings.workspaces.mode = crate::config::WorkspaceMode::Global;
+
+    // Act
+    let (tiler, _) = resume_effects(&mut h, 2, settings, &session);
+
+    // Assert -- the first monitor's workspace goes for both.
+    let monitors = tiler.monitors();
+    assert_eq!(monitors[0].active_workspace(), 0);
+    assert_eq!(monitors[1].active_workspace(), 0);
+}

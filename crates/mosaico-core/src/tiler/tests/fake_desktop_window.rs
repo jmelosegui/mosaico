@@ -27,6 +27,9 @@ pub(crate) struct FakeWindow {
     pub(crate) monitor: usize,
     pub(crate) facts: Option<WindowFacts>,
     pub(crate) process: u32,
+    /// Whether who owns it cannot be read for now, so `identity` finds
+    /// nothing.
+    pub(crate) owner_unread: bool,
     /// The thread that made it: every window made has its own.
     pub(crate) thread: u32,
     /// How many calls of `place_frames` what is queued for the window
@@ -83,6 +86,7 @@ impl FakeWindow {
                 has_caption: true,
             }),
             process: 1000,
+            owner_unread: false,
             thread: THREADS.fetch_add(1, Ordering::Relaxed),
             frame_delay: 0,
             absorbs_frames: false,
