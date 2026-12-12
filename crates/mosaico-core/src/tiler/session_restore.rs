@@ -141,3 +141,7 @@ impl Tiler {
 #[cfg(test)]
 #[path = "tests/session_record_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/session_moved_tests.rs"]
+mod moved_tests;
