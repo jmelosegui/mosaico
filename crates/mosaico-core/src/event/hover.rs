@@ -8,6 +8,7 @@ use std::time::Duration;
 use crate::{Result, WindowEvent, WindowId};
 
 use super::rest::HoverTracker;
+use super::{PointerFocus, PointerFocusFile};
 
 /// How often the pointer is looked at while focus-follows-mouse is on.
 pub const POLL_INTERVAL: Duration = Duration::from_millis(100);
@@ -45,30 +46,62 @@ pub trait MousePointer: Send + Sync {
 /// [`POLL_INTERVAL`] and reports a window once the pointer has stayed on
 /// it for [`REST_POLLS`] polls in a row. While it is off, no thread runs.
 pub struct FocusFollowsMouse {
-    pointer: Arc<dyn MousePointer>,
-    events: Sender<WindowEvent>,
-    interval: Duration,
+    /// How the platform makes focus follow the pointer.
+    #[expect(
+        dead_code,
+        reason = "focus is to follow the pointer the platform's way (#283)"
+    )]
+    focus: Box<dyn PointerFocus>,
+    /// Where what turning it on changed of the user's is kept.
+    #[expect(
+        dead_code,
+        reason = "focus is to follow the pointer the platform's way (#283)"
+    )]
+    record: Option<PointerFocusFile>,
+    hover: Option<Hover>,
     poller: Option<Poller>,
 }
 
+/// Where the polling thread looks, how often, and where it reports.
+struct Hover {
+    pointer: Arc<dyn MousePointer>,
+    events: Sender<WindowEvent>,
+    interval: Duration,
+}
+
 impl FocusFollowsMouse {
-    /// Focus-follows-mouse over `pointer`, reporting to `events`. It
-    /// starts off.
-    pub fn new(pointer: impl MousePointer + 'static, events: Sender<WindowEvent>) -> Self {
-        Self::polling_every(POLL_INTERVAL, pointer, events)
+    /// Focus-follows-mouse through the platform's `focus`, keeping what
+    /// turning it on changes of the user's in `record`. It starts off.
+    pub fn new(focus: impl PointerFocus + 'static, record: Option<PointerFocusFile>) -> Self {
+        Self {
+            focus: Box::new(focus),
+            record,
+            hover: None,
+            poller: None,
+        }
+    }
+
+    /// Looks at `pointer` while it is on, reporting to `events`.
+    pub fn polling(
+        self,
+        pointer: impl MousePointer + 'static,
+        events: Sender<WindowEvent>,
+    ) -> Self {
+        self.polling_every(POLL_INTERVAL, pointer, events)
     }
 
     fn polling_every(
+        mut self,
         interval: Duration,
         pointer: impl MousePointer + 'static,
         events: Sender<WindowEvent>,
     ) -> Self {
-        Self {
+        self.hover = Some(Hover {
             pointer: Arc::new(pointer),
             events,
             interval,
-            poller: None,
-        }
+        });
+        self
     }
 
     /// Whether it is on.
@@ -87,10 +120,12 @@ impl FocusFollowsMouse {
             if let Some(poller) = self.poller.take() {
                 poller.stop();
             }
-        } else if self.poller.is_none() {
-            let pointer = Arc::clone(&self.pointer);
-            let events = self.events.clone();
-            self.poller = Some(Poller::start(pointer, events, self.interval)?);
+        } else if self.poller.is_none()
+            && let Some(hover) = &self.hover
+        {
+            let pointer = Arc::clone(&hover.pointer);
+            let events = hover.events.clone();
+            self.poller = Some(Poller::start(pointer, events, hover.interval)?);
         }
         Ok(())
     }

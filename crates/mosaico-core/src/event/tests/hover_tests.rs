@@ -5,10 +5,11 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use crate::event::SavedFocus;
 use crate::id::wid;
 use crate::{Error, Result, WindowEvent, WindowId};
 
-use super::{FocusFollowsMouse, MousePointer, POLL_INTERVAL, REST_POLLS};
+use super::{FocusFollowsMouse, MousePointer, POLL_INTERVAL, PointerFocus, REST_POLLS};
 
 /// How long a test waits for the polling thread before it fails.
 const WAIT: Duration = Duration::from_secs(5);
@@ -66,11 +67,29 @@ impl MousePointer for Arc<Interrupted> {
     }
 }
 
+/// A platform whose focus never follows the pointer by itself.
+struct NoPointerFocus;
+
+impl PointerFocus for NoPointerFocus {
+    fn save(&self) -> Result<SavedFocus> {
+        Ok(SavedFocus(String::new()))
+    }
+
+    fn enable(&self, _delay: Duration) -> Result<()> {
+        Err(Error::Unsupported("focus following the pointer"))
+    }
+
+    fn restore(&self, _saved: &SavedFocus) -> Result<()> {
+        Ok(())
+    }
+}
+
 /// Focus-follows-mouse polling as fast as it can, so tests do not wait.
 fn fast(pointer: impl MousePointer + 'static) -> (FocusFollowsMouse, mpsc::Receiver<WindowEvent>) {
     let (events, received) = mpsc::channel();
+    let focus = FocusFollowsMouse::new(NoPointerFocus, None);
     (
-        FocusFollowsMouse::polling_every(Duration::ZERO, pointer, events),
+        focus.polling_every(Duration::ZERO, pointer, events),
         received,
     )
 }
@@ -125,7 +144,10 @@ fn turning_it_off_stops_the_polling_thread() {
 
     // Assert -- the thread ended and let go of the pointer.
     assert!(!ffm.is_enabled());
-    assert_eq!(Arc::strong_count(&ffm.pointer), 1);
+    assert_eq!(
+        Arc::strong_count(&ffm.hover.as_ref().expect("polling").pointer),
+        1
+    );
 }
 
 #[test]
@@ -164,7 +186,11 @@ fn turning_it_on_while_it_is_on_keeps_a_rest_in_progress() {
     // Assert -- that poll is the third of the rest begun before the
     // reload, which a restarted poller would have forgotten.
     assert_eq!(received.recv_timeout(WAIT), Ok(hover(7)));
-    assert_eq!(Arc::strong_count(&ffm.pointer), 2, "one polling thread");
+    assert_eq!(
+        Arc::strong_count(&ffm.hover.as_ref().expect("polling").pointer),
+        2,
+        "one polling thread"
+    );
 }
 
 #[test]

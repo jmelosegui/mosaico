@@ -69,7 +69,7 @@ impl HiddenFile {
 /// Written to a temporary file and renamed over the old one, so a
 /// daemon killed mid-write leaves the previous record rather than half
 /// of a new one.
-pub(super) fn write_record(path: &Path, text: &str) -> bool {
+pub(crate) fn write_record(path: &Path, text: &str) -> bool {
     let result = (|| {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
