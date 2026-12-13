@@ -21,6 +21,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SYSTEM_PARAMETERS_INFO_ACTION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
 };
 
+use crate::boot::boot_id;
+
 /// The three settings of active window tracking.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Tracking {
@@ -29,21 +31,55 @@ struct Tracking {
     delay_ms: u32,
 }
 
-impl Tracking {
+/// The user's tracking, and the boot of the system it was saved in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Saved {
+    tracking: Tracking,
+    /// [`boot_id`] when it was saved, `None` when it could not be read.
+    boot: Option<u64>,
+}
+
+impl Saved {
+    /// The user's tracking now, in this boot.
+    fn now() -> Result<Self> {
+        let tracking = Tracking {
+            on: get(SPI_GETACTIVEWINDOWTRACKING)? != 0,
+            raises: get(SPI_GETACTIVEWNDTRKZORDER)? != 0,
+            delay_ms: get(SPI_GETACTIVEWNDTRKTIMEOUT)?,
+        };
+        Ok(Self {
+            tracking,
+            boot: boot_id(),
+        })
+    }
+
     /// As kept in a [`SavedFocus`].
     fn to_saved(self) -> SavedFocus {
-        let value = json!({ "on": self.on, "raises": self.raises, "delay_ms": self.delay_ms });
+        let Tracking {
+            on,
+            raises,
+            delay_ms,
+        } = self.tracking;
+        let value = json!({ "on": on, "raises": raises, "delay_ms": delay_ms, "boot": self.boot });
         SavedFocus(value.to_string())
     }
 
-    /// Read back from a [`SavedFocus`], `None` when it is not one.
+    /// Read back from a [`SavedFocus`], `None` when it is not one. One
+    /// without a boot reads as saved in an unknown one.
     fn from_saved(saved: &SavedFocus) -> Option<Self> {
         let value: Value = serde_json::from_str(&saved.0).ok()?;
-        Some(Self {
+        let tracking = Tracking {
             on: value.get("on")?.as_bool()?,
             raises: value.get("raises")?.as_bool()?,
             delay_ms: u32::try_from(value.get("delay_ms")?.as_u64()?).ok()?,
-        })
+        };
+        let boot = value.get("boot").and_then(Value::as_u64);
+        Some(Self { tracking, boot })
+    }
+
+    /// The tracking to put back during the boot `_now`.
+    fn to_restore(self, _now: Option<u64>) -> Option<Tracking> {
+        Some(self.tracking)
     }
 }
 
@@ -52,12 +88,7 @@ pub struct WindowsPointerFocus;
 
 impl PointerFocus for WindowsPointerFocus {
     fn save(&self) -> Result<SavedFocus> {
-        let tracking = Tracking {
-            on: get(SPI_GETACTIVEWINDOWTRACKING)? != 0,
-            raises: get(SPI_GETACTIVEWNDTRKZORDER)? != 0,
-            delay_ms: get(SPI_GETACTIVEWNDTRKTIMEOUT)?,
-        };
-        Ok(tracking.to_saved())
+        Ok(Saved::now()?.to_saved())
     }
 
     fn enable(&self, delay: Duration) -> Result<()> {
@@ -70,13 +101,16 @@ impl PointerFocus for WindowsPointerFocus {
     }
 
     fn restore(&self, saved: &SavedFocus) -> Result<()> {
-        let tracking = Tracking::from_saved(saved).ok_or_else(|| {
+        let saved = Saved::from_saved(saved).ok_or_else(|| {
             Error::platform(
                 "put back active window tracking",
                 "the saved setting is not one",
             )
         })?;
-        apply(tracking)
+        match saved.to_restore(boot_id()) {
+            Some(tracking) => apply(tracking),
+            None => Ok(()),
+        }
     }
 }
 
@@ -132,21 +166,24 @@ mod tests {
     #[test]
     fn a_saved_setting_reads_back_the_same() {
         // Arrange
-        let tracking = Tracking {
-            on: false,
-            raises: true,
-            delay_ms: 250,
+        let saved = Saved {
+            tracking: Tracking {
+                on: false,
+                raises: true,
+                delay_ms: 250,
+            },
+            boot: Some(7),
         };
 
         // Act / Assert
-        assert_eq!(Tracking::from_saved(&tracking.to_saved()), Some(tracking));
+        assert_eq!(Saved::from_saved(&saved.to_saved()), Some(saved));
     }
 
     #[test]
     fn a_saved_setting_that_is_not_one_reads_as_none() {
         // Act / Assert
-        assert_eq!(Tracking::from_saved(&SavedFocus("{}".into())), None);
-        assert_eq!(Tracking::from_saved(&SavedFocus(String::new())), None);
+        assert_eq!(Saved::from_saved(&SavedFocus("{}".into())), None);
+        assert_eq!(Saved::from_saved(&SavedFocus(String::new())), None);
     }
 
     #[test]
