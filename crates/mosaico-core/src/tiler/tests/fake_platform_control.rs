@@ -71,7 +71,11 @@ impl WindowControl for FakePlatform {
 
     fn hide(&self, window: WindowId, how: HidingBehaviour) -> Result<()> {
         self.can_hide(how)?;
-        self.change(Call::Hide(window, how), Effect::Hide { window, how })
+        let hidden = self.change(Call::Hide(window, how), Effect::Hide { window, how });
+        if self.shared.dies_after_hiding.get() == Some(window) {
+            panic!("the daemon dies right after hiding {window}");
+        }
+        hidden
     }
 
     fn show(&self, window: WindowId, how: HidingBehaviour) -> Result<()> {

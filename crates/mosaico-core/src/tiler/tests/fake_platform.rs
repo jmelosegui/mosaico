@@ -59,6 +59,8 @@ struct Shared {
     drawn: RefCell<HashMap<WindowId, LastDrawn>>,
     /// The windows whose border was drawn from scratch, in order.
     renders: RefCell<Vec<WindowId>>,
+    /// The window whose hide the daemon dies right after, if any.
+    dies_after_hiding: Cell<Option<WindowId>>,
 }
 
 /// A platform on a fake desktop that records what it is asked to do.
@@ -89,6 +91,7 @@ impl FakePlatform {
                 frame_fault: Cell::new(frames::FrameFault::Works),
                 drawn: RefCell::new(HashMap::new()),
                 renders: RefCell::new(Vec::new()),
+                dies_after_hiding: Cell::new(None),
             }),
         }
     }
@@ -114,6 +117,12 @@ impl FakePlatform {
     /// Says the system is in boot `boot`.
     pub(crate) fn set_boot(&self, boot: u64) {
         self.shared.boot.set(Some(boot));
+    }
+
+    /// Makes the daemon die, by a panic, right after the system hides
+    /// window `id`, as a daemon killed at that moment.
+    pub(crate) fn die_after_hiding(&self, id: u64) {
+        self.shared.dies_after_hiding.set(Some(crate::id::wid(id)));
     }
 
     /// Makes a move that does not wait land at once, as it does when the

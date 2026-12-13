@@ -491,7 +491,10 @@ would skip them as cloaked or invisible. To recover them, the tiling manager
 keeps a record of every window hidden by switching
 (`mosaico_core::tiler::HiddenWindows`), which `HiddenFile` writes to
 `hidden-windows.json` in the instance's data directory, updated as hide and
-show effects are applied and deleted once nothing is hidden. On startup,
+show effects are applied and deleted once nothing is hidden. A window is
+recorded before it is hidden, so a daemon that dies in between still leaves
+it in the record (#298); a window is hidden even when the record cannot be
+written, which is only logged. On startup,
 before enumerating windows, `TilingManager::new` shows each recorded window
 the way it was hidden, then clears the record. Window handles can be reused,
 so an entry is only restored if the window still has the recorded process id
