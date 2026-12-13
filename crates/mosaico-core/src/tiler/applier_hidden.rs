@@ -90,16 +90,15 @@ impl Applier {
 
     /// Drops `window` from the record if it was shown again, the platform
     /// caught up with it, and the desktop has it shown. One caught up and
-    /// not shown, as when a show posted late failed, stays recorded.
+    /// not shown, as when a show posted late failed, stays recorded, and
+    /// is looked at again as it reports where it is or that it is shown,
+    /// until it is shown, hidden again or gone.
     pub(super) fn record_caught_up(&mut self, window: WindowId, platform: &dyn Platform) {
-        if !self.showing.contains(&window) || !platform.control().caught_up(window) {
-            return;
-        }
-        self.showing.remove(&window);
-        if self.is_shown(window, platform) {
+        if self.showing.contains(&window)
+            && platform.control().caught_up(window)
+            && self.is_shown(window, platform)
+        {
             self.forget(window);
-        } else {
-            crate::log_debug!("{window} is still hidden after its show, kept in the record");
         }
     }
 
