@@ -243,3 +243,24 @@ fn hovering_a_window_focuses_it_without_moving_the_cursor() {
         move_cursor: false
     }));
 }
+
+#[test]
+fn hovering_a_window_on_another_monitor_focuses_it() {
+    // Arrange -- window 1 has focus on monitor 1, window 2 is on screen on
+    // monitor 2.
+    let mut h = Harness::new(2, &[(1, 0), (2, 1)]);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    assert_eq!(h.active(1), vec![2]);
+
+    // Act
+    let effects = h.event(WindowEvent::MouseHover { window: wid(2) }).to_vec();
+
+    // Assert
+    assert!(
+        effects.contains(&Effect::Focus {
+            window: wid(2),
+            move_cursor: false
+        }),
+        "{effects:?}"
+    );
+}
