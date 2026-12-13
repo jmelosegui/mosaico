@@ -77,9 +77,14 @@ impl Saved {
         Some(Self { tracking, boot })
     }
 
-    /// The tracking to put back during the boot `_now`.
-    fn to_restore(self, _now: Option<u64>) -> Option<Tracking> {
-        Some(self.tracking)
+    /// The tracking to put back during the boot `now`: none when it was
+    /// saved in another, since what was changed then ended with it, and
+    /// the user may have set their own since.
+    fn to_restore(self, now: Option<u64>) -> Option<Tracking> {
+        match (self.boot, now) {
+            (Some(then), Some(now)) if then != now => None,
+            _ => Some(self.tracking),
+        }
     }
 }
 

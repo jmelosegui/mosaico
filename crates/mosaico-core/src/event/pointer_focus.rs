@@ -41,7 +41,9 @@ pub struct SavedFocus(pub String);
 /// - What `enable` changes does not outlive the user's session, so a
 ///   daemon that dies before `restore` does not leave it changed for
 ///   good. Within the session, `restore` of the saved description puts it
-///   back from another daemon too.
+///   back from another daemon too. Once the session has ended, `restore`
+///   of a description saved in it changes nothing, as what `enable`
+///   changed ended with it, and the user may have set their own since.
 /// - A platform that cannot make focus follow the pointer fails `enable`
 ///   with [`Error::Unsupported`](crate::Error::Unsupported).
 pub trait PointerFocus {

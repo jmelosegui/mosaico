@@ -191,15 +191,22 @@ any other focus change, which the tiler follows. Nothing polls the pointer.
 `FocusFollowsMouse` (core) decides when. Turning it on asks the platform
 what it will change of the user's (`PointerFocus::save`), writes that to
 `pointer-focus.json` in the instance's data directory, and only then turns
-it on. Turning it off in `config.toml`, or stopping the daemon, puts the
-user's setting back and deletes the record. A daemon that dies with it on
-leaves the record, and the next one puts the setting back as it starts.
+it on; when the record cannot be written, it stays off. Turning it off in
+`config.toml`, or stopping the daemon, puts the user's setting back and
+deletes the record. A daemon that dies with it on leaves the record, and the
+next one puts the setting back as it starts. What cannot be put back stays
+on record, and is tried again on the next turn off and when the daemon
+stops. The setting is the session's, not the instance's: a named instance
+with it on beside another changes it for both.
 
 On Windows, `WindowsPointerFocus` turns on the system's active window
 tracking (`SPI_SETACTIVEWINDOWTRACKING`), without raising the window
 (`SPI_SETACTIVEWNDTRKZORDER`) and with the delay as its timeout
 (`SPI_SETACTIVEWNDTRKTIMEOUT`). It changes them for the session only, never
 in the user's profile, so even a record that is lost ends with the session.
+The record keeps the boot it was made in, and one from before the system
+restarted is dropped without changing anything, since the user may have set
+their own since.
 Windows' tracking does not move focus while a window is dragged, and
 focuses nothing for a bar, which never takes focus.
 
