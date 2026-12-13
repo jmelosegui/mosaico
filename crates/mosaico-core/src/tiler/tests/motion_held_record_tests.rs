@@ -75,14 +75,41 @@ fn a_window_whose_show_was_held_back_leaves_the_record_once_it_is_shown() {
 }
 
 #[test]
-fn a_window_whose_show_was_held_back_leaves_the_record_on_a_clean_stop() {
-    // Arrange
-    let record = TempRecord::new("held-show-stop");
-    let (_platform, mut manager) = shown_behind_its_hide(&record);
+fn a_window_still_hidden_once_its_held_show_was_posted_stays_recorded() {
+    // Arrange -- the window gets to the hide, then the show, which leaves
+    // it hidden, as a show the platform posts late and fails to make does.
+    let record = TempRecord::new("held-show-failed");
+    let (platform, mut manager) = shown_behind_its_hide(&record);
+    platform.catch_up(1);
+    platform.edit(1, |w| w.visible = false);
 
-    // Act -- the daemon stops cleanly, which posts what it held back.
-    manager.restore_all_windows();
+    // Act
+    manager.handle_event(&WindowEvent::LocationChanged { window: wid(1) });
 
     // Assert
+    assert!(
+        record.file().load().contains(wid(1)),
+        "dropped from the record"
+    );
+}
+
+#[test]
+fn a_window_whose_show_is_on_its_way_at_a_clean_stop_is_shown_by_the_next_daemon() {
+    // Arrange -- the daemon stops cleanly, which posts what it held back,
+    // and the window gets to all of it.
+    let record = TempRecord::new("held-show-stop");
+    let (platform, mut manager) = shown_behind_its_hide(&record);
+    manager.restore_all_windows();
+    drop(manager);
+    platform.lose_daemon_memory();
+    record.forget_session();
+    platform.catch_up_queued(1);
+
+    // Act
+    let config = animated();
+    let _next = start(&platform, Some(record.file()), &config);
+
+    // Assert -- shown, and the record of it is done with.
+    assert!(platform.window(1).visible);
     assert!(!record.file().load().contains(wid(1)), "still recorded");
 }
