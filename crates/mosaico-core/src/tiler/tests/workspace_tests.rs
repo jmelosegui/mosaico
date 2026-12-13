@@ -43,7 +43,7 @@ fn going_to_a_workspace_shows_it_before_hiding_the_one_left() {
 fn switching_back_restores_focus_to_the_remembered_window() {
     // Arrange
     let mut h = Harness::new(1, &[(1, 0), (2, 0)]);
-    h.event(WindowEvent::MouseHover { window: wid(2) });
+    h.event(WindowEvent::Focused { window: wid(2) });
     assert_eq!(h.tiler.focused_window(), Some(wid(2)));
 
     // Act

@@ -33,17 +33,6 @@ impl Applier {
             self.moved_on_screen.remove(&window);
         }
         self.posted_seen(event, platform, now);
-        // A window that slides under a pointer at rest is not one the user
-        // pointed at, and focus follows mouse rests while the user holds a
-        // window (`applier_drag.rs`).
-        if let WindowEvent::MouseHover { .. } = event {
-            if self.is_moving() {
-                return Some("windows are moving");
-            }
-            if self.holds_pointer() {
-                return Some("a window is held");
-            }
-        }
         let echo = self
             .expectations
             .echo(event, platform.desktop().focused(), now);

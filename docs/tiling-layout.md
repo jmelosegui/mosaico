@@ -711,11 +711,6 @@ Other effects that reach a moving window (`applier_run.rs`, with the events in
   the border its motion kept is drawn there.
 - `Focus { move_cursor: true }` and `CenterCursor` put the pointer at the
   center of the window's target, not where it is on its way there.
-- `MouseHover` is dropped while windows move, and is not repeated until the
-  pointer moves to another window. That rarely matters: a report takes three
-  polls of the pointer, at least 200 ms, longer than a default 180 ms
-  transition, so a window sliding under a pointer at rest is usually
-  reported only once it has stopped.
 
 With debug logging, the step decision logs why a step or a placement that
 moves its window snaps, from `motion::step_snap` (`plan_transitions_log.rs`),
@@ -907,11 +902,7 @@ desktop when the platform could not read it. Until the drag ends:
   focus other than by the tiler's doing: the same focus reports as end a
   drag (`drag_end.rs`), so a focus change the tiler makes without the
   pointer, as for a bar on another monitor, and its report keep the pointer
-  held, and a key after them moves it only once the window is let go;
-- focus follows mouse rests while any window is dragged, tiled or not: the
-  tiling manager drops each report of the pointer resting on a window
-  (`applier_reports.rs`), as a focus change then would reach the system's
-  move or size loop, and the next report after the drop applies as usual.
+  held, and a key after them moves it only once the window is let go.
 
 Every action that reaches the tiler, as `Input::Action`, from a key, a
 command, or a click or the wheel on a bar, whatever monitor it is for, and
@@ -1383,7 +1374,7 @@ and showing windows cause are kept from undoing a switch as described in
   (`coalesce_transition_tests.rs`); and motions, frames, endings, display
   changes, borders, posted placements and their landing, changes of show
   state, transitions turned off while windows are still posted to, the
-  pointer, hover and reloads, on the tiling manager, the fake platform and
+  pointer and reloads, on the tiling manager, the fake platform and
   its clock (`motion_*_tests.rs`). The motion model is tested on its own
   in `motion/tests/` (see [animations.md](animations.md#tests))
 - Drag tests in the same place: where a drop lands and how a drag ended,
@@ -1404,10 +1395,10 @@ and showing windows cause are kept from undoing a switch as described in
   the preview, over a bar too, and the bars while a window is dragged
   (`drag_preview*_tests.rs`); and, on the tiling manager, what was held
   back for a grabbed window, the pointer while a window is dragged or
-  resized and what gives it back or leaves it where the user has it,
-  focus follows mouse while a window is held, a key while a window is
-  held with transitions on, a drop with them on, and a click that leaves
-  the border drawn (`applier_drag*_tests.rs`, `drag_hold_tests.rs`,
+  resized and what gives it back or leaves it where the user has it, a key
+  while a window is held with transitions on, a drop with them on, and a
+  click that leaves the border drawn (`applier_drag*_tests.rs`,
+  `drag_hold_tests.rs`,
   `drag_drop_motion_tests.rs`, `manager_daemon_tests.rs`). The
   metrics scenarios `drop_to_swap` and `drop_on_another_monitor` count
   what a swap and a drop on another monitor ask of the platform, and

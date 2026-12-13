@@ -94,8 +94,11 @@ pub mod opener;
 /// Starting applications the user named, as the Run box does.
 pub mod launcher;
 
-/// The window under the mouse pointer, for focus-follows-mouse.
+/// Where the mouse pointer is.
 pub mod pointer;
+
+/// Focus following the pointer the system's way.
+pub mod pointer_focus;
 
 /// Workarounds for Chromium-based windows.
 mod chromium;

@@ -81,6 +81,7 @@ pub use effect::Effect;
 pub use enumerator::{Enumerator, Insets, WindowDetails};
 pub use hidden::{HiddenWindows, WindowIdentity};
 pub use hidden_file::HiddenFile;
+pub(crate) use hidden_file::write_record;
 pub use input::{BarReservation, Input};
 pub use last_drawn::LastDrawn;
 pub use manager::{Launched, TilingManager};

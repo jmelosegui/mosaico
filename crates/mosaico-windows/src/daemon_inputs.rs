@@ -1,18 +1,18 @@
 use std::sync::mpsc::Sender;
 
 use mosaico_core::config::{ConfigReload, ConfigReloader, ConfigStore, Keybinding, LaunchBinding};
-use mosaico_core::event::{EventSource, EventWatch, FocusFollowsMouse};
+use mosaico_core::event::{EventSource, EventWatch, FocusFollowsMouse, PointerFocusFile};
 use mosaico_core::hotkey::{HotkeyListener, Target};
 use mosaico_core::tiler::Launched;
 use mosaico_core::tray::{Shortcuts, Tray, TrayCommand, TrayNotice, TrayPaths};
-use mosaico_core::{Config, Error, Result, WindowEvent};
+use mosaico_core::{Config, Error, Instance, Result, WindowEvent};
 
 use crate::event_source::WindowsEventSource;
 use crate::files::WindowsFiles;
 use crate::hotkey_thread::WindowsHotkeySource;
 use crate::launcher::ShellLauncher;
 use crate::opener::ShellOpener;
-use crate::pointer::WindowsPointer;
+use crate::pointer_focus::WindowsPointerFocus;
 use crate::process::WindowsProcesses;
 use crate::tray::WindowsTraySource;
 
@@ -61,7 +61,10 @@ impl Inputs {
         let mut inputs = Self {
             events: watch,
             hotkeys,
-            focus_follows_mouse: FocusFollowsMouse::new(WindowsPointer, senders.events),
+            focus_follows_mouse: FocusFollowsMouse::new(
+                WindowsPointerFocus,
+                Instance::current().map(PointerFocusFile::for_instance),
+            ),
             tray: Tray::new(WindowsTraySource, senders.tray, version),
             tray_paths,
             reloader: ConfigReloader::new(store),
@@ -130,7 +133,8 @@ impl Inputs {
     /// cannot be turned on, the daemon goes on without it.
     pub(super) fn set_focus_follows_mouse(&mut self, enabled: bool) {
         if let Err(e) = self.focus_follows_mouse.set_enabled(enabled) {
-            mosaico_core::log_warn!("Could not turn on focus-follows-mouse: {e}");
+            let turn = if enabled { "on" } else { "off" };
+            mosaico_core::log_warn!("Could not turn {turn} focus-follows-mouse: {e}");
         }
     }
 

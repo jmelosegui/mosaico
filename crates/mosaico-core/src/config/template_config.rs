@@ -66,7 +66,9 @@ corner_style = "small"
 [mouse]
 # Move the cursor to the center of the focused window on keyboard navigation.
 follows_focus = true
-# Automatically focus the window under the cursor without clicking.
+# Focus the window the cursor rests on, without clicking or raising it.
+# Turns on the system's own setting for it while mosaico runs, and puts
+# yours back when it stops.
 focus_follows_mouse = false
 # Drop a tiled window you drag by its title bar on another tile to swap the
 # two, or on another monitor to put it before the tile under the pointer.

@@ -1,7 +1,7 @@
 # Daemon & Event Loop
 
 The daemon is the long-running background process that manages window tiling.
-It orchestrates window events, hotkeys, focus-follows-mouse, the IPC listener,
+It orchestrates window events, hotkeys, the IPC listener,
 the status bar, and the tiling manager, all on separate threads unified by a
 single `mpsc` channel.
 
@@ -16,14 +16,12 @@ The daemon uses a multi-thread architecture:
    pump that delivers them (`WindowsEventSource`)
 3. **Hotkey thread** -- registers the keybindings with `RegisterHotKey` and
    dispatches `WM_HOTKEY` (`WindowsHotkeySource`)
-4. **Focus-follows-mouse thread** -- polls the pointer every 100 ms, and only
-   exists while `focus_follows_mouse` is on (`FocusFollowsMouse`)
-5. **IPC thread** -- runs blocking named pipe server, accepts CLI commands
-6. **Config watcher thread** -- waits for changes in the config directory and
+4. **IPC thread** -- runs blocking named pipe server, accepts CLI commands
+5. **Config watcher thread** -- waits for changes in the config directory and
    reloads the config files that changed
-7. **Tick thread** -- sends a `DaemonMsg::Tick` every 1 second for bar
+6. **Tick thread** -- sends a `DaemonMsg::Tick` every 1 second for bar
    widget refresh (clock, CPU, RAM)
-8. **Frame pacer thread** -- sends a `DaemonMsg::Frame` about once per
+7. **Frame pacer thread** -- sends a `DaemonMsg::Frame` about once per
    display refresh while the main loop wants frames, never with more than one
    waiting, and is parked otherwise (`FramePacer`)
 
@@ -142,8 +140,9 @@ order, it:
 10. Perform initial bar render with
     `bar_mgr.update(&manager.bar_states(&get_update(), false))`
 11. Create `mpsc` channels for events and actions, and start the inputs: the
-    window event source, the hotkey source and, when `focus_follows_mouse` is
-    on, the focus-follows-mouse thread. Then warn, in the log and beside
+    window event source and the hotkey source, and turn focus-follows-mouse
+    on when `focus_follows_mouse` is, after putting back the user's setting a
+    daemon that died with it on left changed. Then warn, in the log and beside
     the tray icon (`TrayNotice::manage_deprecated`), when `user-rules.toml`
     still has rules that use the deprecated `manage`
 12. Start bridge threads to forward events and actions into `DaemonMsg`
@@ -329,12 +328,13 @@ else. Bindings that cannot be registered are logged at warn. The
 pause keeps. Nothing else is queued on this thread, so a flood of window
 events cannot hold a shortcut back.
 
-### Focus-Follows-Mouse Thread
+### Focus-Follows-Mouse
 
-`FocusFollowsMouse` (core) polls the window under the pointer every 100 ms
-while `focus_follows_mouse` is on, and sends `MouseHover` once the pointer has
-rested on a window for 3 polls. A config reload that turns the setting off
-stops and joins the thread; one that turns it on starts a new one.
+Focus-follows-mouse has no thread: `FocusFollowsMouse` (core) has the
+platform focus the window the pointer rests on, and the platform reports it
+as `Focused`. A config reload that turns the setting off puts back the
+user's setting; one that turns it on records it and turns it on again. See
+[window-events.md](window-events.md#focus-follows-mouse).
 
 ## IPC Thread
 
@@ -473,8 +473,8 @@ Shutdown is triggered by:
   - `Inputs::stop()` posts `WM_QUIT` to the window event thread, which
     destroys its hidden window and removes its hooks, then to the hotkey
     thread, where dropping `Hotkeys` unregisters the hotkeys still
-    registered, and stops the focus-follows-mouse thread; it waits for each
-    of them
+    registered, and waits for both; it then turns focus-follows-mouse off,
+    putting back the user's setting
   - The config watcher is told to stop and the loop's own sender is
     dropped. Then the event and action bridges are joined, then the config
     watcher thread, which while the directory is quiet checks for the stop
@@ -568,6 +568,6 @@ left unused. Floating windows and split ratios are not recorded.
   config reloads and bar reloads can re-resolve named colors.
 - Thread-local `EVENTS` is the only way to pass data from a Win32
   callback to Rust code since the callback signature is fixed by the OS.
-- Window events, hotkeys and focus-follows-mouse each have a thread of their
+- Window events and hotkeys each have a thread of their
   own, so each is a separate contract a platform can implement on its own,
   and none of them waits behind another's messages.

@@ -5,7 +5,6 @@ use std::time::Duration;
 use crate::WindowEvent;
 use crate::id::wid;
 use crate::tiler::Platform;
-use crate::tiler::tests::fake_platform::Call;
 
 use super::{
     FakePlatform, REFRESH, animated, frame_by_frame, placed_in, placements, start, step, swap, two,
@@ -68,7 +67,7 @@ fn a_window_that_falls_behind_ends_every_motion_of_its_step_at_once() {
 }
 
 #[test]
-fn a_window_that_stopped_responding_neither_keeps_frames_coming_nor_stops_the_pointer() {
+fn a_window_that_stopped_responding_does_not_keep_frames_coming() {
     // Arrange -- window 2 falls behind, which ends the swap.
     let (platform, mut manager) = two(&animated());
     platform.edit(2, |w| w.hung = true);
@@ -77,19 +76,14 @@ fn a_window_that_stopped_responding_neither_keeps_frames_coming_nor_stops_the_po
         platform.advance(REFRESH);
         manager.frame();
     }
-    platform.take_calls();
 
     // Act
-    manager.handle_event(&WindowEvent::MouseHover { window: wid(2) });
-    manager.flush_pending();
-    let calls = platform.take_calls();
+    wait_for_landing(&platform, &mut manager);
 
     // Assert -- nothing is left to ask about it once it stops being waited
     // for to land.
     assert!(!manager.wants_frames());
-    wait_for_landing(&platform, &mut manager);
     assert_eq!(manager.frame_due(Some(platform.now())), None);
-    assert!(calls.contains(&Call::Focus(wid(2))), "{calls:?}");
 }
 
 #[test]

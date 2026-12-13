@@ -10,12 +10,6 @@ impl Tiler {
         self.monitors.iter().position(|m| m.id == id)
     }
 
-    pub(super) fn is_managed_on_active_workspace(&self, window: WindowId) -> bool {
-        self.monitors
-            .get(self.focused_monitor)
-            .is_some_and(|mon| mon.active_ws().holds(window))
-    }
-
     /// Finds the `(monitor, workspace)` indices where a window floats.
     pub(super) fn find_floating(&self, window: WindowId) -> Option<(usize, usize)> {
         self.find_where(|ws| ws.is_floating(window))

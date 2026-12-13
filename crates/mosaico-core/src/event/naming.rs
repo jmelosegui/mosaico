@@ -13,7 +13,6 @@ impl WindowEvent {
             | Self::Destroyed { window }
             | Self::Hidden { window }
             | Self::Focused { window }
-            | Self::MouseHover { window }
             | Self::MoveStarted { window, .. }
             | Self::Moved { window, .. }
             | Self::Minimized { window }
@@ -32,7 +31,6 @@ impl WindowEvent {
             Self::Destroyed { .. } => "Destroyed",
             Self::Hidden { .. } => "Hidden",
             Self::Focused { .. } => "Focused",
-            Self::MouseHover { .. } => "MouseHover",
             Self::MoveStarted { .. } => "MoveStarted",
             Self::Moved { .. } => "Moved",
             Self::Minimized { .. } => "Minimized",
