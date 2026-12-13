@@ -16,5 +16,9 @@ mod window_event;
 pub use drag::{DragStart, Edges, Grab};
 pub use hover::{FocusFollowsMouse, MousePointer, POLL_INTERVAL, REST_POLLS};
 pub use pointer_focus::{PointerFocus, PointerFocusFile, SavedFocus};
+
+#[cfg(test)]
+#[path = "event/tests/focus_follows_mouse_tests.rs"]
+mod focus_follows_mouse_tests;
 pub use source::{EventSource, EventWatch};
 pub use window_event::WindowEvent;
