@@ -19,5 +19,9 @@ pub use pointer_focus::{PointerFocus, PointerFocusFile, SavedFocus};
 #[cfg(test)]
 #[path = "event/tests/focus_follows_mouse_tests.rs"]
 mod focus_follows_mouse_tests;
+
+#[cfg(test)]
+#[path = "event/tests/focus_follows_mouse_failure_tests.rs"]
+mod focus_follows_mouse_failure_tests;
 pub use source::{EventSource, EventWatch};
 pub use window_event::WindowEvent;

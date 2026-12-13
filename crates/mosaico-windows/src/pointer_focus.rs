@@ -180,6 +180,24 @@ mod tests {
     }
 
     #[test]
+    fn a_setting_saved_before_the_system_restarted_is_not_put_back() {
+        // Arrange -- tracking changed in boot 7 ended with it, and the
+        // user may have set their own since.
+        let saved = Saved {
+            tracking: Tracking {
+                on: false,
+                raises: false,
+                delay_ms: 0,
+            },
+            boot: Some(7),
+        };
+
+        // Act / Assert
+        assert_eq!(saved.to_restore(Some(8)), None);
+        assert_eq!(saved.to_restore(Some(7)), Some(saved.tracking));
+    }
+
+    #[test]
     fn a_saved_setting_that_is_not_one_reads_as_none() {
         // Act / Assert
         assert_eq!(Saved::from_saved(&SavedFocus("{}".into())), None);
