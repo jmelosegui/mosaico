@@ -79,13 +79,24 @@ impl Saved {
 
     /// The tracking to put back during the boot `now`, with the system's
     /// tracking `current`: none when it was saved in another boot, since
-    /// what was changed then ended with it, nor when the user has turned
-    /// tracking off or made it raise windows since it was turned on, which
-    /// is theirs to keep.
+    /// what was changed then ended with it. Otherwise each part mosaico
+    /// changed is put back, unless the user changed it since: tracking
+    /// they turned off stays off, and raising they turned on stays on.
+    /// The delay has no setting of its own for the user to change, so it
+    /// is always put back.
     fn to_restore(self, now: Option<u64>, current: Tracking) -> Option<Tracking> {
-        let other_boot = matches!((self.boot, now), (Some(then), Some(now)) if then != now);
-        let as_left = current.on && !current.raises;
-        (!other_boot && as_left).then_some(self.tracking)
+        if matches!((self.boot, now), (Some(then), Some(now)) if then != now) {
+            return None;
+        }
+        Some(Tracking {
+            on: if current.on { self.tracking.on } else { false },
+            raises: if current.raises {
+                true
+            } else {
+                self.tracking.raises
+            },
+            delay_ms: self.tracking.delay_ms,
+        })
     }
 }
 
