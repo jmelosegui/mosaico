@@ -150,3 +150,12 @@ impl FakePlatform {
         windows
     }
 }
+
+impl FakePlatform {
+    /// Drops what the platform kept in the daemon's memory, as a daemon
+    /// that is killed does: the changes it held back are never posted, and
+    /// the next daemon knows nothing of what was posted before.
+    pub(crate) fn lose_daemon_memory(&self) {
+        self.shared.desktop.borrow_mut().frames = Default::default();
+    }
+}

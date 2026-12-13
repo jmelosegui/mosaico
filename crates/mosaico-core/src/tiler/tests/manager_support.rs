@@ -74,14 +74,14 @@ pub(in crate::tiler) fn tiled(manager: &TilingManager<FakePlatform>, mon: usize)
 
 /// A record of hidden windows in a directory of a test's own, removed
 /// with the directory when the test ends.
-pub(super) struct TempRecord {
+pub(crate) struct TempRecord {
     dir: PathBuf,
     path: PathBuf,
 }
 
 impl TempRecord {
     /// A record for `test`, with nothing in it yet.
-    pub(super) fn new(test: &str) -> Self {
+    pub(crate) fn new(test: &str) -> Self {
         let dir = std::env::temp_dir()
             .join("mosaico-manager-tests")
             .join(format!("{test}-{}", std::process::id()));
@@ -96,13 +96,13 @@ impl TempRecord {
     }
 
     /// The record, for a manager to keep or for a test to read.
-    pub(super) fn file(&self) -> HiddenFile {
+    pub(crate) fn file(&self) -> HiddenFile {
         HiddenFile::new(&self.path)
     }
 
     /// Deletes the record of the workspaces kept beside it, as a daemon
     /// from before that record leaves none.
-    pub(super) fn forget_session(&self) {
+    pub(crate) fn forget_session(&self) {
         let _ = fs::remove_file(self.path.with_file_name("session.json"));
     }
 }
