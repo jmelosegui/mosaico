@@ -113,3 +113,21 @@ fn a_window_whose_show_is_on_its_way_at_a_clean_stop_is_shown_by_the_next_daemon
     assert!(platform.window(1).visible);
     assert!(!record.file().load().contains(wid(1)), "still recorded");
 }
+
+#[test]
+fn a_window_still_hidden_after_its_show_leaves_the_record_once_it_shows_up() {
+    // Arrange -- the window gets to the hide, then the show, which leaves
+    // it hidden, and the daemon hears it.
+    let record = TempRecord::new("held-show-later");
+    let (platform, mut manager) = shown_behind_its_hide(&record);
+    platform.catch_up(1);
+    platform.edit(1, |w| w.visible = false);
+    manager.handle_event(&WindowEvent::LocationChanged { window: wid(1) });
+
+    // Act -- the window shows up after all, and says so.
+    platform.edit(1, |w| w.visible = true);
+    manager.handle_event(&WindowEvent::Restored { window: wid(1) });
+
+    // Assert
+    assert!(!record.file().load().contains(wid(1)), "still recorded");
+}
