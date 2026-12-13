@@ -139,3 +139,26 @@ fn a_reused_handle_is_left_alone() {
     );
     assert!(platform.window(1).cloaked);
 }
+
+#[test]
+fn a_window_the_next_daemon_fails_to_show_stays_recorded_for_the_one_after() {
+    // Arrange -- window 2 is hidden on workspace 2 as the daemon is
+    // killed, and the next one cannot hide windows that way, nor show
+    // them again.
+    let record = TempRecord::new("killed-show-fails");
+    let config = hiding(HidingBehaviour::Hide);
+    let platform = FakePlatform::new(1, &[(1, 0), (2, 0)]);
+    let mut manager = start(&platform, Some(record.file()), &config);
+    manager.handle_action(&Action::SendToWorkspace(2));
+    assert!(!platform.window(2).visible);
+    platform.lack(HidingBehaviour::Hide);
+
+    // Act
+    let _next = kill_and_restart(manager, &platform, &record, &config);
+
+    // Assert
+    assert!(
+        record.file().load().contains(wid(2)),
+        "dropped from the record"
+    );
+}

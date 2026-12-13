@@ -67,6 +67,10 @@ pub(super) struct Applier {
     hidden: HiddenWindows,
     /// Where `hidden` is kept, if the instance has a data directory.
     hidden_file: Option<HiddenFile>,
+    /// Windows in `hidden` shown again, which stay in it until the
+    /// platform caught up with them: a show it holds back is lost with
+    /// the daemon (`applier_hidden.rs`).
+    showing: HashSet<WindowId>,
     /// Windows moved on screen without waiting, whose next placement is
     /// made in full. See `run`.
     moved_on_screen: HashSet<WindowId>,

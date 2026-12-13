@@ -43,7 +43,7 @@ pub struct HiddenWindows {
 }
 
 impl HiddenWindows {
-    /// Updates the record for an effect the tiling manager just applied.
+    /// Updates the record for an effect the tiling manager applies.
     ///
     /// A hide adds the window, a show or a reveal removes it. `identity`
     /// looks up the window the effect is about, and is only called for a
@@ -68,6 +68,21 @@ impl HiddenWindows {
     /// changed.
     pub fn forget(&mut self, window: WindowId) -> bool {
         self.entries.remove(&window).is_some()
+    }
+
+    /// Whether `window` is recorded.
+    pub fn contains(&self, window: WindowId) -> bool {
+        self.entries.contains_key(&window)
+    }
+
+    /// How `window` was hidden, if it is recorded.
+    pub fn how(&self, window: WindowId) -> Option<HidingBehaviour> {
+        self.entries.get(&window).map(|&(how, _)| how)
+    }
+
+    /// Keeps only the windows `keep` says to.
+    pub fn retain(&mut self, mut keep: impl FnMut(WindowId) -> bool) {
+        self.entries.retain(|&window, _| keep(window));
     }
 
     /// Whether nothing is recorded.

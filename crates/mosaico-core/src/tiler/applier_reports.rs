@@ -87,5 +87,14 @@ impl Applier {
             }
             _ => {}
         }
+        // A window shown again leaves the record of hidden windows once it
+        // is shown, as it says it is or where it is (`applier_hidden.rs`).
+        if let WindowEvent::LocationChanged { window }
+        | WindowEvent::Restored { window }
+        | WindowEvent::Created { window }
+        | WindowEvent::Revealed { window } = *event
+        {
+            self.record_caught_up(window, platform);
+        }
     }
 }
