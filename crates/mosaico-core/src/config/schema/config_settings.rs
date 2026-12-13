@@ -166,7 +166,7 @@ pub const CONFIG_SETTINGS: &[SettingDescriptor] = &[
     setting(
         "mouse.focus_follows_mouse",
         "Focus follows mouse",
-        "Focus the window under the cursor without clicking.",
+        "Focus the window the cursor rests on, without clicking or raising it. Turns on the system's own setting for it while mosaico runs, and puts yours back when it stops.",
         SettingKind::Bool,
     ),
     setting(

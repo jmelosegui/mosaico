@@ -206,7 +206,9 @@ tracking (`SPI_SETACTIVEWINDOWTRACKING`), without raising the window
 in the user's profile, so even a record that is lost ends with the session.
 The record keeps the boot it was made in, and one from before the system
 restarted is dropped without changing anything, since the user may have set
-their own since.
+their own since. Within the boot, the user's setting is put back only while
+tracking is still on and still does not raise windows, as mosaico left it:
+one the user turned off or made raise windows meanwhile is theirs to keep.
 Windows' tracking does not move focus while a window is dragged, and
 focuses nothing for a bar, which never takes focus.
 

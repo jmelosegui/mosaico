@@ -38,6 +38,9 @@ pub struct SavedFocus(pub String);
 ///   will change that the user may have set, and `restore` puts that back
 ///   and stops focus following the pointer. A platform that changes
 ///   nothing of the user's saves an empty description.
+/// - `restore` undoes only what `enable` changed: when the user has
+///   changed it since, as by turning it off in the system's own settings,
+///   `restore` leaves it as they set it.
 /// - What `enable` changes does not outlive the user's session, so a
 ///   daemon that dies before `restore` does not leave it changed for
 ///   good. Within the session, `restore` of the saved description puts it
@@ -55,7 +58,7 @@ pub trait PointerFocus {
     fn enable(&self, delay: Duration) -> Result<()>;
 
     /// Puts back what `saved` describes, and stops focus following the
-    /// pointer.
+    /// pointer, unless the user has changed it since `enable`.
     fn restore(&self, saved: &SavedFocus) -> Result<()>;
 }
 

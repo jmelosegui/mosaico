@@ -10,7 +10,8 @@ pub struct MouseConfig {
     /// Move the cursor to the center of the focused window on
     /// keyboard navigation.
     pub follows_focus: bool,
-    /// Automatically focus the window under the cursor without clicking.
+    /// Focus the window the cursor rests on, without clicking or raising
+    /// it, through the system's own setting while mosaico runs.
     pub focus_follows_mouse: bool,
     /// A tiled window dropped on another tile of its monitor swaps places
     /// with it, and one dropped on another monitor joins its workspace

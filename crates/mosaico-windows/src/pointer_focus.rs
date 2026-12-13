@@ -77,14 +77,15 @@ impl Saved {
         Some(Self { tracking, boot })
     }
 
-    /// The tracking to put back during the boot `now`: none when it was
-    /// saved in another, since what was changed then ended with it, and
-    /// the user may have set their own since.
-    fn to_restore(self, now: Option<u64>) -> Option<Tracking> {
-        match (self.boot, now) {
-            (Some(then), Some(now)) if then != now => None,
-            _ => Some(self.tracking),
-        }
+    /// The tracking to put back during the boot `now`, with the system's
+    /// tracking `current`: none when it was saved in another boot, since
+    /// what was changed then ended with it, nor when the user has turned
+    /// tracking off or made it raise windows since it was turned on, which
+    /// is theirs to keep.
+    fn to_restore(self, now: Option<u64>, current: Tracking) -> Option<Tracking> {
+        let other_boot = matches!((self.boot, now), (Some(then), Some(now)) if then != now);
+        let as_left = current.on && !current.raises;
+        (!other_boot && as_left).then_some(self.tracking)
     }
 }
 
@@ -112,7 +113,8 @@ impl PointerFocus for WindowsPointerFocus {
                 "the saved setting is not one",
             )
         })?;
-        match saved.to_restore(boot_id()) {
+        let current = Saved::now()?.tracking;
+        match saved.to_restore(boot_id(), current) {
             Some(tracking) => apply(tracking),
             None => Ok(()),
         }
@@ -198,8 +200,55 @@ mod tests {
         };
 
         // Act / Assert
-        assert_eq!(saved.to_restore(Some(8)), None);
-        assert_eq!(saved.to_restore(Some(7)), Some(saved.tracking));
+        assert_eq!(saved.to_restore(Some(8), MOSAICOS), None);
+        assert_eq!(saved.to_restore(Some(7), MOSAICOS), Some(saved.tracking));
+    }
+
+    /// Tracking as mosaico turns it on.
+    const MOSAICOS: Tracking = Tracking {
+        on: true,
+        raises: false,
+        delay_ms: 150,
+    };
+
+    /// The user's tracking, off, saved in boot 7.
+    const USERS: Saved = Saved {
+        tracking: Tracking {
+            on: false,
+            raises: false,
+            delay_ms: 0,
+        },
+        boot: Some(7),
+    };
+
+    #[test]
+    fn tracking_as_mosaico_left_it_is_put_back() {
+        // Act / Assert
+        assert_eq!(USERS.to_restore(Some(7), MOSAICOS), Some(USERS.tracking));
+    }
+
+    #[test]
+    fn tracking_the_user_turned_off_since_is_left_alone() {
+        // Arrange -- the user turned it off in the system's settings.
+        let current = Tracking {
+            on: false,
+            ..MOSAICOS
+        };
+
+        // Act / Assert
+        assert_eq!(USERS.to_restore(Some(7), current), None);
+    }
+
+    #[test]
+    fn tracking_the_user_made_raise_windows_since_is_left_alone() {
+        // Arrange
+        let current = Tracking {
+            raises: true,
+            ..MOSAICOS
+        };
+
+        // Act / Assert
+        assert_eq!(USERS.to_restore(Some(7), current), None);
     }
 
     #[test]

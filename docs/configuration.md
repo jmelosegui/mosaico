@@ -167,9 +167,13 @@ pointer along. Clicking a window, or focusing it with `focus_follows_mouse`,
 leaves the pointer where it is. `focus_follows_mouse` (default `false`) has
 the system focus the window the pointer rests on for 150 ms, on any monitor,
 without raising it, and mosaico follows that focus as it follows a click. On
-Windows it turns on the system's active window tracking for the session, and
-puts back the user's own setting when it is turned off, when mosaico stops,
-or, after a crash, when mosaico next starts; see
+Windows it turns on the system's active window tracking ("Activate a window
+by hovering over it with the mouse") for the session, and puts back the
+user's own setting when it is turned off, when mosaico stops, or, after a
+crash, when mosaico next starts. Mosaico only undoes its own change: if the
+user turns the Windows setting off meanwhile, it stays off. With the option
+off, mosaico leaves the Windows setting alone, and follows the focus it gives
+as it follows a click; see
 [window-events.md](window-events.md#focus-follows-mouse). While the user
 drags a window, mosaico does not move the pointer: it goes where focus asked
 once the drag ends, unless focus has moved on without it by then, as a click
