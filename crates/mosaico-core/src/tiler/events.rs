@@ -4,7 +4,7 @@ use crate::WindowEvent;
 
 use crate::WindowId;
 
-use super::{Plan, Tiler};
+use super::{Effect, Plan, Tiler};
 
 impl Tiler {
     /// Handles a window event that is not an echo of our own effects.
@@ -85,13 +85,18 @@ impl Tiler {
                 }
             }
             // The pointer rests on a window on screen, on any monitor
-            // (#306).
+            // (#306). Focus is only asked of the system: the report of the
+            // window taking it moves the focus, monitor and border with it
+            // (`events_focus.rs`), and a system that refuses, as it may
+            // while the user works in another window, leaves them with the
+            // window that still has the keys.
             WindowEvent::MouseHover { window } => {
-                if let Some(mon) = self.monitor_showing(window)
-                    && self.focused_window != Some(window)
-                {
-                    self.focused_monitor = mon;
-                    self.focus_window(plan, window, true);
+                if self.monitor_showing(window).is_some() && self.focused_window != Some(window) {
+                    let move_cursor = false;
+                    plan.emit(Effect::Focus {
+                        window,
+                        move_cursor,
+                    });
                 }
             }
             WindowEvent::LocationChanged { window } => self.on_location_changed(plan, window),
