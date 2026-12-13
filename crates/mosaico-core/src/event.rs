@@ -2,19 +2,18 @@
 //!
 //! An [`EventSource`](crate::event::EventSource) reports what the
 //! platform observes, and
-//! [`FocusFollowsMouse`](crate::event::FocusFollowsMouse) reports where
-//! the pointer comes to rest.
+//! [`FocusFollowsMouse`](crate::event::FocusFollowsMouse) has the
+//! platform give focus to the window the pointer rests on.
 
 mod drag;
-mod hover;
+mod focus_follows_mouse;
 mod naming;
 mod pointer_focus;
-mod rest;
 mod source;
 mod window_event;
 
 pub use drag::{DragStart, Edges, Grab};
-pub use hover::{FocusFollowsMouse, MousePointer, POLL_INTERVAL, REST_POLLS};
+pub use focus_follows_mouse::{FOCUS_DELAY, FocusFollowsMouse};
 pub use pointer_focus::{PointerFocus, PointerFocusFile, SavedFocus};
 
 #[cfg(test)]

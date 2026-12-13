@@ -35,8 +35,6 @@ use crate::{Error, Result, WindowEvent};
 ///   and display events, with one exception: [`WindowEvent::Focused`]
 ///   reports are sent in the order the focus changed, whichever windows
 ///   they name, because the tiler follows the last one.
-/// - [`WindowEvent::MouseHover`] is never sent. It comes from
-///   [`FocusFollowsMouse`](super::FocusFollowsMouse).
 /// - A kind of event the platform cannot observe is left out, never made
 ///   up, and the implementation's docs say which. Where a variant has a
 ///   fallback, its docs say what to report instead.

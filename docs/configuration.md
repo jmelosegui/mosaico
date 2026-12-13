@@ -164,16 +164,16 @@ The `[mouse]` section ties the pointer to focus. `follows_focus` (default
 mosaico moves focus itself: on keyboard navigation, a workspace switch, or a
 new window it takes in, for example. Moving the focused window takes the
 pointer along. Clicking a window, or focusing it with `focus_follows_mouse`,
-leaves the pointer where it is. `focus_follows_mouse` (default `false`)
-focuses a window once the pointer has rested on it for three polls in a row,
-100 ms apart, if the window is managed and on the focused monitor's active
-workspace; see [window-events.md](window-events.md#focus-follows-mouse).
-While the user drags a window, mosaico moves the pointer for neither, and
-focus follows mouse rests: the pointer goes where focus asked once the drag
-ends, unless focus has moved on without it by then, as a click or the wheel
-on the status bar moves it, and a window the pointer comes to rest on
-meanwhile is not focused, though the next one it rests on after the drop
-is.
+leaves the pointer where it is. `focus_follows_mouse` (default `false`) has
+the system focus the window the pointer rests on for 150 ms, on any monitor,
+without raising it, and mosaico follows that focus as it follows a click. On
+Windows it turns on the system's active window tracking for the session, and
+puts back the user's own setting when it is turned off, when mosaico stops,
+or, after a crash, when mosaico next starts; see
+[window-events.md](window-events.md#focus-follows-mouse). While the user
+drags a window, mosaico does not move the pointer: it goes where focus asked
+once the drag ends, unless focus has moved on without it by then, as a click
+or the wheel on the status bar moves it.
 
 `drag_to_swap` (default `true`) turns the drags the user makes into layout
 changes. A tiled window dragged by its title bar and dropped on another tile

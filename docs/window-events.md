@@ -14,14 +14,14 @@ WinEvent hooks and a hidden window that receives broadcasts.
 | `crates/mosaico-core/src/event/window_event.rs` | `WindowEvent` and what each variant promises |
 | `crates/mosaico-core/src/event/drag.rs` | `DragStart`, `Grab` and `Edges` -- what the start of a drag carries |
 | `crates/mosaico-core/src/event/source.rs` | `EventSource` contract and `EventWatch` |
-| `crates/mosaico-core/src/event/hover.rs` | `MousePointer` contract and `FocusFollowsMouse` |
-| `crates/mosaico-core/src/event/rest.rs` | `HoverTracker` -- when the pointer has come to rest |
+| `crates/mosaico-core/src/event/pointer_focus.rs` | `PointerFocus` contract and `PointerFocusFile`, the record of what it changed |
+| `crates/mosaico-core/src/event/focus_follows_mouse.rs` | `FocusFollowsMouse` -- turning it on and putting back the user's setting |
 | `crates/mosaico-windows/src/event_source.rs` | `WindowsEventSource` and its Win32 notes |
 | `crates/mosaico-windows/src/event_source_hooks.rs` | The two `SetWinEventHook` hooks and their callback |
 | `crates/mosaico-windows/src/event_source_sink.rs` | The hidden window for `WM_DISPLAYCHANGE` and `WM_SETTINGCHANGE` |
 | `crates/mosaico-windows/src/event.rs` | `translate()` and `translate_broadcast()` -- Win32 values to `WindowEvent` |
 | `crates/mosaico-windows/src/drag_facts.rs` | What the start and the end of a drag carry, read in the hook |
-| `crates/mosaico-windows/src/pointer.rs` | `WindowsPointer` -- the window under the pointer |
+| `crates/mosaico-windows/src/pointer_focus.rs` | `WindowsPointerFocus` -- the system's active window tracking |
 | `crates/mosaico-windows/src/message_thread.rs` | `MessageThread` -- a thread with a message queue |
 
 ## WindowEvent Variants
@@ -32,7 +32,6 @@ WinEvent hooks and a hidden window that receives broadcasts.
 | `Destroyed { window }` | A window is closed and no longer exists |
 | `Hidden { window }` | A window is hidden, but not necessarily closed: it stops being shown without being minimized, including a window that closes while shown (just before `Destroyed`). May be reported for a window that stays on screen |
 | `Focused { window }` | A window becomes the active one, including when the tiler focused it |
-| `MouseHover { window }` | The pointer came to rest on a window (focus-follows-mouse only) |
 | `MoveStarted { window, start }` | The user starts dragging a window to a new place or size; `Moved` follows when the drag ends. `start` says what the pointer holds the window by, where the window is, whether it is maximized and where the pointer is, as the platform saw the drag start |
 | `Moved { window, pointer }` | The user finishes dragging a window to a new place or size, with where the pointer is as the platform saw the drag end |
 | `Minimized { window }` | A window is minimized |
@@ -183,22 +182,26 @@ Window state change in OS
 
 ## Focus-Follows-Mouse
 
-`MouseHover` does not come from the event source. While `focus_follows_mouse`
-is on, `FocusFollowsMouse` polls a `MousePointer` every 100 ms on a thread of
-its own, and reports a window once the pointer has stayed on it for 3 polls
-in a row, and only once until the pointer moves to another window. A poll
-that finds no window is skipped. Turning the setting off in `config.toml`
-stops the thread, and turning it back on starts a new one. On Windows the
-pointer is read with `GetCursorPos`, `WindowFromPoint` and
-`GetAncestor(GA_ROOT)`. While the bar takes the pointer, a pointer resting on
-what it draws finds the bar, which the tiler does not manage, so it focuses
-nothing; a bar that lets the pointer through, over a maximized window or with
-the bar's `[mouse] enabled = false`, finds the window under it, as before.
+Focus-follows-mouse is the platform's, not mosaico's: while
+`focus_follows_mouse` is on, the platform's `PointerFocus` gives focus to the
+window the pointer rests on for `FOCUS_DELAY` (150 ms), on any monitor and
+whether or not the daemon has the keyboard, and reports it as `Focused` like
+any other focus change, which the tiler follows. Nothing polls the pointer.
 
-Focus-follows-mouse rests while the user drags any window, tiled or not: the
-tiling manager drops each report until the window is let go
-(`applier_reports.rs`), as a focus change then would reach the system's move
-or size loop. The next report once the window is let go applies as usual.
+`FocusFollowsMouse` (core) decides when. Turning it on asks the platform
+what it will change of the user's (`PointerFocus::save`), writes that to
+`pointer-focus.json` in the instance's data directory, and only then turns
+it on. Turning it off in `config.toml`, or stopping the daemon, puts the
+user's setting back and deletes the record. A daemon that dies with it on
+leaves the record, and the next one puts the setting back as it starts.
+
+On Windows, `WindowsPointerFocus` turns on the system's active window
+tracking (`SPI_SETACTIVEWINDOWTRACKING`), without raising the window
+(`SPI_SETACTIVEWNDTRKZORDER`) and with the delay as its timeout
+(`SPI_SETACTIVEWNDTRKTIMEOUT`). It changes them for the session only, never
+in the user's profile, so even a record that is lost ends with the session.
+Windows' tracking does not move focus while a window is dragged, and
+focuses nothing for a bar, which never takes focus.
 
 ## How Events Drive Tiling
 
@@ -208,7 +211,6 @@ or size loop. The next report once the window is let go applies as usual.
 | `Destroyed` | Remove window from workspace, re-tile |
 | `Hidden` | Remove the window, if it is really no longer visible, and stop its transition then |
 | `Focused` | Update focus tracking, show/reposition border; another window taking focus, other than by the tiler's doing, ends a drag |
-| `MouseHover` | Focus the window, if it is managed and on the active workspace; dropped while windows move and while the user drags a window, and not repeated until the pointer moves to another window. That rarely matters: a report takes 3 polls, at least 200 ms, longer than a default 180 ms transition, so a window sliding under a pointer at rest is usually reported only once it stops |
 | `MoveStarted` | Stop the window's transition, if it is moving, drop what is held back for it, and leave the pointer alone until the drag ends. A tiled window keeps its slot, but nothing places it until the drag ends, whatever the user does with the keyboard or the bars meanwhile, and its border is hidden once the window has left where it started; the layout changes then, with `Moved` |
 | `Moved` | Drop the window whose drag the tiler followed where the pointer is, with `[mouse] drag_to_swap`; otherwise detect monitor reassignment of a window on a workspace on screen, re-tile if needed (see [tiling-layout.md](tiling-layout.md#dragging-windows)) |
 | `Minimized` | Remove from workspace, re-tile, and stop the window's transition, if it is really minimized |
@@ -238,7 +240,9 @@ layout.
 
 - **Platform-agnostic event enum and contract** in `mosaico-core` keep the
   tiling logic free of Win32 dependencies. A future Linux implementation
-  would implement `EventSource` and `MousePointer` with X11 or Wayland events.
+  would implement `EventSource` with X11 or Wayland events, and
+  `PointerFocus` with what its window manager offers, or fail it as
+  unsupported.
 - **`OBJID_WINDOW` filter** is essential -- without it, every scrollbar
   scroll, button highlight, and caret blink would trigger event processing.
 - **`WINEVENT_SKIPOWNPROCESS`** prevents the border overlay window from
@@ -252,6 +256,5 @@ layout.
   GPU-accelerated applications report a hide while they recreate their
   surface and stay on screen. The tiler checks visibility before it removes
   the window.
-- **Window events, hotkeys and focus-follows-mouse run on separate
-  threads**, so each can be implemented on its own, and a flood of window
+- **Window events and hotkeys run on separate threads**, so each can be implemented on its own, and a flood of window
   events cannot hold a hotkey back.

@@ -80,7 +80,6 @@ fn other_events_are_never_dropped_or_reordered() {
         WindowEvent::moved(wid(2)),
         WindowEvent::Minimized { window: wid(1) },
         WindowEvent::Restored { window: wid(1) },
-        WindowEvent::MouseHover { window: wid(2) },
         WindowEvent::Hidden { window: wid(3) },
         WindowEvent::Destroyed { window: wid(2) },
         WindowEvent::WorkAreaChanged,

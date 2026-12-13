@@ -224,22 +224,3 @@ fn restoring_the_focused_window_from_maximized_snaps_it_back() {
             .any(|e| matches!(e, Effect::Place { window, .. } if *window == wid(1)))
     );
 }
-
-#[test]
-fn hovering_a_window_focuses_it_without_moving_the_cursor() {
-    // Arrange
-    let settings = Settings {
-        mouse_follows_focus: true,
-        ..Settings::with_gap(8)
-    };
-    let mut h = Harness::with_settings(settings, 1, &[(1, 0), (2, 0)]);
-
-    // Act
-    let effects = h.event(WindowEvent::MouseHover { window: wid(2) }).to_vec();
-
-    // Assert
-    assert!(effects.contains(&Effect::Focus {
-        window: wid(2),
-        move_cursor: false
-    }));
-}

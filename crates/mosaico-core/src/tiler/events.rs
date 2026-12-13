@@ -84,13 +84,6 @@ impl Tiler {
                     self.try_adopt(plan, window);
                 }
             }
-            WindowEvent::MouseHover { window } => {
-                if self.is_managed_on_active_workspace(window)
-                    && self.focused_window != Some(window)
-                {
-                    self.focus_window(plan, window, true);
-                }
-            }
             WindowEvent::LocationChanged { window } => self.on_location_changed(plan, window),
             WindowEvent::DisplayChanged | WindowEvent::WorkAreaChanged => {}
         }

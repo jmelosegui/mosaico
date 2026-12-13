@@ -1,6 +1,6 @@
 //! The pointer a drag holds through the focus changes the tiler makes
 //! without it, as a click on the bar of another monitor, and their
-//! reports, and focus follows mouse while a window is held.
+//! reports.
 
 use crate::action::Origin;
 use crate::event::{DragStart, Edges, Grab};
@@ -76,26 +76,6 @@ fn a_bar_moving_focus_mid_resize_leaves_the_pointer_held_through_its_report() {
     assert!(!moves_pointer(&held), "{held:?}");
     let at = platform.window(2).rect;
     assert!(dropped.contains(&centered_on(at)), "{dropped:?}");
-}
-
-#[test]
-fn focus_follows_mouse_waits_until_the_held_window_is_let_go() {
-    // Arrange -- window 1 held by its title bar.
-    let (platform, mut manager) = holding(Grab::TitleBar);
-
-    // Act -- the pointer rests on window 2 while window 1 is held, then
-    // again once it is let go.
-    manager.handle_event(&WindowEvent::MouseHover { window: wid(2) });
-    manager.flush_pending();
-    let held = platform.take_calls();
-    manager.handle_event(&WindowEvent::moved(wid(1)));
-    manager.handle_event(&WindowEvent::MouseHover { window: wid(2) });
-    manager.flush_pending();
-    let after = platform.take_calls();
-
-    // Assert
-    assert!(!held.contains(&Call::Focus(wid(2))), "{held:?}");
-    assert!(after.contains(&Call::Focus(wid(2))), "{after:?}");
 }
 
 #[test]

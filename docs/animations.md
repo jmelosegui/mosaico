@@ -541,8 +541,8 @@ monitor keeps the caller waiting as it is placed, each way a motion ends, a
 display change
 that keeps the targets, borders drawn once a posted placement lands, on a
 report or once the wait for it is over, transitions turned off while windows
-are still posted to, the view of posted shows, hides and minimizes, the
-pointer and hover. Through a test hook on the applier, they check what the
+are still posted to, the view of posted shows, hides and minimizes, and the
+pointer. Through a test hook on the applier, they check what the
 log is told: of a swap; of each step, before its first frame and before the
 next step; of a step whose last motion a later step turns; of each way a
 motion ends, by what the user, its application or the system did, as a

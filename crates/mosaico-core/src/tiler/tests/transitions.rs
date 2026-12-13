@@ -30,8 +30,6 @@ mod held_tests;
 mod hidden_tests;
 #[path = "motion_hiding_tests.rs"]
 mod hiding_tests;
-#[path = "motion_hover_tests.rs"]
-mod hover_tests;
 #[path = "motion_kept_border_tests.rs"]
 mod kept_border_tests;
 #[path = "motion_land_tests.rs"]

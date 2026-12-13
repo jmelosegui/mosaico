@@ -12,7 +12,6 @@ use crate::files::WindowsFiles;
 use crate::hotkey_thread::WindowsHotkeySource;
 use crate::launcher::ShellLauncher;
 use crate::opener::ShellOpener;
-use crate::pointer::WindowsPointer;
 use crate::pointer_focus::WindowsPointerFocus;
 use crate::process::WindowsProcesses;
 use crate::tray::WindowsTraySource;
@@ -65,8 +64,7 @@ impl Inputs {
             focus_follows_mouse: FocusFollowsMouse::new(
                 WindowsPointerFocus,
                 Instance::current().map(PointerFocusFile::for_instance),
-            )
-            .polling(WindowsPointer, senders.events),
+            ),
             tray: Tray::new(WindowsTraySource, senders.tray, version),
             tray_paths,
             reloader: ConfigReloader::new(store),
@@ -135,7 +133,8 @@ impl Inputs {
     /// cannot be turned on, the daemon goes on without it.
     pub(super) fn set_focus_follows_mouse(&mut self, enabled: bool) {
         if let Err(e) = self.focus_follows_mouse.set_enabled(enabled) {
-            mosaico_core::log_warn!("Could not turn on focus-follows-mouse: {e}");
+            let turn = if enabled { "on" } else { "off" };
+            mosaico_core::log_warn!("Could not turn {turn} focus-follows-mouse: {e}");
         }
     }
 

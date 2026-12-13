@@ -62,15 +62,6 @@ pub enum WindowEvent {
         window: WindowId,
     },
 
-    /// The pointer came to rest on a window.
-    ///
-    /// Sent by [`FocusFollowsMouse`](super::FocusFollowsMouse), never by an
-    /// [`EventSource`](super::EventSource).
-    MouseHover {
-        /// The window.
-        window: WindowId,
-    },
-
     /// The user started moving or resizing a window by dragging it.
     ///
     /// Reported once, when the drag starts, and followed by

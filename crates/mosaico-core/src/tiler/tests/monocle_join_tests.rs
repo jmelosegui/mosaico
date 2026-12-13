@@ -82,12 +82,12 @@ fn a_window_that_lands_where_the_monocle_window_was_sent_away_keeps_focus() {
 }
 
 #[test]
-fn a_window_focused_by_pointing_at_it_keeps_focus_through_a_display_change() {
+fn a_window_the_user_focuses_keeps_focus_through_a_display_change() {
     // Arrange -- window 2 lands where the monocle window was sent away,
-    // and the user points at it, which focuses it.
+    // and the user focuses it.
     let mut h = monocle_window_sent_away();
     connect_all_but(&mut h, 3, &[1, 2]);
-    h.event(WindowEvent::MouseHover { window: wid(2) });
+    h.event(WindowEvent::Focused { window: wid(2) });
 
     // Act -- a third monitor connects, and no window moves.
     connect_all_but(&mut h, 3, &[1]);
