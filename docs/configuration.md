@@ -166,8 +166,8 @@ new window it takes in, for example. Moving the focused window takes the
 pointer along. Clicking a window, or focusing it with `focus_follows_mouse`,
 leaves the pointer where it is. `focus_follows_mouse` (default `false`)
 focuses a window once the pointer has rested on it for three polls in a row,
-100 ms apart, if the window is managed and on the focused monitor's active
-workspace; see [window-events.md](window-events.md#focus-follows-mouse).
+100 ms apart, if the window is managed and on the workspace on screen of any
+monitor; see [window-events.md](window-events.md#focus-follows-mouse).
 While the user drags a window, mosaico moves the pointer for neither, and
 focus follows mouse rests: the pointer goes where focus asked once the drag
 ends, unless focus has moved on without it by then, as a click or the wheel
