@@ -29,7 +29,6 @@ impl<P: Platform> TilingManager<P> {
         self.applier.finish_motions(&mut self.platform, now);
         self.step(Input::Shutdown);
         self.platform.control().post_all_held();
-        self.applier.record_all_posted();
     }
 
     /// Applies a new layout, border, mouse and animation config, then

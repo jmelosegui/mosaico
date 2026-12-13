@@ -75,6 +75,16 @@ impl HiddenWindows {
         self.entries.contains_key(&window)
     }
 
+    /// How `window` was hidden, if it is recorded.
+    pub fn how(&self, window: WindowId) -> Option<HidingBehaviour> {
+        self.entries.get(&window).map(|&(how, _)| how)
+    }
+
+    /// Keeps only the windows `keep` says to.
+    pub fn retain(&mut self, mut keep: impl FnMut(WindowId) -> bool) {
+        self.entries.retain(|&window, _| keep(window));
+    }
+
     /// Whether nothing is recorded.
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
