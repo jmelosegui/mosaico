@@ -264,3 +264,18 @@ fn hovering_a_window_on_another_monitor_focuses_it() {
         "{effects:?}"
     );
 }
+
+#[test]
+fn a_hover_focus_the_system_refuses_leaves_focus_where_it_is() {
+    // Arrange -- window 1 has focus on monitor 1, window 2 is on screen on
+    // monitor 2.
+    let mut h = Harness::new(2, &[(1, 0), (2, 1)]);
+    h.event(WindowEvent::Focused { window: wid(1) });
+
+    // Act -- the pointer rests on window 2, and the system never reports
+    // it taking focus, as when it refuses.
+    h.event(WindowEvent::MouseHover { window: wid(2) });
+
+    // Assert -- the keys are still with window 1.
+    assert_eq!(h.tiler.focused_window(), Some(wid(1)));
+}
