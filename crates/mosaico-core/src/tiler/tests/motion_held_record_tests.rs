@@ -6,7 +6,7 @@ use crate::id::wid;
 use crate::tiler::tests::manager_support::{TempRecord, start};
 use crate::{Action, WindowEvent};
 
-use super::{FakePlatform, animated, settle, swap};
+use super::{FakePlatform, Manager, animated, land_prompt, settle, swap};
 
 #[test]
 fn a_window_whose_show_was_held_back_as_the_daemon_dies_is_shown_by_the_next_one() {
@@ -39,4 +39,50 @@ fn a_window_whose_show_was_held_back_as_the_daemon_dies_is_shown_by_the_next_one
 
     // Assert
     assert!(platform.window(1).visible, "left hidden for good");
+}
+
+/// Windows 1 and 2 swap, and window 1 reports getting there; then
+/// workspace 2 is put on screen, which posts window 1's hide, and
+/// workspace 1 again, which holds its show back behind the hide.
+fn shown_behind_its_hide(record: &TempRecord) -> (FakePlatform, Manager) {
+    let mut config = animated();
+    config.layout.hiding = HidingBehaviour::Hide;
+    config.workspaces.mode = WorkspaceMode::PerMonitor;
+    let platform = FakePlatform::new(1, &[(1, 0), (2, 0)]);
+    let mut manager = start(&platform, Some(record.file()), &config);
+    platform.give_focus(1);
+    manager.handle_event(&WindowEvent::Focused { window: wid(1) });
+    swap(&mut manager);
+    settle(&platform, &mut manager);
+    manager.handle_action(&Action::GoToWorkspace(2));
+    manager.handle_action(&Action::GoToWorkspace(1));
+    (platform, manager)
+}
+
+#[test]
+fn a_window_whose_show_was_held_back_leaves_the_record_once_it_is_shown() {
+    // Arrange
+    let record = TempRecord::new("held-show-landed");
+    let (platform, mut manager) = shown_behind_its_hide(&record);
+    assert!(record.file().load().contains(wid(1)), "never recorded");
+
+    // Act -- the window gets to the hide, then the show, and reports both.
+    land_prompt(&platform, &mut manager);
+
+    // Assert
+    assert!(platform.window(1).visible);
+    assert!(!record.file().load().contains(wid(1)), "still recorded");
+}
+
+#[test]
+fn a_window_whose_show_was_held_back_leaves_the_record_on_a_clean_stop() {
+    // Arrange
+    let record = TempRecord::new("held-show-stop");
+    let (_platform, mut manager) = shown_behind_its_hide(&record);
+
+    // Act -- the daemon stops cleanly, which posts what it held back.
+    manager.restore_all_windows();
+
+    // Assert
+    assert!(!record.file().load().contains(wid(1)), "still recorded");
 }

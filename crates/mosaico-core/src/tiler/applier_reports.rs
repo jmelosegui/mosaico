@@ -72,6 +72,7 @@ impl Applier {
             WindowEvent::LocationChanged { window } => {
                 platform.control().reported(window);
                 self.landed(window, platform, now);
+                self.record_caught_up(window, platform);
             }
             WindowEvent::MoveStarted { window, .. } => {
                 posted.sent.remove(&window);

@@ -29,8 +29,9 @@ pub fn apply_window_effect(effect: &Effect, desktop: &dyn Desktop, windows: &dyn
             }
         }
         Effect::Hide { window, how } => report("hide", window, windows.hide(window, how)),
-        Effect::Show { window, how } => report("show", window, windows.show(window, how)),
-        Effect::Reveal { window } => report("reveal", window, windows.reveal(window)),
+        Effect::Show { .. } | Effect::Reveal { .. } => {
+            show(effect, windows);
+        }
         Effect::Focus {
             window,
             move_cursor,
@@ -109,4 +110,18 @@ pub(super) fn report(what: &str, window: WindowId, result: crate::Result<()>) {
     if let Err(e) = result {
         crate::log_debug!("{} {} failed: {}", what, window, e);
     }
+}
+
+/// Carries out `effect` through `windows` if it is a show or a reveal,
+/// logging a failure. Returns whether it was made: a window it failed to
+/// show is as it was.
+pub(super) fn show(effect: &Effect, windows: &dyn WindowControl) -> bool {
+    let (what, window, result) = match *effect {
+        Effect::Show { window, how } => ("show", window, windows.show(window, how)),
+        Effect::Reveal { window } => ("reveal", window, windows.reveal(window)),
+        _ => return false,
+    };
+    let made = result.is_ok();
+    report(what, window, result);
+    made
 }
