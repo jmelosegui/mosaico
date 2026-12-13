@@ -84,10 +84,13 @@ impl Tiler {
                     self.try_adopt(plan, window);
                 }
             }
+            // The pointer rests on a window on screen, on any monitor
+            // (#306).
             WindowEvent::MouseHover { window } => {
-                if self.is_managed_on_active_workspace(window)
+                if let Some(mon) = self.monitor_showing(window)
                     && self.focused_window != Some(window)
                 {
+                    self.focused_monitor = mon;
                     self.focus_window(plan, window, true);
                 }
             }
