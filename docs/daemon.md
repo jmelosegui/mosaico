@@ -494,7 +494,10 @@ keeps a record of every window hidden by switching
 show effects are applied and deleted once nothing is hidden. A window is
 recorded before it is hidden, so a daemon that dies in between still leaves
 it in the record (#298); a window is hidden even when the record cannot be
-written, which is only logged. On startup,
+written, which is only logged. A window shown again stays in the record until
+the platform has caught up with it: a show held back behind a hide posted to
+the window dies with the daemon while the hide still lands (#303). One that
+could not be shown stays recorded. On startup,
 before enumerating windows, `TilingManager::new` shows each recorded window
 the way it was hidden, then clears the record. Window handles can be reused,
 so an entry is only restored if the window still has the recorded process id
