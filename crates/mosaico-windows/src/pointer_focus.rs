@@ -227,28 +227,53 @@ mod tests {
         assert_eq!(USERS.to_restore(Some(7), MOSAICOS), Some(USERS.tracking));
     }
 
+    /// The user's own tracking, on, raising windows after 400 ms, saved in
+    /// boot 7.
+    const USERS_OWN: Saved = Saved {
+        tracking: Tracking {
+            on: true,
+            raises: true,
+            delay_ms: 400,
+        },
+        boot: Some(7),
+    };
+
     #[test]
-    fn tracking_the_user_turned_off_since_is_left_alone() {
+    fn tracking_the_user_turned_off_since_stays_off_and_the_rest_is_put_back() {
         // Arrange -- the user turned it off in the system's settings.
         let current = Tracking {
             on: false,
             ..MOSAICOS
         };
 
-        // Act / Assert
-        assert_eq!(USERS.to_restore(Some(7), current), None);
+        // Act
+        let restored = USERS_OWN.to_restore(Some(7), current);
+
+        // Assert -- the delay and the raising mosaico set are theirs again.
+        let expected = Tracking {
+            on: false,
+            ..USERS_OWN.tracking
+        };
+        assert_eq!(restored, Some(expected));
     }
 
     #[test]
-    fn tracking_the_user_made_raise_windows_since_is_left_alone() {
+    fn raising_the_user_turned_on_since_stays_on_and_the_rest_is_put_back() {
         // Arrange
         let current = Tracking {
             raises: true,
             ..MOSAICOS
         };
 
-        // Act / Assert
-        assert_eq!(USERS.to_restore(Some(7), current), None);
+        // Act
+        let restored = USERS.to_restore(Some(7), current);
+
+        // Assert
+        let expected = Tracking {
+            raises: true,
+            ..USERS.tracking
+        };
+        assert_eq!(restored, Some(expected));
     }
 
     #[test]
