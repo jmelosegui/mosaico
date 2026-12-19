@@ -39,28 +39,54 @@ impl Tiler {
         }
         let left_alone = std::mem::take(&mut self.pause.left_alone);
         // The windows heard of first, then any whose reports were missed.
-        let mut taken = 0;
+        let mut taken = Vec::new();
         for window in left_alone.into_iter().chain(plan.windows_on_screen()) {
             if self.take_in_after_pause(plan, window) {
-                taken += 1;
+                taken.push(window);
             }
         }
-        crate::log_info!("Resumed: took in {taken} windows opened while paused");
+        crate::log_info!(
+            "Resumed: took in {} windows opened while paused",
+            taken.len()
+        );
+        let focused = plan.focused();
+        if let Some(window) = focused.filter(|w| taken.contains(w)) {
+            self.fill_monocle_with(window);
+        }
         self.retile_all(plan);
-        if let Some(window) = plan.focused()
+        if let Some(window) = focused
             && self.find_managed(window).is_some()
         {
             self.on_focused(plan, window);
         }
     }
 
+    /// Makes `window`, taken in on resume with focus, the window that
+    /// fills its workspace when that is in monocle, as it would be had it
+    /// opened while running.
+    fn fill_monocle_with(&mut self, window: WindowId) {
+        let Some((mi, wi)) = self.find_tiled(window) else {
+            return;
+        };
+        let ws = &mut self.monitors[mi].workspaces[wi];
+        if ws.monocle() {
+            ws.set_monocle_window(Some(window));
+        }
+    }
+
     /// Whether the tiler is paused, so `window` must not be taken in now.
-    /// A window not managed yet is remembered, to be looked at on resume.
-    pub(super) fn held_by_pause(&mut self, window: WindowId) -> bool {
+    /// A window not managed yet that the rules would manage is
+    /// remembered, to be looked at on resume. Windows the platform rules
+    /// out, such as the hidden helpers applications create, are not, so
+    /// a long pause does not pile them up.
+    pub(super) fn held_by_pause(&mut self, plan: &Plan, window: WindowId) -> bool {
         if !self.pause.on {
             return false;
         }
-        if self.find_managed(window).is_none() && !self.pause.left_alone.contains(&window) {
+        if self.find_managed(window).is_none()
+            && self.passes_tiling_rules(plan, window)
+            && !self.pause.left_alone.contains(&window)
+        {
             crate::log_debug!("paused: {} left where it is", window);
             self.pause.left_alone.push(window);
         }

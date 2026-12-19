@@ -45,7 +45,7 @@ impl Tiler {
             self.float_moved(plan, window);
             return;
         }
-        if self.held_by_pause(window) {
+        if self.held_by_pause(plan, window) {
             return;
         }
         let old = self.owning_monitor(window);
@@ -90,7 +90,7 @@ impl Tiler {
         // Rejections are not cached here: this runs for title changes,
         // which some applications report for child elements under the
         // parent window before the parent is ready.
-        if !self.is_tileable(plan, window) || self.held_by_pause(window) {
+        if !self.is_tileable(plan, window) || self.held_by_pause(plan, window) {
             return;
         }
         // A new window may set its title or take focus before its show
@@ -121,7 +121,7 @@ impl Tiler {
     /// on (see `new_window_monitor`), so new windows appear where the
     /// user is working, and focuses it.
     pub(super) fn add_and_focus(&mut self, plan: &mut Plan, window: WindowId) {
-        if self.held_by_pause(window) {
+        if self.held_by_pause(plan, window) {
             return;
         }
         self.opening.remove(&window);
