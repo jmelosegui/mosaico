@@ -117,6 +117,8 @@ mod move_tests;
 mod new_window_monitor_tests;
 #[path = "tests/orders_tests.rs"]
 mod orders_tests;
+#[path = "tests/pause_tests.rs"]
+mod pause_tests;
 #[path = "tests/pipeline_tests.rs"]
 mod pipeline_tests;
 #[path = "tests/posted_move_tests.rs"]
