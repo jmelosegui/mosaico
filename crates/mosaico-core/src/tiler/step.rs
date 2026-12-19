@@ -25,16 +25,19 @@ impl Tiler {
         // Every action, from a key, a command or a bar, and a display
         // change, from when it is noted, leave where a dragged window lands
         // to its end, and the tiler stopping ends the drag (`drag_end.rs`)
-        // and leaves the tiles it laid out live where they are.
-        if matches!(
-            input,
-            Input::Action(..)
-                | Input::Raise(_)
-                | Input::Order(_)
-                | Input::Pause(_)
-                | Input::DisplayChanging
-                | Input::Displays { .. }
-        ) {
+        // and leaves the tiles it laid out live where they are. So does a
+        // pause or a resume, but not one that changes nothing.
+        let pause_changes = matches!(input, Input::Pause(paused) if paused != self.paused());
+        if pause_changes
+            || matches!(
+                input,
+                Input::Action(..)
+                    | Input::Raise(_)
+                    | Input::Order(_)
+                    | Input::DisplayChanging
+                    | Input::Displays { .. }
+            )
+        {
             self.interrupt_drag(&mut plan);
         } else if let Input::Shutdown = input {
             self.end_drag(&mut plan);
