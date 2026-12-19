@@ -38,9 +38,9 @@ impl Drift {
 impl Tiler {
     /// Puts `window` back in its slot when it reported being away from it
     /// on its own: tiled on the workspace on screen, in view, neither
-    /// maximized nor filling its monitor, and with no placement of the
-    /// tiler's still on its way to it. Nothing is followed while the user
-    /// drags a window, which lays tiles out live.
+    /// maximized nor filling a monitor, whichever it went to, and with no
+    /// placement of the tiler's still on its way to it. Nothing is followed
+    /// while the user drags a window, which lays tiles out live.
     ///
     /// A window that starts where its slot starts is in place, whatever its
     /// size: a console sizes itself to whole text cells, and some windows
@@ -53,14 +53,15 @@ impl Tiler {
         let Some((idx, ws)) = self.find_tiled(window) else {
             return;
         };
-        let mon = &self.monitors[idx];
-        if ws != mon.active_workspace || !plan.is_visible(window) || plan.is_minimized(window) {
+        let on_screen = ws == self.monitors[idx].active_workspace;
+        if !on_screen || !plan.is_visible(window) || plan.is_minimized(window) {
             return;
         }
         let Some(rect) = plan.rect(window) else {
             return;
         };
-        if fills(mon, plan.is_maximized(window), Some(rect)) {
+        let maximized = plan.is_maximized(window);
+        if (self.monitors.iter()).any(|mon| fills(mon, maximized, Some(rect))) {
             return;
         }
         let Some(slot) = self.slot_of(idx, window) else {
