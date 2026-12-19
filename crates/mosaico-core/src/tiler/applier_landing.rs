@@ -61,8 +61,9 @@ impl Applier {
     }
 
     /// Whether a placement of `window` is still on its way to it: held
-    /// back, moving it through frames, posted and still to land, or behind
-    /// something posted to it that `control` has not seen it get to.
+    /// back, moving it through frames, stopped by a display change and
+    /// still to be placed at its target, posted and still to land, or
+    /// behind something posted to it that `control` has not seen it get to.
     pub(super) fn placement_on_its_way(
         &self,
         window: WindowId,
@@ -70,6 +71,7 @@ impl Applier {
     ) -> bool {
         self.held.holds_placement(window)
             || self.transitions.motions.is_moving(window)
+            || self.is_stopped(window)
             || self.is_landing(window)
             || !control.caught_up(window)
     }
