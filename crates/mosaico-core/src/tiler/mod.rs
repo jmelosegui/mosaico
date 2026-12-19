@@ -46,6 +46,7 @@ mod navigation;
 mod navigation_helpers;
 mod new_window_monitor;
 mod orders;
+mod pause;
 mod placement;
 mod plan;
 mod platform;
@@ -151,6 +152,8 @@ pub struct Tiler {
     opening: HashSet<WindowId>,
     min_sizes: min_sizes::MinSizes,
     floats: floating::Floats,
+    /// Whether the tiler is paused, leaving the desktop to the user.
+    pause: pause::Pause,
 }
 
 #[cfg(test)]

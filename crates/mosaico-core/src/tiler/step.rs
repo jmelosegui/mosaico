@@ -31,6 +31,7 @@ impl Tiler {
             Input::Action(..)
                 | Input::Raise(_)
                 | Input::Order(_)
+                | Input::Pause(_)
                 | Input::DisplayChanging
                 | Input::Displays { .. }
         ) {
@@ -55,6 +56,7 @@ impl Tiler {
             Input::Bar(bar) => self.reserve_bar(&mut plan, &bar),
             Input::Config(config) => self.reload_config(&mut plan, &config),
             Input::Rules(rules) => self.reload_rules(&mut plan, rules),
+            Input::Pause(paused) => self.set_paused(&mut plan, paused),
             Input::RefreshBorders => self.update_border(&mut plan),
             Input::RepaintAll => self.repaint_visible(&mut plan),
             Input::Shutdown => self.restore_all_windows(&mut plan),

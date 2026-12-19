@@ -25,7 +25,7 @@ pub struct BarState {
     /// Notice of a newer version, such as "v0.10.0 available". Empty when
     /// there is none.
     pub update_text: String,
-    /// Whether the hotkeys are paused.
+    /// Whether mosaico is paused.
     pub paused: bool,
     /// Whether stepping through the workspaces goes round from the last
     /// to the first, as `[workspaces] wrap` says, for the wheel.

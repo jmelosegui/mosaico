@@ -284,7 +284,7 @@ stands in, and where it draws something. See
 
 Clicks on widgets run actions too. By default the layout widget's left and
 right buttons cycle the layout and toggle monocle, and a left click on the
-paused widget resumes the hotkeys. Each `[[mouse.click]]` entry binds a
+paused widget resumes mosaico. Each `[[mouse.click]]` entry binds a
 button on a kind of widget to an action, named as in `keybindings.toml`, in
 place of what that button did there, and a later entry for the same widget
 and button wins. `action = "none"` removes the binding, a default included,

@@ -77,6 +77,8 @@ mod manager_focus_sync_tests;
 mod manager_focus_tests;
 #[path = "tests/manager_launch_tests.rs"]
 mod manager_launch_tests;
+#[path = "tests/manager_pause_tests.rs"]
+mod manager_pause_tests;
 #[path = "tests/manager_record_tests.rs"]
 mod manager_record_tests;
 #[path = "tests/manager_support.rs"]

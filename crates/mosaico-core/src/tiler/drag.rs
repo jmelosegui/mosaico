@@ -86,6 +86,10 @@ impl Tiler {
     /// maximized by now.
     pub(super) fn start_drag(&mut self, plan: &mut Plan, window: WindowId, start: &DragStart) {
         self.end_drag(plan);
+        // Paused, a drag moves nothing but the window dragged.
+        if self.paused() {
+            return;
+        }
         let Some((monitor, ws)) = self.find_tiled(window) else {
             return;
         };

@@ -151,4 +151,12 @@ impl<'a> Plan<'a> {
     pub(super) fn facts(&self, window: WindowId) -> Option<WindowFacts> {
         self.desktop.facts(window)
     }
+
+    pub(super) fn focused(&self) -> Option<WindowId> {
+        self.desktop.focused()
+    }
+
+    pub(super) fn windows_on_screen(&self) -> Vec<WindowId> {
+        self.desktop.windows_on_screen()
+    }
 }

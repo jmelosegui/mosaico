@@ -84,7 +84,7 @@ pub fn label(action: Action) -> String {
         Action::ShrinkHeight => "Shorten window".into(),
         Action::CloseFocused => "Close window".into(),
         Action::MinimizeFocused => "Minimize window".into(),
-        Action::TogglePause => "Pause hotkeys".into(),
+        Action::TogglePause => "Pause mosaico".into(),
     }
 }
 

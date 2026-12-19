@@ -41,7 +41,6 @@ pub(super) fn run(
 ) {
     let mut scheduler = Scheduler::default();
     let mut should_stop = false;
-    let mut hotkeys_paused = false;
 
     while !should_stop {
         // Keep the bar and border windows out of the not-responding
@@ -80,7 +79,7 @@ pub(super) fn run(
                         current_theme,
                         get_update,
                     ) {
-                        bar_mgr.update(&manager.bar_states(&get_update(), hotkeys_paused));
+                        bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
                     }
                 }
                 // A subscription is answered here, where the publisher is,
@@ -96,7 +95,6 @@ pub(super) fn run(
                         bar_mgr,
                         current_theme,
                         inputs,
-                        &mut hotkeys_paused,
                         get_update,
                     );
                     if reload {
@@ -117,12 +115,12 @@ pub(super) fn run(
                         );
                     }
                     if needs_bar_update {
-                        bar_mgr.update(&manager.bar_states(&get_update(), hotkeys_paused));
+                        bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
                     }
                 }
                 Step::Frame => manager.frame(),
             }
         }
-        publisher.after_step(hotkeys_paused, || manager.snapshot());
+        publisher.after_step(manager.paused(), || manager.snapshot());
     }
 }

@@ -70,7 +70,6 @@ pub(super) fn handle_reload(
     bar_mgr: &mut BarManager,
     current_theme: &mut mosaico_core::config::Theme,
     inputs: &mut Inputs,
-    hotkeys_paused: bool,
     get_update: &dyn Fn() -> String,
 ) {
     match reload {
@@ -82,7 +81,7 @@ pub(super) fn handle_reload(
             inputs.set_tray_enabled(cfg.tray.enabled);
             // Theme may have changed — re-resolve bar colors.
             bar_mgr.resolve_colors(*current_theme);
-            bar_mgr.update(&manager.bar_states(&get_update(), hotkeys_paused));
+            bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
         }
         mosaico_core::config::ConfigReload::Rules(rules) => {
             manager.reload_rules(rules);
@@ -94,7 +93,7 @@ pub(super) fn handle_reload(
             if let Err(e) = manager.reset_and_adjust_work_areas(new_height, &indices) {
                 mosaico_core::log_warn!("Bar reloaded, but {e}");
             }
-            bar_mgr.update(&manager.bar_states(&get_update(), hotkeys_paused));
+            bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
         }
         mosaico_core::config::ConfigReload::Keybindings { bindings, launches } => {
             inputs.reload_hotkeys(bindings, launches);
@@ -108,8 +107,7 @@ pub(super) fn handle_reload(
 pub(super) fn handle_tick(
     manager: &mut TilingManager,
     bar_mgr: &mut BarManager,
-    hotkeys_paused: bool,
     get_update: &dyn Fn() -> String,
 ) {
-    bar_mgr.update(&manager.bar_states(&get_update(), hotkeys_paused));
+    bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
 }

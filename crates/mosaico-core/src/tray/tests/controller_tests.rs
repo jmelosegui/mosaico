@@ -98,7 +98,7 @@ fn a_pause_while_hidden_shows_when_the_icon_comes_back() {
         [
             "start mosaico 1.0.0",
             "stop",
-            "start mosaico 1.0.0 (hotkeys paused)"
+            "start mosaico 1.0.0 (paused)"
         ]
     );
 }
@@ -122,7 +122,7 @@ fn a_shown_icon_follows_the_pause_and_shows_notices() {
         source.calls(),
         [
             "start mosaico 1.0.0",
-            "update mosaico 1.0.0 (hotkeys paused)",
+            "update mosaico 1.0.0 (paused)",
             "notify bar.toml was not loaded",
             "update mosaico 1.0.0",
             "stop",

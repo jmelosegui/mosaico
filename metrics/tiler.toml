@@ -298,6 +298,10 @@ repaint = 2
 set_corners = 1
 show_border = 9
 
+[open_while_paused_next_to_3]
+border_renders = 0
+calls = 0
+
 [resize_split]
 border_renders = 4
 calls = 18
@@ -311,6 +315,14 @@ calls = 58
 place = 15
 repaint = 15
 show_border = 28
+
+[resume_after_opening_next_to_3]
+border_renders = 2
+calls = 9
+place = 2
+repaint = 2
+set_corners = 1
+show_border = 4
 
 [retile]
 border_renders = 4

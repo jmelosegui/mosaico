@@ -23,19 +23,15 @@ pub(super) fn carry_out(
     manager: &mut TilingManager,
     bar_mgr: &mut BarManager,
     inputs: &mut Inputs,
-    hotkeys_paused: &mut bool,
     get_update: &dyn Fn() -> String,
 ) -> mosaico_core::Result<()> {
-    let done = if action == mosaico_core::Action::TogglePause {
-        toggle_pause(inputs, hotkeys_paused);
-        Ok(())
-    } else {
-        run_action(&action, origin, manager, bar_mgr)
-    };
+    let was_paused = manager.paused();
+    let done = run_action(&action, origin, manager, bar_mgr);
+    follow_pause(inputs, was_paused, manager.paused());
     if let Err(e) = &done {
         mosaico_core::log_warn!("{action}: {e}");
     }
-    bar_mgr.update(&manager.bar_states(&get_update(), *hotkeys_paused));
+    bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
     done
 }
 
@@ -46,7 +42,6 @@ pub(super) fn launch(
     manager: &mut TilingManager,
     bar_mgr: &mut BarManager,
     inputs: &Inputs,
-    hotkeys_paused: bool,
     get_update: &dyn Fn() -> String,
 ) {
     let Some((binding, launcher)) = inputs.launch(index) else {
@@ -55,19 +50,41 @@ pub(super) fn launch(
     };
     let outcome = manager.launch(binding, launcher);
     inputs.report_launch(binding, &outcome);
-    bar_mgr.update(&manager.bar_states(&get_update(), hotkeys_paused));
+    bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
 }
 
-fn toggle_pause(inputs: &mut Inputs, hotkeys_paused: &mut bool) {
-    if *hotkeys_paused {
-        inputs.unpause_hotkeys();
-        *hotkeys_paused = false;
-        mosaico_core::log_info!("Hotkeys unpaused");
-    } else {
-        inputs.pause_hotkeys();
-        *hotkeys_paused = true;
-        mosaico_core::log_info!("Hotkeys paused");
+/// Pauses or resumes the hotkeys and the tray icon when the tiler went
+/// from paused `was` to paused `now`. The tiler decides what a pause
+/// means for the windows; the hotkeys and the icon are the platform's.
+fn follow_pause(inputs: &mut Inputs, was: bool, now: bool) {
+    match (was, now) {
+        (false, true) => {
+            inputs.pause_hotkeys();
+            mosaico_core::log_info!("Mosaico paused");
+        }
+        (true, false) => {
+            inputs.unpause_hotkeys();
+            mosaico_core::log_info!("Mosaico resumed");
+        }
+        _ => {}
     }
+}
+
+/// Pauses or resumes, as `mosaico pause` and `mosaico unpause` ask, and
+/// answers with what `message` says.
+fn set_paused(
+    paused: bool,
+    message: &str,
+    manager: &mut TilingManager,
+    bar_mgr: &mut BarManager,
+    inputs: &mut Inputs,
+    get_update: &dyn Fn() -> String,
+) -> Response {
+    let was_paused = manager.paused();
+    manager.set_paused(paused);
+    follow_pause(inputs, was_paused, manager.paused());
+    bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
+    Response::ok_with_message(message)
 }
 
 /// Runs an action on the tiling manager.
@@ -101,7 +118,6 @@ pub(super) fn handle_command(
     manager: &mut TilingManager,
     bar_mgr: &mut BarManager,
     inputs: &mut Inputs,
-    hotkeys_paused: &mut bool,
     get_update: &dyn Fn() -> String,
 ) -> Option<Response> {
     match command {
@@ -126,7 +142,6 @@ pub(super) fn handle_command(
                 manager,
                 bar_mgr,
                 inputs,
-                hotkeys_paused,
                 get_update,
             );
             Some(match done {
@@ -147,30 +162,28 @@ pub(super) fn handle_command(
         )),
         Command::Order { order } => {
             let known = manager.order(order.clone());
-            bar_mgr.update(&manager.bar_states(&get_update(), *hotkeys_paused));
+            bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
             Some(if known {
                 Response::ok()
             } else {
                 Response::error(ErrorCode::NotFound, "no such window, monitor or workspace")
             })
         }
-        Command::PauseHotkeys => {
-            if !*hotkeys_paused {
-                inputs.pause_hotkeys();
-                *hotkeys_paused = true;
-                mosaico_core::log_info!("Hotkeys paused via CLI");
-            }
-            bar_mgr.update(&manager.bar_states(&get_update(), *hotkeys_paused));
-            Some(Response::ok_with_message("Hotkeys paused"))
-        }
-        Command::UnpauseHotkeys => {
-            if *hotkeys_paused {
-                inputs.unpause_hotkeys();
-                *hotkeys_paused = false;
-                mosaico_core::log_info!("Hotkeys unpaused via CLI");
-            }
-            bar_mgr.update(&manager.bar_states(&get_update(), *hotkeys_paused));
-            Some(Response::ok_with_message("Hotkeys unpaused"))
-        }
+        Command::PauseHotkeys => Some(set_paused(
+            true,
+            "Mosaico paused",
+            manager,
+            bar_mgr,
+            inputs,
+            get_update,
+        )),
+        Command::UnpauseHotkeys => Some(set_paused(
+            false,
+            "Mosaico resumed",
+            manager,
+            bar_mgr,
+            inputs,
+            get_update,
+        )),
     }
 }

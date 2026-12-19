@@ -71,7 +71,10 @@ impl Tiler {
             }
         }
 
-        if on_active {
+        // Paused, its neighbours stay where they are until the resume.
+        if on_active && self.paused() {
+            self.update_border(plan);
+        } else if on_active {
             self.apply_layout_on(plan, mon_idx);
         }
     }

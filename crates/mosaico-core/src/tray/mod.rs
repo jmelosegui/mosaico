@@ -54,14 +54,14 @@ pub enum TrayItem {
     Separator,
 }
 
-/// What the icon shows: the version for the tooltip, and whether the
-/// hotkeys are paused, which picks the icon, the tooltip and the label of
+/// What the icon shows: the version for the tooltip, and whether
+/// mosaico is paused, which picks the icon, the tooltip and the label of
 /// the pause entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrayState {
     /// The version of the running mosaico.
     pub version: String,
-    /// Whether the hotkeys are paused.
+    /// Whether mosaico is paused.
     pub paused: bool,
 }
 
@@ -78,7 +78,7 @@ impl TrayState {
     pub fn tooltip(&self) -> String {
         let version = &self.version;
         if self.paused {
-            format!("mosaico {version} (hotkeys paused)")
+            format!("mosaico {version} (paused)")
         } else {
             format!("mosaico {version}")
         }
@@ -87,9 +87,9 @@ impl TrayState {
     /// The entries of the icon's menu, top to bottom.
     pub fn menu(&self) -> Vec<TrayItem> {
         let pause = if self.paused {
-            "Resume hotkeys"
+            "Resume mosaico"
         } else {
-            "Pause hotkeys"
+            "Pause mosaico"
         };
         vec![
             item(TrayCommand::OpenSettings, "Settings\u{2026}"),

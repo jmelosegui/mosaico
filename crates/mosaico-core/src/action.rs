@@ -90,7 +90,9 @@ pub enum Action {
     MinimizeFocused,
     /// Cycle to the next layout on the focused workspace.
     CycleLayout,
-    /// Toggle hotkey pause: unregister all hotkeys (paused) or re-register them (unpaused).
+    /// Pause mosaico, or resume it: while paused new windows are not tiled,
+    /// nothing is laid out on its own and every hotkey but this one is
+    /// released; resuming tiles what opened meanwhile.
     TogglePause,
     /// Float the focused tiled window above the tiles, or tile it again.
     ToggleFloat,

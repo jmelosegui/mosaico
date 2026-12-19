@@ -16,6 +16,10 @@ pub(super) fn should_pre_place(tracked: bool, passes_rules: bool) -> bool {
 
 impl Tiler {
     pub(super) fn on_created(&mut self, plan: &mut Plan, window: WindowId) {
+        // Paused, a new window stays where it opens, until the resume.
+        if self.held_by_pause(window) {
+            return;
+        }
         if self.find_managed(window).is_none() {
             self.opening.insert(window);
         }

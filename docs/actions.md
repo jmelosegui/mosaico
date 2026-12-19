@@ -129,10 +129,13 @@ which may only be a `Monitor` or a `Daemon` action; see
 [status-bar.md](status-bar.md#pointer-input).
 
 Every path goes through `carry_out()` in `daemon_loop_commands.rs`, so an
-action does the same from a hotkey, the CLI and the bar. `toggle-pause` is
-handled there, `retile` re-reads the work areas there before retiling, and
-every other action converges at `TilingManager::handle_action_from()`, with
-`Origin::Focused` from a hotkey or the CLI.
+action does the same from a hotkey, the CLI and the bar. `retile` re-reads the
+work areas there before retiling, and every action converges at
+`TilingManager::handle_action_from()`, with `Origin::Focused` from a hotkey or
+the CLI. `toggle-pause` is the tiler's too (`tiler/pause.rs`): while paused it
+takes in no window and lays nothing out on its own, and resuming takes in what
+opened meanwhile. `carry_out()` then pauses or resumes the hotkeys and the tray
+icon when the tiler's pause changed.
 
 ### Origins
 

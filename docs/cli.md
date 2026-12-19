@@ -317,10 +317,15 @@ place. The `.old` backup is cleaned up immediately or on the next daemon start.
 
 ### `mosaico pause`
 
-Pauses all mosaico global hotkeys by unregistering them from the system. While
-paused, mosaico's key combinations are fully released to the OS and can be used
-by other applications. The `toggle-pause` hotkey (if configured) remains
-registered so you can resume without a terminal.
+Pauses mosaico, so you can arrange windows yourself for a while. While paused:
+
+- New windows are not tiled. They stay where their application opened them,
+  and the tiled windows do not move to make room.
+- A tiled window you drag stays where you drop it, and one that closes or is
+  minimized leaves the layout without its neighbours moving.
+- Every global hotkey but `toggle-pause` is unregistered, so its key
+  combination goes to other applications. `toggle-pause` stays registered so
+  you can resume without a terminal. The bar and the CLI keep working.
 
 ```sh
 mosaico pause
@@ -328,8 +333,10 @@ mosaico pause
 
 ### `mosaico unpause`
 
-Re-registers all hotkeys that were paused. Mosaico resumes normal hotkey
-handling immediately.
+Resumes mosaico. Every window that opened while paused is taken in on the
+monitor it is on, as the window rules say (ignored windows stay out, floated
+ones float), then every monitor is laid out again and the hotkeys are
+registered again.
 
 ```sh
 mosaico unpause
