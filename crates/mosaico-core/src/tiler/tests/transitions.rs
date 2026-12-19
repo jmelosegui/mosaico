@@ -18,6 +18,8 @@ mod border_tests;
 mod cursor_tests;
 #[path = "motion_display_tests.rs"]
 mod display_tests;
+#[path = "motion_drift_tests.rs"]
+mod drift_tests;
 #[path = "motion_end_tests.rs"]
 mod end_tests;
 #[path = "motion_frame_tests.rs"]
