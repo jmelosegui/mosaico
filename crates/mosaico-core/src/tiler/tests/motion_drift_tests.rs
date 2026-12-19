@@ -59,6 +59,26 @@ fn a_window_that_moves_itself_away_after_its_transition_is_placed_back() {
 }
 
 #[test]
+fn a_window_a_display_change_stopped_on_its_way_is_not_put_back_before_the_rebuild() {
+    // Arrange -- a swap animates, has taken a frame step, and a display
+    // change is noted, which stops both windows where they are.
+    let (platform, mut manager) = two(&animated());
+    swap(&mut manager);
+    assert!(step(&platform, &mut manager));
+    manager.display_changing();
+    platform.take_calls();
+
+    // Act -- window 1 reports where its first frame took it, after its
+    // application caught up with it.
+    platform.catch_up(1);
+    manager.handle_event(&WindowEvent::LocationChanged { window: wid(1) });
+
+    // Assert -- it waits for the rebuild, which places it.
+    let calls = platform.take_calls();
+    assert!(placed(&calls, 1).is_empty(), "{calls:?}");
+}
+
+#[test]
 fn a_window_reporting_where_its_frames_took_it_is_not_put_back_while_it_moves() {
     // Arrange -- a swap animates, and has taken a frame step.
     let (platform, mut manager) = two(&animated());
