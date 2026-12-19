@@ -94,6 +94,21 @@ fn a_window_that_fills_the_monitor_as_a_fullscreen_one_does_is_left_there() {
 }
 
 #[test]
+fn a_window_that_goes_fullscreen_on_another_monitor_is_left_there() {
+    // Arrange -- window 1, tiled on the first of two monitors, is a video
+    // player the user sends fullscreen to the second one.
+    let mut h = Harness::new(2, &[(1, 0), (2, 0), (3, 1)]);
+    h.window(1).rect = Rect::new(MON_W, 0, MON_W, MON_H);
+    h.window(1).monitor = 1;
+
+    // Act
+    reports(&mut h, 1);
+
+    // Assert
+    assert!(!places(&h, 1), "{:?}", h.effects);
+}
+
+#[test]
 fn a_minimized_window_is_left_minimized() {
     // Arrange -- window 1 is minimized, which is not reported yet, and the
     // system parks it off screen.
