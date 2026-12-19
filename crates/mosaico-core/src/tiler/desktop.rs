@@ -141,6 +141,16 @@ pub trait Desktop {
         false
     }
 
+    /// Whether a placement the tiler made of the window has yet to land:
+    /// still held back, moving the window through frames, or posted and
+    /// not reported got to. Where the window is now then says nothing of
+    /// where it is going. The tiling manager answers this for the tiler
+    /// from what it applied, so a platform keeps the default, `false`.
+    fn placement_on_its_way(&self, window: WindowId) -> bool {
+        let _ = window;
+        false
+    }
+
     /// The smallest size the window's application lets it have, in the
     /// units of [`rect`](Self::rect) (visible bounds, no invisible frame),
     /// or `None` for a window with no minimum of its own or one the

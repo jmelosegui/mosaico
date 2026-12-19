@@ -35,6 +35,7 @@ impl Tiler {
                 self.filling.forget(window);
                 self.reconnect.forget(window);
                 self.hidden_how.forget(window);
+                self.drift.forget(window);
                 self.undecorate(plan, window);
                 self.remove_from_tiling(plan, window, "del", false);
                 // After the removal, which notes a floating window as gone
@@ -103,10 +104,12 @@ impl Tiler {
             self.preview_drop(plan);
             return;
         }
-        // Fires on every animation frame, so only react when the focused
-        // window enters or leaves maximized state. That catches the
-        // title bar buttons, which do not report a move.
+        // Fires on every animation frame, so beside a tiled window that
+        // left its slot on its own, only react when the focused window
+        // enters or leaves maximized state. That catches the title bar
+        // buttons, which do not report a move.
         if self.focused_window != Some(window) {
+            self.put_back_drifted(plan, window);
             return;
         }
         let maximized = plan.is_maximized(window);
@@ -118,6 +121,7 @@ impl Tiler {
             return;
         }
         if maximized == self.focused_maximized {
+            self.put_back_drifted(plan, window);
             return;
         }
         self.focused_maximized = maximized;

@@ -107,6 +107,7 @@ impl Tiler {
             let rect = self.monocle_rect(monitor_idx);
             plan.place(front, rect, timing, monitor);
             self.note_laid_out(front, rect);
+            self.drift.forget(front);
             self.show_border_for(plan, front, rect, monitor_idx);
             self.place_waiting_behind(plan, monitor_idx, front, rect, timing);
             return;
@@ -115,6 +116,7 @@ impl Tiler {
             if !self.is_dragged(window) {
                 plan.place(window, rect, timing, monitor);
                 self.note_laid_out(window, rect);
+                self.drift.forget(window);
                 self.show_border_for(plan, window, rect, monitor_idx);
             }
         }

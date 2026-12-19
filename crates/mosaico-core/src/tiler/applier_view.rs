@@ -1,25 +1,30 @@
 //! The tiler's view of the desktop while changes of show state may be on
-//! their way to its windows, as `applier_shows.rs` keeps them.
+//! their way to its windows, as `applier_shows.rs` keeps them, and
+//! placements may be on theirs.
 
 use std::collections::HashMap;
 
 use crate::{MonitorId, Rect, WindowControl, WindowId};
 
 use super::super::{Desktop, WindowFacts, WindowIdentity};
+use super::Applier;
 use super::shows::ShowState;
 
 /// The desktop, where a window with a change of show state on its way is
-/// as that change leaves it, and whose changes are posted as the window
-/// control says. Everything else is the desktop's own answer.
+/// as that change leaves it, whose changes are posted as the window
+/// control says, and whose placements on their way are those of the
+/// applier it is given, if any. Everything else is the desktop's own
+/// answer.
 pub(in crate::tiler) struct PostedView<'a> {
     desktop: &'a dyn Desktop,
     control: &'a dyn WindowControl,
     states: &'a HashMap<WindowId, ShowState>,
+    applier: Option<&'a Applier>,
 }
 
 impl<'a> PostedView<'a> {
     /// `desktop`, changed through `control`, with the show states of
-    /// `states`.
+    /// `states`, and no placement on its way.
     pub(super) fn new(
         desktop: &'a dyn Desktop,
         control: &'a dyn WindowControl,
@@ -29,6 +34,15 @@ impl<'a> PostedView<'a> {
             desktop,
             control,
             states,
+            applier: None,
+        }
+    }
+
+    /// The view, with the placements `applier` has on their way.
+    pub(super) fn placing(self, applier: &'a Applier) -> Self {
+        Self {
+            applier: Some(applier),
+            ..self
         }
     }
 }
@@ -36,6 +50,10 @@ impl<'a> PostedView<'a> {
 impl Desktop for PostedView<'_> {
     fn changes_posted(&self, window: WindowId) -> bool {
         self.control.posts_behind(window)
+    }
+
+    fn placement_on_its_way(&self, window: WindowId) -> bool {
+        (self.applier).is_some_and(|applier| applier.placement_on_its_way(window, self.control))
     }
 
     fn is_visible(&self, window: WindowId) -> bool {

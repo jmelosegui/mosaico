@@ -22,6 +22,7 @@ mod display;
 mod display_monocle;
 mod display_rebuild;
 mod drag;
+mod drift;
 mod early_move;
 mod echo;
 mod echo_focus;
@@ -154,6 +155,9 @@ pub struct Tiler {
     floats: floating::Floats,
     /// Whether the tiler is paused, leaving the desktop to the user.
     pause: pause::Pause,
+    /// Tiled windows put back in their slot after they left it on their
+    /// own, and how often since the layout last placed each.
+    drift: drift::Drift,
 }
 
 #[cfg(test)]
