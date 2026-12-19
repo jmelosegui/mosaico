@@ -234,3 +234,24 @@ fn without_a_pause_a_new_window_is_tiled_at_once() {
     assert_eq!(h.active(0), vec![1, 2, 99]);
     assert_eq!(rects(&h, &[1, 2, 99]), tiled_rects(&[1, 2, 99]));
 }
+
+#[test]
+fn on_resume_a_window_opened_with_focus_on_a_monocle_workspace_fills_it() {
+    // Arrange -- monocle on, then window 99 opens and takes focus while
+    // paused
+    let mut h = paused();
+    h.action(Action::TogglePause);
+    h.action(Action::ToggleMonocle);
+    h.action(Action::TogglePause);
+    h.open(99, 0);
+    h.event(WindowEvent::Focused { window: wid(99) });
+
+    // Act
+    h.action(Action::TogglePause);
+
+    // Assert -- as when it opens while running: the newest window fills
+    // the monocle workspace
+    let ws = h.workspace(0, 0);
+    assert!(ws.monocle(), "monocle was left");
+    assert_eq!(ws.monocle_window(), Some(wid(99)));
+}
