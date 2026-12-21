@@ -92,6 +92,12 @@ pub(super) const SCENARIOS: &[Scenario] = &[
         act(&[Action::GrowWidth, Action::ShrinkWidth].repeat(5)[..9])
     }),
     ("open_floating_by_rule", floating::open_by_rule),
+    ("open_while_paused_next_to_3", || {
+        on(paused_before_opening(), open)
+    }),
+    ("resume_after_opening_next_to_3", || {
+        on(opened_while_paused(), |m| m.set_paused(false))
+    }),
 ];
 
 /// Starting on four open windows, counted from the start.
@@ -148,4 +154,22 @@ fn config_reload() -> Measured {
     let mut config = still();
     config.layout.gap = 16;
     on(four(), |m| m.reload_config(&config))
+}
+
+/// Windows 1 to 3 managed, paused, and window 99 about to open next to
+/// them (#311).
+fn paused_before_opening() -> (FakePlatform, Manager) {
+    let (platform, mut manager) = before_opening(3, &still());
+    manager.set_paused(true);
+    manager.flush_pending();
+    (platform, manager)
+}
+
+/// Window 99 opened next to windows 1 to 3 while paused, about to be taken
+/// in as mosaico resumes (#311).
+fn opened_while_paused() -> (FakePlatform, Manager) {
+    let (platform, mut manager) = paused_before_opening();
+    open(&mut manager);
+    manager.flush_pending();
+    (platform, manager)
 }

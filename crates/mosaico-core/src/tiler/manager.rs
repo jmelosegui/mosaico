@@ -178,6 +178,18 @@ impl<P: Platform> TilingManager<P> {
         self.applier.flush(&mut self.platform, now);
     }
 
+    /// Pauses (`true`) or resumes (`false`) tiling, see
+    /// [`Input::Pause`].
+    pub fn set_paused(&mut self, paused: bool) {
+        self.step(Input::Pause(paused));
+    }
+
+    /// Whether tiling is paused, by [`set_paused`](Self::set_paused) or
+    /// [`Action::TogglePause`].
+    pub fn paused(&self) -> bool {
+        self.tiler.paused()
+    }
+
     /// Returns the total number of managed windows.
     pub fn window_count(&self) -> usize {
         self.tiler.window_count()

@@ -71,9 +71,9 @@ enum Commands {
         #[command(subcommand)]
         command: DebugCommands,
     },
-    /// Pause all mosaico hotkeys until unpaused
+    /// Pause mosaico: leave new windows untiled and release the hotkeys until unpaused
     Pause,
-    /// Resume all mosaico hotkeys
+    /// Resume mosaico: tile what opened while paused and take the hotkeys back
     Unpause,
     /// Open the settings window
     Settings,

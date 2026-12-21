@@ -208,7 +208,7 @@ pub enum WidgetConfig {
         #[serde(default = "default_media_max_length")]
         max_length: usize,
     },
-    /// Hotkey-paused indicator — only visible while mosaico hotkeys are paused.
+    /// Paused indicator, only visible while mosaico is paused.
     Paused {
         /// Whether this widget is shown.
         #[serde(default = "default_true")]

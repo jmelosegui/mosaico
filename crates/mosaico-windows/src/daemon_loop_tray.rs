@@ -20,7 +20,6 @@ pub(super) fn handle(
     bar_mgr: &mut BarManager,
     current_theme: &mut Theme,
     inputs: &mut Inputs,
-    hotkeys_paused: &mut bool,
     get_update: &dyn Fn() -> String,
 ) -> bool {
     mosaico_core::log_info!("Tray: {command:?}");
@@ -37,7 +36,6 @@ pub(super) fn handle(
                 manager,
                 bar_mgr,
                 inputs,
-                hotkeys_paused,
                 get_update,
             );
             Ok(())
@@ -48,15 +46,7 @@ pub(super) fn handle(
                 .iter()
                 .any(|reload| matches!(reload, ConfigReload::Invalid { .. }));
             for reload in reloads {
-                handle_reload(
-                    reload,
-                    manager,
-                    bar_mgr,
-                    current_theme,
-                    inputs,
-                    *hotkeys_paused,
-                    get_update,
-                );
+                handle_reload(reload, manager, bar_mgr, current_theme, inputs, get_update);
             }
             if all_loaded {
                 inputs.notify(&TrayNotice::reloaded());

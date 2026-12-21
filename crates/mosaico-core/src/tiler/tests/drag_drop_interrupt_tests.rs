@@ -86,3 +86,21 @@ fn a_display_change_noted_while_a_window_is_dragged_leaves_its_drop_as_before() 
     assert_eq!(h.active(0), vec![1, 2]);
     assert_eq!(h.rect_of(1), left);
 }
+
+#[test]
+fn resuming_while_running_leaves_a_drop_in_progress_alone() {
+    // Arrange -- dragged over window 2, then `mosaico unpause` arrives
+    // while mosaico is not paused, which changes nothing (#311).
+    let mut h = Harness::with_settings(swapping(), 1, &[(1, 0), (2, 0)]);
+    let right = h.rect_of(2);
+    let over = (right.center_x(), right.center_y());
+    grab(&mut h, 1);
+    move_to(&mut h, 1, over);
+    h.step(Input::Pause(false));
+
+    // Act
+    drop_at(&mut h, 1, over);
+
+    // Assert -- the drop swaps as if nothing came in.
+    assert_eq!(h.active(0), vec![2, 1]);
+}

@@ -65,7 +65,6 @@ pub(super) fn run(
     bar_mgr: &mut BarManager,
     current_theme: &mut Theme,
     inputs: &mut Inputs,
-    hotkeys_paused: &mut bool,
     get_update: &dyn Fn() -> String,
 ) -> bool {
     match task {
@@ -73,46 +72,18 @@ pub(super) fn run(
             // Nobody waits for the answer of a hotkey, and `carry_out` has
             // logged a failure already.
             let origin = Origin::Focused;
-            let _ = carry_out(
-                action,
-                origin,
-                manager,
-                bar_mgr,
-                inputs,
-                hotkeys_paused,
-                get_update,
-            );
+            let _ = carry_out(action, origin, manager, bar_mgr, inputs, get_update);
         }
         Task::Launch(index) => {
-            daemon_loop_commands::launch(
-                index,
-                manager,
-                bar_mgr,
-                inputs,
-                *hotkeys_paused,
-                get_update,
-            );
+            daemon_loop_commands::launch(index, manager, bar_mgr, inputs, get_update);
         }
         Task::BarPointer(bar, event) => {
-            daemon_loop_bar::handle_pointer(
-                bar,
-                event,
-                manager,
-                bar_mgr,
-                inputs,
-                hotkeys_paused,
-                get_update,
-            );
+            daemon_loop_bar::handle_pointer(bar, event, manager, bar_mgr, inputs, get_update);
         }
         Task::Command(command, reply_tx) => {
-            if let Some(response) = daemon_loop_commands::handle_command(
-                &command,
-                manager,
-                bar_mgr,
-                inputs,
-                hotkeys_paused,
-                get_update,
-            ) {
+            if let Some(response) =
+                daemon_loop_commands::handle_command(&command, manager, bar_mgr, inputs, get_update)
+            {
                 let _ = reply_tx.send(response);
                 return matches!(command, Command::Stop);
             }
@@ -124,7 +95,6 @@ pub(super) fn run(
                 bar_mgr,
                 current_theme,
                 inputs,
-                hotkeys_paused,
                 get_update,
             );
         }
@@ -134,11 +104,10 @@ pub(super) fn run(
             bar_mgr,
             current_theme,
             inputs,
-            *hotkeys_paused,
             get_update,
         ),
         Task::Tick => {
-            daemon_loop_handlers::handle_tick(manager, bar_mgr, *hotkeys_paused, get_update);
+            daemon_loop_handlers::handle_tick(manager, bar_mgr, get_update);
         }
         Task::IpcFailed => return true,
     }

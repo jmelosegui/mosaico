@@ -26,7 +26,7 @@ fn a_running_daemon_offers_to_pause_and_shows_its_version() {
         [
             "Settings\u{2026}",
             "-",
-            "Pause hotkeys",
+            "Pause mosaico",
             "Reload config",
             "-",
             "Open config folder",
@@ -50,8 +50,8 @@ fn a_paused_daemon_offers_to_resume_and_says_so_in_the_tooltip() {
     let labels = labels(&state);
 
     // Assert
-    assert_eq!(state.tooltip(), "mosaico 0.12.0 (hotkeys paused)");
-    assert_eq!(labels[2], "Resume hotkeys");
+    assert_eq!(state.tooltip(), "mosaico 0.12.0 (paused)");
+    assert_eq!(labels[2], "Resume mosaico");
 }
 
 #[test]

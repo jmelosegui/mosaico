@@ -54,6 +54,19 @@ pub enum Input {
     Rules(Vec<WindowRule>),
     /// Redraw every border from the current state.
     RefreshBorders,
+    /// Pause (`true`) or resume (`false`) tiling, as
+    /// [`Action::TogglePause`] does, which is a no-op when the tiler is
+    /// already so.
+    ///
+    /// While paused the tiler takes in no window and lays nothing out on
+    /// its own: new windows stay where they open, and a window that
+    /// closes, hides or is minimized leaves the layout without its
+    /// neighbours moving. User actions and display changes still apply.
+    /// Resuming takes in every window that opened meanwhile, as the rules
+    /// say, on the monitor it is on, and lays every monitor out again.
+    /// Platforms read [`Tiler::paused`] afterwards to pause what they own,
+    /// such as the hotkeys.
+    Pause(bool),
     /// Repaint every visible window, including the ones already in
     /// place. Repairs applications left drawing at a stale offset.
     RepaintAll,

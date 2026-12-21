@@ -38,10 +38,14 @@ impl Tiler {
     /// Moves a window to the workspace of the monitor it is now on,
     /// after the user dragged it, and retiles. A window on a workspace out
     /// of view, as one whose workspace the user switched away from while
-    /// they dragged it, stays where it is.
+    /// they dragged it, stays where it is. Paused, a tiled window stays
+    /// where the user put it, and goes back to its slot on resume.
     pub(super) fn reassign_monitor(&mut self, plan: &mut Plan, window: WindowId) {
         if self.find_floating(window).is_some() {
             self.float_moved(plan, window);
+            return;
+        }
+        if self.held_by_pause(plan, window) {
             return;
         }
         let old = self.owning_monitor(window);
@@ -86,7 +90,7 @@ impl Tiler {
         // Rejections are not cached here: this runs for title changes,
         // which some applications report for child elements under the
         // parent window before the parent is ready.
-        if !self.is_tileable(plan, window) {
+        if !self.is_tileable(plan, window) || self.held_by_pause(plan, window) {
             return;
         }
         // A new window may set its title or take focus before its show
@@ -117,6 +121,9 @@ impl Tiler {
     /// on (see `new_window_monitor`), so new windows appear where the
     /// user is working, and focuses it.
     pub(super) fn add_and_focus(&mut self, plan: &mut Plan, window: WindowId) {
+        if self.held_by_pause(plan, window) {
+            return;
+        }
         self.opening.remove(&window);
         let idx = self.new_window_monitor(plan);
         if self.monitors.get(idx).is_some() && self.floats_on_return(plan, window) {
@@ -143,7 +150,7 @@ impl Tiler {
         self.focus_window(plan, window, false);
     }
 
-    fn log_added(&self, verb: &str, plan: &Plan, window: WindowId, idx: usize) {
+    pub(super) fn log_added(&self, verb: &str, plan: &Plan, window: WindowId, idx: usize) {
         let facts = plan.candidate(window).unwrap_or_default();
         crate::log_info!(
             "{} {} [{}] \"{}\" on mon {} ws {} (now {})",

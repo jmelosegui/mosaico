@@ -27,7 +27,7 @@ pub enum WidgetKind {
     ActiveWindow,
     /// What is playing.
     Media,
-    /// The mark shown while the hotkeys are paused.
+    /// The mark shown while mosaico is paused.
     Paused,
 }
 

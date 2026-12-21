@@ -126,6 +126,7 @@ impl Tiler {
             opening: HashSet::new(),
             min_sizes: super::min_sizes::MinSizes::default(),
             floats: super::floating::Floats::default(),
+            pause: super::pause::Pause::default(),
         };
 
         let mut plan = Plan::new(desktop);

@@ -9,7 +9,7 @@ use crate::tiler::Launched;
 use super::{TrayCommand, TrayNotice, TraySource, TrayState, TrayWatch};
 
 /// The icon of a running daemon: shown while the config enables it, and
-/// showing whether the hotkeys are paused.
+/// showing whether mosaico is paused.
 ///
 /// A problem with the icon never stops the daemon: it is logged, and the
 /// daemon goes on without it.
@@ -60,7 +60,7 @@ impl Tray {
         }
     }
 
-    /// Shows whether the hotkeys are paused.
+    /// Shows whether mosaico is paused.
     pub fn set_paused(&mut self, paused: bool) {
         if self.state.paused == paused {
             return;

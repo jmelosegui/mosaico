@@ -56,8 +56,8 @@ impl Tiler {
             Action::GoToWorkspaceNext => self.step_workspace(plan, 1),
             Action::GoToWorkspacePrev => self.step_workspace(plan, -1),
             Action::SendToWorkspace(n) => self.send_to_workspace(plan, *n),
-            // Pausing is handled by the daemon before reaching here.
-            Action::TogglePause => {}
+            // The platform pauses the hotkeys when it sees the tiler paused.
+            Action::TogglePause => self.set_paused(plan, !self.paused()),
             Action::ToggleFloat => self.toggle_float(plan),
             Action::CycleFloat => self.cycle_float(plan),
             Action::GrowWidth => self.resize_focused(plan, Axis::Width, true),

@@ -240,10 +240,13 @@ with a fake one.
 Tasks are dispatched like this:
 
 - `DaemonMsg::Action(action)` -- carried out by `carry_out()` in
-  `daemon_loop_commands.rs`: `toggle-pause` pauses or resumes the hotkeys,
-  `retile` re-reads the work areas before retiling, and every other action
-  goes to `TilingManager::handle_action_from()`, from `Origin::Focused`.
-  Then the bar is updated, and a failure is logged
+  `daemon_loop_commands.rs`: `retile` re-reads the work areas before
+  retiling, and every other action goes to
+  `TilingManager::handle_action_from()`, from `Origin::Focused`,
+  `toggle-pause` included: the tiler decides what a pause means for the
+  windows, and when `TilingManager::paused()` changed, the daemon pauses or
+  resumes the hotkeys and the tray icon. Then the bar is updated, and a
+  failure is logged
 - `DaemonMsg::Launch(index)` -- a press of the launch binding at `index`,
   carried out by `launch()` in `daemon_loop_commands.rs` through
   `TilingManager::launch()`. `Tray::report_launch()` logs what it did and,
@@ -253,14 +256,16 @@ Tasks are dispatched like this:
   with the time; the action a click asks for, a label's or the one a
   widget's button is bound to, from `Origin::Bar(monitor)`, is carried out
   by `carry_out()` the same way, `toggle-pause` included, and so is the
-  workspace switch a turn of the wheel completes. Pausing pauses the
-  hotkeys only, so the bars keep working while they are paused
+  workspace switch a turn of the wheel completes. The bars keep working
+  while mosaico is paused
 - `DaemonMsg::Command(cmd, reply)` -- handles `Stop` (breaks loop),
   `Status` (replies with window count), `Action` (carried out the same way,
   `toggle-pause` included; replies `failed` with the reason when the action
   failed, `ok` otherwise), `Inspect` (replies with the state as text and as a
   `DesktopSnapshot`, see [ipc.md](ipc.md)), and `PauseHotkeys` and
-  `UnpauseHotkeys` (pause or resume the hotkeys and update the bar)
+  `UnpauseHotkeys` (pause or resume mosaico through
+  `TilingManager::set_paused()`, then the hotkeys, and update the bar; the
+  names are kept for older clients)
 - `DaemonMsg::Reload(ConfigReload::Config(cfg))` -- resolves the new theme,
   calls `TilingManager::reload_config()`, starts or stops focus-follows-mouse,
   re-resolves bar colors, updates bar

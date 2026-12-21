@@ -61,9 +61,11 @@ pub enum Command {
     /// reply carries it as text in `message`, which `debug state` prints,
     /// and as a [`DesktopSnapshot`] in `data`, for programs.
     Inspect,
-    /// Pause all hotkeys (unregister all except toggle-pause).
+    /// Pause mosaico, as [`Action::TogglePause`](crate::Action::TogglePause)
+    /// does when it is running. The name is kept for older clients.
     PauseHotkeys,
-    /// Re-register all hotkeys that were paused.
+    /// Resume mosaico, as [`Action::TogglePause`](crate::Action::TogglePause)
+    /// does when it is paused. The name is kept for older clients.
     UnpauseHotkeys,
     /// The desktop as data: a [`DesktopSnapshot`] in `data`.
     State,
