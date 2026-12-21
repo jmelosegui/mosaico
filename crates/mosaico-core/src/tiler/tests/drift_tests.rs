@@ -9,7 +9,7 @@ use super::{Harness, MON_H};
 
 /// How many times a window that keeps leaving its slot on its own is put
 /// back before it is left where it puts itself.
-const CORRECTIONS: usize = 3;
+const CORRECTIONS: usize = 5;
 
 /// Three windows on one monitor, window 3 opened last, so it has focus,
 /// and the slot of each.
@@ -138,6 +138,29 @@ fn a_window_that_shrinks_itself_where_its_slot_starts_is_put_back_in_its_slot() 
     // smaller than its slot, as Zen does on a cold start (#310).
     let shrunk = Rect::new(slot.x, slot.y, slot.width - 86, slot.height / 2);
     moves_itself(&mut h, 3, shrunk);
+
+    // Assert
+    assert_eq!(placed(&h, 3), [slot], "{:?}", h.effects);
+    assert_eq!(h.rect_of(3), slot);
+}
+
+#[test]
+fn a_browser_that_moves_itself_four_times_as_it_starts_ends_in_its_slot() {
+    // Arrange -- window 3, just opened and focused, was placed in its slot.
+    let (mut h, [_, _, slot]) = three();
+    let offset = Rect::new(slot.x + 22, slot.y + 22, slot.width, slot.height);
+
+    // Act -- as Zen does on a cold start: it moves itself 22 px off its
+    // slot twice, then to the place it saved, then shrinks itself where
+    // its slot starts, and is put back each time (#310).
+    for rect in [
+        offset,
+        offset,
+        saved_place(slot),
+        Rect::new(slot.x, slot.y, slot.width - 86, slot.height / 2),
+    ] {
+        moves_itself(&mut h, 3, rect);
+    }
 
     // Assert
     assert_eq!(placed(&h, 3), [slot], "{:?}", h.effects);
