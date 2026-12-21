@@ -20,6 +20,11 @@ use super::{Effect, Plan, Tiler, Timing, Transition};
 /// before it is left where it puts itself, until the layout places it.
 pub(super) const MAX_PUT_BACK: usize = 3;
 
+/// How far short of its slot, in pixels each way, a window that starts
+/// where its slot does may fall and still be in place: a console sizes
+/// itself to whole text cells, so it falls short by less than a cell.
+const MAX_SHORTFALL: i32 = 64;
+
 /// How many times each tiled window was put back since the layout last
 /// placed it.
 #[derive(Debug, Default)]
@@ -43,10 +48,12 @@ impl Tiler {
     /// while the user drags a window, which lays tiles out live, nor while
     /// the tiler is paused, which leaves the desktop to the user.
     ///
-    /// A window that starts where its slot starts is in place, whatever its
-    /// size: a console sizes itself to whole text cells, and some windows
-    /// cannot be as small as their slot, so placing them again would only
-    /// have them do the same again.
+    /// A window that starts where its slot starts is in place when it is
+    /// larger than its slot, or smaller by less than [`MAX_SHORTFALL`]
+    /// pixels each way: a console sizes itself to whole text cells, and
+    /// some windows cannot be as small as their slot, so placing them
+    /// again would only have them do the same again. One far smaller, as
+    /// a browser that goes back to a size it saved, is put back.
     pub(super) fn put_back_drifted(&mut self, plan: &mut Plan, window: WindowId) {
         if self.paused() || self.follows_drag() || plan.placement_on_its_way(window) {
             return;
@@ -68,7 +75,7 @@ impl Tiler {
         let Some(slot) = self.slot_of(idx, window) else {
             return;
         };
-        if starts_at(rect, slot) {
+        if in_slot(rect, slot) {
             return;
         }
         crate::log_debug!(
@@ -106,8 +113,13 @@ impl Tiler {
     }
 }
 
-/// Whether a window at `rect` starts where `slot` does, give or take
-/// [`MIN_TRAVEL`] pixels each way.
-fn starts_at(rect: Rect, slot: Rect) -> bool {
-    (rect.x - slot.x).abs() <= MIN_TRAVEL && (rect.y - slot.y).abs() <= MIN_TRAVEL
+/// Whether a window at `rect` is in `slot`: it starts where the slot
+/// does, give or take [`MIN_TRAVEL`] pixels each way, and falls short of
+/// the slot's size by [`MAX_SHORTFALL`] pixels at most each way. A larger
+/// window is left that size: some cannot be as small as their slot.
+fn in_slot(rect: Rect, slot: Rect) -> bool {
+    (rect.x - slot.x).abs() <= MIN_TRAVEL
+        && (rect.y - slot.y).abs() <= MIN_TRAVEL
+        && slot.width - rect.width <= MAX_SHORTFALL
+        && slot.height - rect.height <= MAX_SHORTFALL
 }
