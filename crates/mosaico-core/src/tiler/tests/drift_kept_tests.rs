@@ -193,3 +193,22 @@ fn a_window_behind_the_monocle_one_is_not_placed() {
     // Assert
     assert!(!places(&h, 1), "{:?}", h.effects);
 }
+
+#[test]
+fn while_paused_a_window_that_moved_out_of_its_slot_is_left_there() {
+    // Arrange -- paused, then window 1, without focus, moves itself, and
+    // window 2, with focus, is moved by the user.
+    let (mut h, [one, two_slot]) = two();
+    h.action(Action::TogglePause);
+    h.window(1).rect = Rect::new(one.x + 200, one.y + 150, one.width, one.height);
+    h.window(2).rect = Rect::new(two_slot.x - 300, two_slot.y + 100, 600, 400);
+
+    // Act
+    reports(&mut h, 1);
+    let one_placed = places(&h, 1);
+    reports(&mut h, 2);
+
+    // Assert -- the desktop is the user's until they resume (#311).
+    assert!(!one_placed, "window 1 was put back while paused");
+    assert!(!places(&h, 2), "{:?}", h.effects);
+}
