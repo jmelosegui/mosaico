@@ -212,3 +212,17 @@ fn while_paused_a_window_that_moved_out_of_its_slot_is_left_there() {
     assert!(!one_placed, "window 1 was put back while paused");
     assert!(!places(&h, 2), "{:?}", h.effects);
 }
+
+#[test]
+fn a_window_a_little_smaller_than_its_slot_where_it_starts_is_left_that_size() {
+    // Arrange -- window 1 is a console, which sizes itself to whole text
+    // cells, so it falls short of its slot by less than a cell each way.
+    let (mut h, [slot, _]) = two();
+    h.window(1).rect = Rect::new(slot.x, slot.y, slot.width - 15, slot.height - 30);
+
+    // Act
+    reports(&mut h, 1);
+
+    // Assert -- putting it back would only have it size itself again.
+    assert!(!places(&h, 1), "{:?}", h.effects);
+}

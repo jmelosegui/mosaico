@@ -128,3 +128,18 @@ fn a_new_window_given_the_id_of_one_left_alone_is_put_back() {
     // Assert
     assert_eq!(placed(&h, 3), [slot], "{:?}", h.effects);
 }
+
+#[test]
+fn a_window_that_shrinks_itself_where_its_slot_starts_is_put_back_in_its_slot() {
+    // Arrange -- window 3, just opened and focused, was placed in its slot.
+    let (mut h, [_, _, slot]) = three();
+
+    // Act -- it keeps its corner but goes back to a size of its own, far
+    // smaller than its slot, as Zen does on a cold start (#310).
+    let shrunk = Rect::new(slot.x, slot.y, slot.width - 86, slot.height / 2);
+    moves_itself(&mut h, 3, shrunk);
+
+    // Assert
+    assert_eq!(placed(&h, 3), [slot], "{:?}", h.effects);
+    assert_eq!(h.rect_of(3), slot);
+}
