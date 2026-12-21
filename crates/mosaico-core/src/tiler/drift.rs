@@ -18,7 +18,7 @@ use super::{Effect, Plan, Tiler, Timing, Transition};
 
 /// How many times a window that leaves its slot on its own is put back
 /// before it is left where it puts itself, until the layout places it.
-pub(super) const MAX_PUT_BACK: usize = 3;
+pub(super) const MAX_PUT_BACK: usize = 5;
 
 /// How far short of its slot, in pixels each way, a window that starts
 /// where its slot does may fall and still be in place: a console sizes
