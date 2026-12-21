@@ -40,14 +40,15 @@ impl Tiler {
     /// on its own: tiled on the workspace on screen, in view, neither
     /// maximized nor filling a monitor, whichever it went to, and with no
     /// placement of the tiler's still on its way to it. Nothing is followed
-    /// while the user drags a window, which lays tiles out live.
+    /// while the user drags a window, which lays tiles out live, nor while
+    /// the tiler is paused, which leaves the desktop to the user.
     ///
     /// A window that starts where its slot starts is in place, whatever its
     /// size: a console sizes itself to whole text cells, and some windows
     /// cannot be as small as their slot, so placing them again would only
     /// have them do the same again.
     pub(super) fn put_back_drifted(&mut self, plan: &mut Plan, window: WindowId) {
-        if self.follows_drag() || plan.placement_on_its_way(window) {
+        if self.paused() || self.follows_drag() || plan.placement_on_its_way(window) {
             return;
         }
         let Some((idx, ws)) = self.find_tiled(window) else {
