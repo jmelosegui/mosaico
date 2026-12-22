@@ -1,5 +1,5 @@
 use std::rc::Rc;
-use std::sync::mpsc;
+use std::sync::{Arc, mpsc};
 
 use mosaico_core::bar::BarManager;
 use mosaico_core::config::{ConfigStore, manage_deprecation};
@@ -14,6 +14,7 @@ use crate::bar::Win32BarRenderer;
 use crate::enumerate::WindowsEnumerator;
 use crate::http::WinHttpClient;
 use crate::install::RenameInstaller;
+use crate::media::MediaWatch;
 use crate::system_info::Win32SystemInfo;
 use crate::tiling::{TilingManager, Win32Platform};
 
@@ -53,6 +54,10 @@ pub(super) fn daemon_loop(pipe_name: &str, store: &ConfigStore) -> Result<()> {
 
     let (tx, rx) = mpsc::channel::<DaemonMsg>();
 
+    // One watch of the media applications, for the bar to read and for the
+    // media actions to control, started with the daemon so the first press
+    // of a media key finds it running.
+    let media = Arc::new(MediaWatch::new(media_changed(tx.clone())));
     let bar_config = store.merge_missing_bar_widgets();
     let monitor_rects: Vec<_> = WindowsEnumerator
         .monitors()?
@@ -61,7 +66,7 @@ pub(super) fn daemon_loop(pipe_name: &str, store: &ConfigStore) -> Result<()> {
         .collect();
     let mut bar_mgr = BarManager::new(
         Box::new(Win32BarRenderer),
-        Box::new(Win32SystemInfo::new(media_changed(tx.clone()))),
+        Box::new(Win32SystemInfo::new(Arc::clone(&media))),
         Rc::new(ChannelSink(tx.clone())),
         bar_config,
         monitor_rects,
@@ -106,6 +111,7 @@ pub(super) fn daemon_loop(pipe_name: &str, store: &ConfigStore) -> Result<()> {
         &config,
         store.clone(),
         tray_paths(store),
+        media,
     )?;
     if let Some(e) = inputs.sink_error() {
         mosaico_core::log_error!("Display and work area changes will not be noticed: {e}");

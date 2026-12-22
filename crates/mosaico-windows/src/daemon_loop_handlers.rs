@@ -104,6 +104,18 @@ pub(super) fn handle_reload(
     }
 }
 
+/// Redraws the bars when what the media applications report changed what
+/// the media widget shows, and does nothing otherwise.
+pub(super) fn handle_media_changed(
+    manager: &mut TilingManager,
+    bar_mgr: &mut BarManager,
+    get_update: &dyn Fn() -> String,
+) {
+    if bar_mgr.media_changed() {
+        bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
+    }
+}
+
 pub(super) fn handle_tick(
     manager: &mut TilingManager,
     bar_mgr: &mut BarManager,

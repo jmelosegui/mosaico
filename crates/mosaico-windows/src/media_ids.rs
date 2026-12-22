@@ -15,7 +15,7 @@ use mosaico_core::bar::MediaSessionId;
 pub(super) struct Ids {
     /// The id of each session listed last time.
     known: HashMap<(String, usize), MediaSessionId>,
-    /// The number the next new session gets.
+    /// The number the last new session got. Numbers are never reused.
     last: u64,
 }
 
@@ -25,8 +25,24 @@ impl Ids {
     /// its id. One that was not gets a number no session had before, and
     /// one that is not listed now is forgotten.
     pub(super) fn assign(&mut self, apps: &[String]) -> Vec<MediaSessionId> {
-        let _ = (&self.known, self.last);
-        vec![MediaSessionId::default(); apps.len()]
+        let mut before: HashMap<&str, usize> = HashMap::new();
+        let mut listed = HashMap::with_capacity(apps.len());
+        let assigned = apps
+            .iter()
+            .map(|app| {
+                let count = before.entry(app.as_str()).or_default();
+                let key = (app.clone(), *count);
+                *count += 1;
+                let id = self.known.get(&key).copied().unwrap_or_else(|| {
+                    self.last += 1;
+                    MediaSessionId::new(self.last)
+                });
+                listed.insert(key, id);
+                id
+            })
+            .collect();
+        self.known = listed;
+        assigned
     }
 }
 

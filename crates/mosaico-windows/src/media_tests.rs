@@ -55,9 +55,10 @@ fn sessions_found_after_giving_up_are_kept() {
 }
 
 #[test]
-fn a_change_to_an_application_the_widget_does_not_show_is_kept_but_not_reported() {
-    // Arrange -- review of #315: a player in the background that changes
-    // its title redrew the bars for nothing.
+fn any_change_is_reported_for_core_to_judge() {
+    // Arrange -- what a change means for the widget is core's to decide,
+    // so a change to an application the widget does not show is reported
+    // too.
     let paused = |title: &str| MediaSession {
         playback: MediaPlayback::Paused,
         ..playing(title)
@@ -68,7 +69,7 @@ fn a_change_to_an_application_the_widget_does_not_show_is_kept_but_not_reported(
     let changed = store(&found, vec![playing("Song"), paused("Next video")]);
 
     // Assert
-    assert!(!changed);
+    assert!(changed);
     assert!(
         matches!(&*found.lock().unwrap(), Found::Sessions(s) if *s == [playing("Song"), paused("Next video")])
     );

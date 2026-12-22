@@ -2,7 +2,7 @@
 //! CLI.
 
 use mosaico_core::action::Origin;
-use mosaico_core::bar::BarManager;
+use mosaico_core::bar::{BarManager, MediaControl};
 use mosaico_core::ipc::{
     Command, DAEMON_VERSION, DaemonStatus, ErrorCode, PROTOCOL_VERSION, Response,
 };
@@ -26,7 +26,7 @@ pub(super) fn carry_out(
     get_update: &dyn Fn() -> String,
 ) -> mosaico_core::Result<()> {
     let was_paused = manager.paused();
-    let done = run_action(&action, origin, manager, bar_mgr);
+    let done = run_action(&action, origin, manager, bar_mgr, inputs.media());
     follow_pause(inputs, was_paused, manager.paused());
     if let Err(e) = &done {
         mosaico_core::log_warn!("{action}: {e}");
@@ -87,7 +87,8 @@ fn set_paused(
     Response::ok_with_message(message)
 }
 
-/// Runs an action on the tiling manager.
+/// Runs an action: a media action goes to the media applications through
+/// `media`, as the bar decides, and any other to the tiling manager.
 ///
 /// Retile re-reads the OS work areas and re-reserves the bar before
 /// laying windows out again, so it repairs a tiling area that went stale
@@ -100,7 +101,11 @@ fn run_action(
     origin: Origin,
     manager: &mut TilingManager,
     bar_mgr: &BarManager,
+    media: &dyn MediaControl,
 ) -> mosaico_core::Result<()> {
+    if let Some(command) = action.media() {
+        return bar_mgr.media(media, command);
+    }
     if *action == mosaico_core::Action::Retile {
         mosaico_core::log_info!("Retile: re-reading work areas");
         let indices = bar_mgr.bar_monitor_indices().to_vec();

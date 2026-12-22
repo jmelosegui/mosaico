@@ -1,5 +1,7 @@
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
+use mosaico_core::bar::MediaControl;
 use mosaico_core::config::{ConfigReload, ConfigReloader, ConfigStore, Keybinding, LaunchBinding};
 use mosaico_core::event::{EventSource, EventWatch, FocusFollowsMouse, PointerFocusFile};
 use mosaico_core::hotkey::{HotkeyListener, Target};
@@ -11,6 +13,7 @@ use crate::event_source::WindowsEventSource;
 use crate::files::WindowsFiles;
 use crate::hotkey_thread::WindowsHotkeySource;
 use crate::launcher::ShellLauncher;
+use crate::media::MediaWatch;
 use crate::opener::ShellOpener;
 use crate::pointer_focus::WindowsPointerFocus;
 use crate::process::WindowsProcesses;
@@ -38,6 +41,8 @@ pub(super) struct Inputs {
     tray_paths: TrayPaths,
     reloader: ConfigReloader,
     launcher: ShellLauncher,
+    /// The media applications, which the media actions control.
+    media: Arc<MediaWatch>,
 }
 
 impl Inputs {
@@ -45,7 +50,7 @@ impl Inputs {
     /// `launches` and what the user picks on the tray icon to `senders`,
     /// with focus-follows-mouse and the icon as `config` says. The icon's
     /// menu opens what `tray_paths` names and reloads the files of
-    /// `store`.
+    /// `store`. The media actions control `media`.
     pub(super) fn start(
         senders: Senders,
         keybindings: Vec<Keybinding>,
@@ -53,6 +58,7 @@ impl Inputs {
         config: &Config,
         store: ConfigStore,
         tray_paths: TrayPaths,
+        media: Arc<MediaWatch>,
     ) -> Result<Self> {
         let watch = WindowsEventSource.start(senders.events.clone())?;
         let hotkeys =
@@ -69,10 +75,16 @@ impl Inputs {
             tray_paths,
             reloader: ConfigReloader::new(store),
             launcher: ShellLauncher::current(),
+            media,
         };
         inputs.set_focus_follows_mouse(config.mouse.focus_follows_mouse);
         inputs.set_tray_enabled(config.tray.enabled);
         Ok(inputs)
+    }
+
+    /// Where the media actions send their commands.
+    pub(super) fn media(&self) -> &dyn MediaControl {
+        &*self.media
     }
 
     /// The launch binding a [`Target::Launch`] with `index` names, and

@@ -1,6 +1,7 @@
 //! Machine readings for the bar's system widgets, from Win32.
 
 use std::mem;
+use std::sync::Arc;
 
 use mosaico_core::bar::{CpuTimes, LocalTime, MediaSession, SystemInfo};
 use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
@@ -15,16 +16,13 @@ use crate::media::MediaWatch;
 /// Reads processor time, memory load and the local time from Win32, and
 /// the media applications report from a [`MediaWatch`].
 pub struct Win32SystemInfo {
-    media: MediaWatch,
+    media: Arc<MediaWatch>,
 }
 
 impl Win32SystemInfo {
-    /// Readings that call `media_changed` each time the media
-    /// applications report changes, once a media widget asked for them.
-    pub(crate) fn new(media_changed: impl Fn() + Send + Sync + 'static) -> Self {
-        Self {
-            media: MediaWatch::new(media_changed),
-        }
+    /// Readings that take the media applications report from `media`.
+    pub(crate) fn new(media: Arc<MediaWatch>) -> Self {
+        Self { media }
     }
 }
 
