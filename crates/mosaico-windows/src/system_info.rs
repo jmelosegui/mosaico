@@ -2,7 +2,6 @@
 
 use std::mem;
 
-use mosaico_core::Error;
 use mosaico_core::bar::{CpuTimes, LocalTime, MediaSession, SystemInfo};
 use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
 use windows::Win32::System::SystemInformation::{
@@ -11,9 +10,23 @@ use windows::Win32::System::SystemInformation::{
 use windows::Win32::System::Threading::GetSystemTimes;
 
 use crate::error::OrPlatform;
+use crate::media::MediaWatch;
 
-/// Reads processor time, memory load and the local time from Win32.
-pub struct Win32SystemInfo;
+/// Reads processor time, memory load and the local time from Win32, and
+/// the media applications report from a [`MediaWatch`].
+pub struct Win32SystemInfo {
+    media: MediaWatch,
+}
+
+impl Win32SystemInfo {
+    /// Readings that call `media_changed` each time the media
+    /// applications report changes, once a media widget asked for them.
+    pub(crate) fn new(media_changed: impl Fn() + Send + Sync + 'static) -> Self {
+        Self {
+            media: MediaWatch::new(media_changed),
+        }
+    }
+}
 
 impl SystemInfo for Win32SystemInfo {
     fn cpu_times(&self) -> mosaico_core::Result<CpuTimes> {
@@ -48,10 +61,7 @@ impl SystemInfo for Win32SystemInfo {
     }
 
     fn media_sessions(&self) -> mosaico_core::Result<Vec<MediaSession>> {
-        // The GSMTC `RequestAsync().get()` call blocks forever in the
-        // daemon process (no GUI message pump), so the media session is
-        // not read until a non-blocking query is added.
-        Err(Error::Unsupported("reading the media that is playing"))
+        self.media.sessions()
     }
 
     fn local_time(&self) -> LocalTime {

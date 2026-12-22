@@ -1,86 +1,47 @@
 # Phase 19: Media Widget
 
-**Status:** Pending
+**Status:** Complete
 
 **Goal:** Add a bar widget that displays the currently playing media
 (track title, artist) from system media sources (Spotify, browsers,
 etc.) using the Windows media transport controls API.
 
-## Why Blocked
+## What Was Wrong
 
-The GSMTC (`GlobalSystemMediaTransportControlsSessionManager`) API
-requires a full GUI application process to deliver async callbacks.
-`RequestAsync()` returns an `IAsyncOperation` whose completion callback
-never fires in console or background daemon processes, regardless of
-COM apartment configuration.
+The first attempt called
+`GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get()`
+and `TryGetMediaPropertiesAsync().get()` from the bar refresh, on the
+daemon's main thread, every second. It was put down to the API needing
+a GUI process, and the widget was left reporting that it cannot tell.
 
-### Approaches Tested
+That conclusion does not hold (#314). A console program reads the
+current session in a few milliseconds on a plain thread, in an MTA and
+in an STA alike, and so does the daemon's own thread today. The design
+was the problem: `SystemInfo` says every reading must return at once and
+never wait on another process, and the first attempt waited, on every
+refresh, for asynchronous requests answered by other processes.
 
-| Approach | Result |
-|----------|--------|
-| Direct `.get()` on a plain thread | Hangs indefinitely |
-| `.get()` on an MTA COM thread | Hangs indefinitely |
-| `.get()` on an STA COM thread | Hangs indefinitely |
-| Manual `SetCompleted` + `MsgWaitForMultipleObjectsEx` (STA, no window) | Times out |
-| Manual `SetCompleted` + `MsgWaitForMultipleObjectsEx` (STA, hidden window) | Times out |
-| `CoWaitForMultipleHandles` on STA thread | `RPC_E_CALLREJECTED` |
-| `.get()` inside a WndProc callback (active message pump) | Hangs (blocks pump) |
-| PowerShell 5 subprocess with `AsTask().Wait()` | Hangs indefinitely |
-| PowerShell 5 with `System.Windows.Forms.Application.Run()` | Times out |
-| PowerShell 7 | No WinRT type support |
+## Design
 
-### Root Cause
-
-GSMTC async operations require a Windows Runtime dispatcher that is
-only present in GUI application processes. The Mosaico daemon uses a
-hidden Win32 window with a message pump for system events (window
-hooks, hotkeys), but this does not satisfy the WinRT dispatcher
-requirement. No combination of COM apartment, hidden window, or manual
-message pumping resolves the issue.
-
-### Path Forward
-
-Two single-binary approaches remain untested:
-
-1. **`DispatcherQueueController::CreateOnDedicatedThread`** — this
-   Windows 10 1709+ API creates a WinRT-compatible dispatcher on a
-   background thread with its own message pump. Unlike the manual
-   `MsgWaitForMultipleObjectsEx` approaches tested above, this is
-   specifically designed for background threads that need WinRT async
-   completion callbacks. None of the previous tests used this API.
-
-2. **Raw COM vtable calls** — the cloaking feature already uses raw
-   COM vtable manipulation to call undocumented IApplicationView
-   methods synchronously, bypassing the `windows` crate's async
-   wrappers. The same technique could work for GSMTC: query the
-   `IGlobalSystemMediaTransportControlsSessionManager` interface
-   through raw vtable offsets, reading session properties directly
-   without `IAsyncOperation`. This avoids the dispatcher requirement
-   entirely.
-
-Try approach 1 first (proper WinRT integration). Fall back to
-approach 2 if the dispatcher still doesn't satisfy GSMTC.
-
-## Current State
-
-The media widget infrastructure is fully wired:
-
-- `WidgetConfig::Media` variant exists in the config system
-- `BarState::media_text` field is populated on each tick
-- `media.rs` has a stub `query_media()` that returns an empty string
-- The widget renders correctly when text is present (tested with
-  hardcoded values)
-- The widget hides itself when `media_text` is empty
-
-Only `query_media()` needs a working GSMTC call to complete the
-feature.
-
-## Overview
-
-The media widget uses the Windows `GlobalSystemMediaTransportControls`
-API (GSMTC) to read the currently playing media session. It displays
-the track title and optionally the artist name in a pill on the status
-bar, following the same rendering pattern as existing text-based widgets.
+- Core (`crates/mosaico-core/src/bar/`): platforms report every
+  application that reports media (`SystemInfo::media_sessions`, a list of
+  `MediaSession` with artist, title, whether it plays and whether the
+  system takes it as the current one). `NowPlaying::choose` picks what
+  the widget shows: the current application while it plays, otherwise
+  the first other one that plays, nothing while none plays. Paused media
+  hides the widget, and an application that plays without a title or an
+  artist is passed over.
+- Windows (`crates/mosaico-windows/src/media.rs`): `MediaWatch` starts a
+  thread the first time a media widget asks for the sessions. The thread
+  requests the session manager, follows its `SessionsChanged` and
+  `CurrentSessionChanged` events and each session's
+  `MediaPropertiesChanged` and `PlaybackInfoChanged` events, reads the
+  sessions again on each, and keeps what it found. `Win32SystemInfo` only
+  reads what was kept, so a refresh never waits.
+- Each change sends the daemon loop `DaemonMsg::MediaChanged`, which
+  redraws the bars at once instead of at the next once-a-second refresh.
+- When the session manager cannot be had, `media_sessions` reports
+  `Unsupported` and the widget stays hidden.
 
 ## Reference Design
 
@@ -99,27 +60,29 @@ pattern as the Update widget.
 [[right]]
 type = "media"
 icon = "\uF001"  # music note
-# format = "{artist} - {title}"  # optional custom format
-# max_length = 40                # truncate long titles
+# max_length = 40  # truncate long titles
 ```
 
 | Field | Default | Description |
 |-------|---------|-------------|
 | `enabled` | `true` | Show/hide the widget |
 | `icon` | `"\uF001"` | Nerd Font icon |
-| `format` | `"{artist} - {title}"` | Display format template |
 | `max_length` | `40` | Truncate text beyond this length with "..." |
+
+The `format` template once planned here was not added: the widget shows
+"Artist - Title", or the title alone when there is no artist.
 
 ## Tasks
 
 - [x] Add `Media_Control` and `Foundation` WinRT features to
       `mosaico-windows/Cargo.toml`
 - [x] Add `WidgetConfig::Media` variant to `bar.rs`
-- [x] Add `media_text: String` to `BarState`
-- [x] Create `media.rs` stub in `bar/widgets/`
-- [x] Register in `widgets/mod.rs` dispatch
-- [x] Add `should_skip` logic for empty `media_text`
-- [x] Populate `media_text` in daemon tick handler
+- [x] Add what is playing to the bar's readings
+- [x] Hide the widget while nothing plays
+- [x] Have platforms report the media sessions, and pick in core what the
+      widget shows (`NowPlaying::choose`)
+- [x] Watch the media sessions on a thread of their own, from the
+      system's change events (`MediaWatch`)
+- [x] Redraw the bars as soon as what plays changes
 - [x] Build, clippy, fmt, test all pass
-- [ ] Implement working `query_media()` via GSMTC (BLOCKED)
-- [ ] Manual test with Spotify, browser, VLC
+- [x] Manual test with a browser and a media player reporting to Windows

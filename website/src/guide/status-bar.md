@@ -82,12 +82,12 @@ focused window. It extracts the icon from the running process and renders
 it as a bitmap in the bar. When no window is focused or the icon cannot be
 determined, the widget is hidden automatically.
 
-The `media` widget is meant to show the track that is playing ("Artist -
-Title"), with long titles truncated to `max_length` characters (default 40)
-and an ellipsis, and to hide itself when nothing plays. It does not read
-anything on Windows yet: the query to the Windows media controls (GSMTC)
-blocks the daemon, so for now the widget always stays hidden. You can keep
-it in `bar.toml` for when that is solved.
+The `media` widget shows what is playing ("Artist - Title") in any
+application that reports it to Windows, such as Spotify, a browser tab or
+a media player, with long titles truncated to `max_length` characters
+(default 40) and an ellipsis. When several play, it shows the one the
+media keys control. It hides itself while nothing plays, paused media
+included, and changes as soon as the track does.
 
 ```toml
 [[right]]
