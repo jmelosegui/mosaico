@@ -243,6 +243,10 @@ fn store(found: &Mutex<Found>, now: Vec<MediaSession>) -> bool {
     }
 }
 
+#[allow(dead_code)]
+#[path = "media_ids.rs"]
+mod ids;
+
 #[cfg(test)]
 #[path = "media_tests.rs"]
 mod tests;
