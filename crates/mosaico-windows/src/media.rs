@@ -7,11 +7,12 @@
 //! system says the sessions, the current one, or what one of them plays
 //! changed. The bar only reads what that thread last found.
 
+use std::mem;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread;
 
-use mosaico_core::bar::MediaSession;
+use mosaico_core::bar::{MediaSession, NowPlaying};
 use mosaico_core::{Error, Result};
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
@@ -19,6 +20,7 @@ use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSessionManager as Manager,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
 };
+use windows::core::HSTRING;
 
 /// What the watch found so far.
 #[derive(Debug, Clone)]
@@ -112,7 +114,10 @@ fn watch(found: &Mutex<Found>, changed: &(dyn Fn() + Send + Sync)) -> windows::c
         if sessions_changed {
             watched.replace(&manager, &tx);
         }
-        if store(found, read(&manager)) {
+        let now = read(&manager);
+        let shown = NowPlaying::choose(&now);
+        if store(found, now) {
+            mosaico_core::log_debug!("the media widget shows {shown:?}");
             changed();
         }
         match next(&rx) {
@@ -153,30 +158,34 @@ fn next(rx: &Receiver<Signal>) -> Option<Signal> {
     Some(signal)
 }
 
-/// The sessions whose changes are watched, with the tokens that stop it.
+/// The sessions whose changes are watched, with the tokens that stop
+/// watching what each plays and whether it plays. A token is missing when
+/// that change could not be watched.
 #[derive(Default)]
-struct Watched(Vec<(Session, i64, i64)>);
+struct Watched(Vec<(Session, Option<i64>, Option<i64>)>);
 
 impl Watched {
-    /// Stops watching the sessions watched so far, and watches what each
-    /// of the sessions `manager` has now plays.
+    /// Watches what each of the sessions `manager` has now plays, instead
+    /// of the sessions watched so far. When the sessions cannot be had,
+    /// the ones watched so far stay watched.
     fn replace(&mut self, manager: &Manager, tx: &Sender<Signal>) {
-        for (session, properties, playback) in self.0.drain(..) {
-            let _ = session.RemoveMediaPropertiesChanged(properties);
-            let _ = session.RemovePlaybackInfoChanged(playback);
-        }
         let Ok(sessions) = manager.GetSessions() else {
             return;
         };
+        for (session, properties, playback) in self.0.drain(..) {
+            if let Some(token) = properties {
+                let _ = session.RemoveMediaPropertiesChanged(token);
+            }
+            if let Some(token) = playback {
+                let _ = session.RemovePlaybackInfoChanged(token);
+            }
+        }
         for session in &sessions {
             let properties = TypedEventHandler::new(signal(tx, Signal::Session));
             let playback = TypedEventHandler::new(signal(tx, Signal::Session));
-            if let (Ok(properties), Ok(playback)) = (
-                session.MediaPropertiesChanged(&properties),
-                session.PlaybackInfoChanged(&playback),
-            ) {
-                self.0.push((session, properties, playback));
-            }
+            let properties = session.MediaPropertiesChanged(&properties).ok();
+            let playback = session.PlaybackInfoChanged(&playback).ok();
+            self.0.push((session, properties, playback));
         }
     }
 }
@@ -184,8 +193,7 @@ impl Watched {
 /// The sessions `manager` has now. A session that cannot be read is left
 /// out.
 fn read(manager: &Manager) -> Vec<MediaSession> {
-    let current = manager
-        .GetCurrentSession()
+    let current = (manager.GetCurrentSession())
         .and_then(|session| session.SourceAppUserModelId())
         .ok();
     let Ok(sessions) = manager.GetSessions() else {
@@ -197,34 +205,37 @@ fn read(manager: &Manager) -> Vec<MediaSession> {
         .collect()
 }
 
-/// What `session` plays, and whether it is the one whose application
-/// `current` names.
-fn session_of(
-    session: &Session,
-    current: Option<&windows::core::HSTRING>,
-) -> windows::core::Result<MediaSession> {
+/// What `session` plays, and whether it belongs to the application
+/// `current` names. The manager hands out a new object for a session each
+/// time it is asked, so sessions cannot be told apart by identity, and
+/// every session of the current application counts as current.
+fn session_of(session: &Session, current: Option<&HSTRING>) -> windows::core::Result<MediaSession> {
     let properties = session.TryGetMediaPropertiesAsync()?.get()?;
     let status = session.GetPlaybackInfo()?.PlaybackStatus()?;
+    let app = session.SourceAppUserModelId().ok();
     Ok(MediaSession {
         artist: properties.Artist()?.to_string_lossy(),
         title: properties.Title()?.to_string_lossy(),
         playing: status == Status::Playing,
-        current: current
-            .is_some_and(|app| session.SourceAppUserModelId().ok().as_ref() == Some(app)),
+        current: current.is_some_and(|current| app.as_ref() == Some(current)),
     })
 }
 
-/// Keeps `now` in `found`, and says whether that changed what it had.
-/// The lock is only held here, never while the watch waits for the
-/// system, so the bar can always read what was found.
+/// Keeps `now` in `found`, and says whether that changes what the media
+/// widget shows, so that a change to an application it does not show
+/// redraws nothing. The lock is only held to swap what was kept, never
+/// while the watch waits for the system or logs, so the bar can always
+/// read what was found.
 fn store(found: &Mutex<Found>, now: Vec<MediaSession>) -> bool {
-    let mut found = found.lock().unwrap_or_else(PoisonError::into_inner);
-    if matches!(&*found, Found::Sessions(last) if *last == now) {
-        return false;
+    let shown = NowPlaying::choose(&now);
+    let last = mem::replace(
+        &mut *found.lock().unwrap_or_else(PoisonError::into_inner),
+        Found::Sessions(now),
+    );
+    match last {
+        Found::Sessions(last) => NowPlaying::choose(&last) != shown,
+        Found::Unsupported => true,
     }
-    mosaico_core::log_debug!("media sessions: {now:?}");
-    *found = Found::Sessions(now);
-    true
 }
 
 #[cfg(test)]
