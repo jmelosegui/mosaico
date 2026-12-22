@@ -187,7 +187,28 @@ fn the_local_time_is_not_read_without_an_enabled_clock_or_date() {
 }
 
 #[test]
-fn a_paused_application_shows_as_nothing_playing() {
+fn a_paused_application_that_is_not_the_current_one_shows_as_nothing_playing() {
+    // Arrange -- #314
+    let system = FakeSystem::default();
+    system.set(|m| {
+        m.sessions = vec![MediaSession {
+            artist: "Artist".into(),
+            title: "Title".into(),
+            playback: MediaPlayback::Paused,
+            current: false,
+            ..MediaSession::default()
+        }];
+    });
+
+    // Act
+    let readings = SystemReadings::read(&system, &right(r#"{ type = "media" }"#), None);
+
+    // Assert
+    assert_eq!(readings.now_playing, None);
+}
+
+#[test]
+fn the_current_application_is_shown_while_it_is_paused() {
     // Arrange -- #314
     let system = FakeSystem::default();
     system.set(|m| {
@@ -204,5 +225,7 @@ fn a_paused_application_shows_as_nothing_playing() {
     let readings = SystemReadings::read(&system, &right(r#"{ type = "media" }"#), None);
 
     // Assert
-    assert_eq!(readings.now_playing, None);
+    let shown = readings.now_playing.expect("the current application shows");
+    assert_eq!(shown.playback, MediaPlayback::Paused);
+    assert_eq!(shown.title, "Title");
 }

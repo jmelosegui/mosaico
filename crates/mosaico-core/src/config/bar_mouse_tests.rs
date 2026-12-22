@@ -57,7 +57,7 @@ fn the_mouse_section_round_trips_through_toml() {
 }
 
 #[test]
-fn the_clicks_are_bound_on_the_layout_and_paused_widgets_by_default() {
+fn the_clicks_are_bound_on_the_layout_paused_and_media_widgets_by_default() {
     // Act
     let config: BarConfig = toml::from_str("[mouse]\nenabled = true\n").unwrap();
 
@@ -68,6 +68,9 @@ fn the_clicks_are_bound_on_the_layout_and_paused_widgets_by_default() {
             ClickBinding::new("layout", "left", "cycle-layout"),
             ClickBinding::new("layout", "right", "toggle-monocle"),
             ClickBinding::new("paused", "left", "toggle-pause"),
+            ClickBinding::new("media", "left", "media-play-pause"),
+            ClickBinding::new("media", "right", "media-next"),
+            ClickBinding::new("media", "middle", "media-previous"),
         ]
     );
 }
@@ -137,6 +140,9 @@ fn bindings_in_effect_apply_the_entries_over_the_defaults_and_none_removes_one()
         [
             ClickBinding::new("layout", "left", "retile"),
             ClickBinding::new("paused", "left", "toggle-pause"),
+            ClickBinding::new("media", "left", "media-play-pause"),
+            ClickBinding::new("media", "right", "media-next"),
+            ClickBinding::new("media", "middle", "media-previous"),
             ClickBinding::new("clock", "middle", "toggle-pause"),
         ]
     );
@@ -149,6 +155,12 @@ fn the_entries_for_rows_are_what_differs_from_the_defaults_and_round_trip() {
         ClickBinding::new("layout", "left", "cycle-layout"),
         ClickBinding::new("layout", "left", "retile"),
         ClickBinding::new("paused", "left", "toggle-pause"),
+        ClickBinding::new("media", "left", "media-play-pause"),
+        ClickBinding::new("media", "right", "media-next"),
+        ClickBinding::new("media", "middle", "media-previous"),
+        ClickBinding::new("media", "left", "media-play-pause"),
+        ClickBinding::new("media", "right", "media-next"),
+        ClickBinding::new("media", "middle", "media-previous"),
     ];
 
     // Act
@@ -162,6 +174,6 @@ fn the_entries_for_rows_are_what_differs_from_the_defaults_and_round_trip() {
             ClickBinding::new("layout", "left", "retile"),
         ]
     );
-    assert_eq!(ClickBinding::effective(&entries).len(), 2);
+    assert_eq!(ClickBinding::effective(&entries).len(), 5);
     assert!(ClickBinding::entries_for(&ClickBinding::defaults()).is_empty());
 }

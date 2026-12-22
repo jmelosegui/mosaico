@@ -19,7 +19,7 @@ fn none_removes_each_default_and_leaves_the_others() {
         let mouse = with(&[ClickBinding::new(widget, name, ClickBinding::NONE)]);
         let clicks = WidgetClicks::new(&mouse);
         assert_eq!(left(&clicks, kind, button), None, "{widget} {name}");
-        assert_eq!(clicks.len(), 2, "{widget} {name}");
+        assert_eq!(clicks.len(), 5, "{widget} {name}");
         assert_eq!(WidgetClicks::rejected(&mouse), [], "{widget} {name}");
     }
 }
@@ -31,6 +31,9 @@ fn a_widget_whose_every_binding_is_removed_takes_no_clicks() {
         ClickBinding::new("layout", "left", "none"),
         ClickBinding::new("layout", "right", "none"),
         ClickBinding::new("paused", "left", "none"),
+        ClickBinding::new("media", "left", "none"),
+        ClickBinding::new("media", "right", "none"),
+        ClickBinding::new("media", "middle", "none"),
     ]);
 
     // Act
@@ -87,7 +90,7 @@ fn an_empty_list_or_a_deleted_entry_keeps_the_defaults() {
     // Act / Assert
     for mouse in [mouse("[mouse]\nclick = []\n"), deleted] {
         let clicks = WidgetClicks::new(&mouse);
-        assert_eq!(clicks.len(), 3);
+        assert_eq!(clicks.len(), 6);
         let layout = left(&clicks, WidgetKind::Layout, Button::Right);
         assert_eq!(layout, Some(Action::ToggleMonocle));
     }

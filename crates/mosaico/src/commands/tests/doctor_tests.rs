@@ -136,7 +136,7 @@ fn doctor_reports_the_bar_clicks_right_after_the_bar_toml_check() {
 
     // Assert -- the click lines follow the file's, one after the other.
     let expected = format!(
-        "  {OK} bar.toml is valid\n  {OK} The bar has 3 click binding(s)\n  \
+        "  {OK} bar.toml is valid\n  {OK} The bar has 6 click binding(s)\n  \
          {FAIL} bar.toml: [[mouse.click]] with widget = \"radio\""
     );
     assert!(h.out().contains(&expected), "{}", h.out());

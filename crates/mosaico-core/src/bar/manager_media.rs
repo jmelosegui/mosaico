@@ -17,7 +17,15 @@ impl BarManager {
     /// Takes in that the applications reporting media changed, and says
     /// whether that changes what the media widget shows, so the daemon
     /// only redraws the bars when it does.
-    pub fn media_changed(&mut self) -> bool {
+    pub fn media_changed(&self) -> bool {
         true
     }
 }
+
+#[cfg(test)]
+#[path = "tests/manager_media_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "tests/manager_media_changed_tests.rs"]
+mod changed_tests;

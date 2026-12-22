@@ -1,6 +1,6 @@
 //! Which of the media the system reports the media widget shows (#314).
 
-use crate::bar::{MediaPlayback, MediaSession, NowPlaying};
+use crate::bar::{MediaControls, MediaPlayback, MediaSession, MediaSessionId, NowPlaying};
 
 /// An application playing `title` by `artist`, not the current one.
 fn playing(artist: &str, title: &str) -> MediaSession {
@@ -69,7 +69,7 @@ fn another_application_that_plays_is_shown_while_the_current_one_is_paused() {
 }
 
 #[test]
-fn nothing_is_shown_while_every_application_is_paused() {
+fn the_current_application_is_shown_while_it_is_paused_and_nothing_else_plays() {
     // Arrange
     let sessions = [
         current(paused(playing("Channel", "Video"))),
@@ -80,7 +80,102 @@ fn nothing_is_shown_while_every_application_is_paused() {
     let chosen = NowPlaying::choose(&sessions);
 
     // Assert
+    let expected = NowPlaying {
+        playback: MediaPlayback::Paused,
+        ..shows("Channel", "Video").unwrap()
+    };
+    assert_eq!(chosen, Some(expected));
+}
+
+#[test]
+fn a_paused_application_that_is_not_the_current_one_is_not_shown() {
+    // Arrange
+    let sessions = [
+        paused(playing("Channel", "Video")),
+        paused(playing("Band", "Song")),
+    ];
+
+    // Act
+    let chosen = NowPlaying::choose(&sessions);
+
+    // Assert
     assert_eq!(chosen, None);
+}
+
+#[test]
+fn the_current_application_is_not_shown_once_it_stopped() {
+    // Arrange
+    let stopped = MediaSession {
+        playback: MediaPlayback::Stopped,
+        ..current(playing("Channel", "Video"))
+    };
+
+    // Act
+    let chosen = NowPlaying::choose(&[stopped]);
+
+    // Assert
+    assert_eq!(chosen, None);
+}
+
+#[test]
+fn a_stopped_application_is_not_shown_when_it_is_not_the_current_one() {
+    // Arrange
+    let stopped = MediaSession {
+        playback: MediaPlayback::Stopped,
+        ..playing("Channel", "Video")
+    };
+
+    // Act
+    let chosen = NowPlaying::choose(&[stopped]);
+
+    // Assert
+    assert_eq!(chosen, None);
+}
+
+#[test]
+fn a_paused_current_application_without_title_or_artist_is_not_shown() {
+    // Arrange
+    let sessions = [current(paused(playing("", "")))];
+
+    // Act
+    let chosen = NowPlaying::choose(&sessions);
+
+    // Assert
+    assert_eq!(chosen, None);
+}
+
+#[test]
+fn what_is_shown_carries_the_id_playback_and_controls_of_its_application() {
+    // Arrange
+    let controls = MediaControls {
+        play_pause: true,
+        next: true,
+        previous: false,
+    };
+    let sessions = [
+        MediaSession {
+            id: MediaSessionId::new(3),
+            ..current(paused(playing("Band", "Song")))
+        },
+        MediaSession {
+            id: MediaSessionId::new(7),
+            controls,
+            ..playing("Channel", "Video")
+        },
+    ];
+
+    // Act
+    let chosen = NowPlaying::choose(&sessions);
+
+    // Assert
+    let expected = NowPlaying {
+        artist: "Channel".into(),
+        title: "Video".into(),
+        session: MediaSessionId::new(7),
+        playback: MediaPlayback::Playing,
+        controls,
+    };
+    assert_eq!(chosen, Some(expected));
 }
 
 #[test]
