@@ -12,3 +12,7 @@ impl NowPlaying {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "tests/now_playing_tests.rs"]
+mod tests;

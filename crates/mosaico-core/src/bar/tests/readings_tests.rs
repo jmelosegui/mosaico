@@ -182,3 +182,23 @@ fn the_local_time_is_not_read_without_an_enabled_clock_or_date() {
     // Assert
     assert_eq!(system.reads().time, 0);
 }
+
+#[test]
+fn a_paused_application_shows_as_nothing_playing() {
+    // Arrange -- #314
+    let system = FakeSystem::default();
+    system.set(|m| {
+        m.sessions = vec![MediaSession {
+            artist: "Artist".into(),
+            title: "Title".into(),
+            playing: false,
+            current: true,
+        }];
+    });
+
+    // Act
+    let readings = SystemReadings::read(&system, &right(r#"{ type = "media" }"#), None);
+
+    // Assert
+    assert_eq!(readings.now_playing, None);
+}
