@@ -86,8 +86,20 @@ The `media` widget shows what is playing ("Artist - Title") in any
 application that reports it to Windows, such as Spotify, a browser tab or
 a media player, with long titles truncated to `max_length` characters
 (default 40) and an ellipsis. When several play, it shows the one the
-media keys control. It hides itself while nothing plays, paused media
-included, and changes as soon as the track does.
+media keys control. It hides itself while nothing plays, but stays on show
+while the application the media keys control is paused, so you can play it
+again, and changes as soon as the track does.
+
+Click it to control that application: the left button plays or pauses, the
+right button skips to the next track and the middle button goes back to the
+previous one. The widget controls any application that reports to the media
+controls of Windows, the ones the media keys and the volume flyout use, and
+nothing else. A command the application does not take, such as skipping a
+live stream, does nothing. The three clicks are
+`media-play-pause`, `media-next` and `media-previous`, which you can bind to
+another button or widget with `[[mouse.click]]` (see below), or to a key in
+`keybindings.toml`, where they work with or without a `media` widget on the
+bar.
 
 ```toml
 [[right]]
@@ -145,12 +157,16 @@ on the bar's own monitor:
 | The layout widget | left click | Cycle the layout |
 | The layout widget | right click | Toggle monocle |
 | The **PAUSED** mark | left click | Resume the hotkeys |
+| The media widget | left click | Play or pause |
+| The media widget | right click | Skip to the next track |
+| The media widget | middle click | Go back to the previous track |
 | Anything you can click | hover | The pointer shows a hand |
 
 A click on another monitor's bar that changes its workspace, layout or
 monocle moves focus to that monitor, as if you had gone there. One that runs
-`retile` or `toggle-pause`, such as a click on **PAUSED**, leaves focus where
-it is. Either way the pointer stays where you left it. The turns of a
+`retile`, `toggle-pause` or a media action, such as a click on **PAUSED** or on
+the media widget, leaves focus where it is. Either way the pointer stays
+where you left it. The turns of a
 burst of the wheel, or of a touchpad's swipe, add up, and once the wheel
 goes quiet the bar switches as many workspaces on as they come to. A slow
 high-resolution wheel gets there too, a fraction at a time. Stepping past
@@ -203,7 +219,8 @@ widget and button.
 Only actions on the bar's own monitor or on the whole daemon can be bound:
 `cycle-layout`, `toggle-monocle`, `goto-workspace-N`, `goto-workspace-next`
 and `goto-workspace-prev` act on the monitor of the bar you click, and
-`retile` and `toggle-pause` on the whole daemon. An entry for another action,
+`retile`, `toggle-pause`, `media-play-pause`, `media-next` and
+`media-previous` on the whole daemon. An entry for another action,
 such as `close-focused`, which would close a window on another monitor, or
 one with a typo or a key left out, is ignored, and `mosaico doctor` says
 which and why; the rest of `bar.toml` still applies. The right-click of a

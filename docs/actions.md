@@ -77,6 +77,8 @@ Directions parse from and serialize to lowercase strings: `"left"`, `"right"`,
 | `SendToWorkspace(1-8)` | Send focused window to workspace N | Alt+Shift+1 - Alt+Shift+8 |
 | `GrowWidth` / `ShrinkWidth` | Widen or narrow the focused window by a step: a floating one around its center, a tile by moving a split it borders | Alt+. / Alt+, |
 | `GrowHeight` / `ShrinkHeight` | Heighten or shorten the focused window by a step, as above | Alt+Shift+. / Alt+Shift+, |
+| `MediaPlayPause` | Pause what the media widget shows while it plays, play it otherwise, through the system's media controls | -- |
+| `MediaNext` / `MediaPrevious` | Skip to what comes after or go back to what came before what the media widget shows | -- |
 
 `GoToWorkspaceNext` and `GoToWorkspacePrev` step from the workspace on the
 focused monitor, every monitor in global mode, the way `workspace_after()`
@@ -129,8 +131,12 @@ which may only be a `Monitor` or a `Daemon` action; see
 [status-bar.md](status-bar.md#pointer-input).
 
 Every path goes through `carry_out()` in `daemon_loop_commands.rs`, so an
-action does the same from a hotkey, the CLI and the bar. `retile` re-reads the
-work areas there before retiling, and every action converges at
+action does the same from a hotkey, the CLI and the bar. The media actions
+(`media-play-pause`, `media-next`, `media-previous`) stop in `run_action()`,
+which hands them to `BarManager::media()`: core picks the application the
+media widget shows and, if it takes the command, passes it on through
+`MediaControl`. The tiler does nothing with them. `retile` re-reads the
+work areas there before retiling, and every other action converges at
 `TilingManager::handle_action_from()`, with `Origin::Focused` from a hotkey or
 the CLI. `toggle-pause` is the tiler's too (`tiler/pause.rs`): while paused it
 takes in no window and lays nothing out on its own, and resuming takes in what
@@ -198,6 +204,8 @@ Actions use custom `FromStr`/`Display` implementations for serde:
 - `GoToWorkspace(3)` -> `"goto-workspace-3"`
 - `GoToWorkspaceNext` -> `"goto-workspace-next"`
 - `GoToWorkspacePrev` -> `"goto-workspace-prev"`
+- `MediaPlayPause` -> `"media-play-pause"`
+- `MediaNext` / `MediaPrevious` -> `"media-next"` / `"media-previous"`
 - `SendToWorkspace(1)` -> `"send-to-workspace-1"`
 
 Workspace numbers are validated to the range 1-8 during parsing; `next` and

@@ -69,11 +69,14 @@ community rules.
   - `Command(Command, ResponseSender)` -- CLI command from IPC with reply channel
   - `Reload(Box<ConfigReload>)` -- validated config change from file watcher
   - `Tick` -- 1-second timer for bar widget refresh
+  - `MediaChanged` -- what the media applications report changed; the bars
+    redraw only when that changes what the media widget shows
   - `IpcFailed` -- the IPC listener died, so the daemon stops
 - `Inputs` -- holds the `EventWatch` of the event source, the `HotkeyWatch`
   of the hotkey source and `FocusFollowsMouse`, and starts the sources
   through the `EventSource` and `HotkeySource` traits; `.stop()` stops all
-  three and waits for their threads
+  three and waits for their threads. It also holds the one `MediaWatch`, the
+  media actions' `MediaControl`, which the bar reads its sessions from too
 
 ## Startup Sequence
 
@@ -276,6 +279,9 @@ Tasks are dispatched like this:
   the new bar height, then retiles and updates
 - `DaemonMsg::Tick` -- calls `bar_mgr.update()` to refresh time-based
   widgets (clock, CPU, RAM)
+- `DaemonMsg::MediaChanged` -- asks `bar_mgr.media_changed()` whether the
+  change alters what the media widget shows, and calls `bar_mgr.update()`
+  only if it does
 - `DaemonMsg::IpcFailed` -- stops the loop
 
 Window events (`DaemonMsg::Event`) go to `TilingManager::handle_event()` in

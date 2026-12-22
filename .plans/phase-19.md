@@ -28,18 +28,45 @@ refresh, for asynchronous requests answered by other processes.
   `MediaSession` with artist, title, whether it plays and whether the
   system takes it as the current one). `NowPlaying::choose` picks what
   the widget shows: the current application while it plays, otherwise
-  the first other one that plays, nothing while none plays. Paused media
-  hides the widget, and an application that plays without a title or an
-  artist is passed over.
+  the first other one that plays, and when none plays, the current one if
+  it is paused, so a click can play it again. Otherwise nothing. An
+  application that has neither a title nor an artist is passed over. Each
+  session also has an id (`MediaSessionId`) and the commands it takes
+  (`MediaControls`).
 - Windows (`crates/mosaico-windows/src/media.rs`): `MediaWatch` starts a
-  thread the first time a media widget asks for the sessions. The thread
+  thread with the daemon. The thread
   requests the session manager, follows its `SessionsChanged` and
   `CurrentSessionChanged` events and each session's
   `MediaPropertiesChanged` and `PlaybackInfoChanged` events, reads the
   sessions again on each, and keeps what it found. `Win32SystemInfo` only
   reads what was kept, so a refresh never waits.
-- Each change sends the daemon loop `DaemonMsg::MediaChanged`, which
-  redraws the bars at once instead of at the next once-a-second refresh.
+- Each change sends the daemon loop `DaemonMsg::MediaChanged`, run as
+  `Task::MediaChanged`. Core decides whether the change alters what the
+  widget shows (`BarManager::media_changed`), and the bars are redrawn at
+  once, instead of at the next once-a-second refresh, only if it does.
+- Controls: `MediaControl` is the contract a platform passes commands on
+  through, apart from `SystemInfo` because its methods only read. `send`
+  returns at once and never waits for the application, and a command for a
+  session that is gone is dropped. The actions `media-play-pause`,
+  `media-next` and `media-previous` (`Action::media()`) name the commands.
+  `BarManager::media` sends one to the application the widget shows, if it
+  takes the command, with or without a media widget on the bar. The daemon
+  loop runs it from `run_action` before the tiler, so every path that runs
+  an action reaches it.
+- Session ids (`media_ids.rs`): the system gives a session no identity but
+  its application's id, and an application can have several sessions, so a
+  session is known by that id and how many sessions of the application come
+  before it in the list. It keeps its number while it is listed, and a
+  session that leaves and comes back gets a new one, never reused.
+- Commands go down the watch thread's channel. The thread finds the session
+  by id among those it last read and calls `TryTogglePlayPauseAsync`, or
+  `TryPauseAsync` or `TryPlayAsync` when the toggle is not enabled,
+  `TrySkipNextAsync` or `TrySkipPreviousAsync`, and drops the operation it
+  gets back instead of waiting for it. What the application did arrives as
+  a playback or properties event like any other change. The thread starts
+  with the daemon so a hotkey works on its first press.
+- Clicks: by default the left, right and middle buttons on the `media`
+  widget run `media-play-pause`, `media-next` and `media-previous`.
 - When the session manager cannot be had, `media_sessions` reports
   `Unsupported` and the widget stays hidden.
 
@@ -52,7 +79,8 @@ refresh, for asynchronous requests answered by other processes.
 ```
 
 When nothing is playing, the widget is invisible (0 width), same
-pattern as the Update widget.
+pattern as the Update widget. The current application stays on show
+while it is paused and nothing else plays.
 
 ## Configuration
 
@@ -68,6 +96,14 @@ icon = "\uF001"  # music note
 | `enabled` | `true` | Show/hide the widget |
 | `icon` | `"\uF001"` | Nerd Font icon |
 | `max_length` | `40` | Truncate text beyond this length with "..." |
+
+A click on the widget controls the application it shows, by default:
+
+| Button | Action |
+|--------|--------|
+| left | `media-play-pause` |
+| right | `media-next` |
+| middle | `media-previous` |
 
 The `format` template once planned here was not added: the widget shows
 "Artist - Title", or the title alone when there is no artist.
@@ -86,3 +122,17 @@ The `format` template once planned here was not added: the widget shows
 - [x] Redraw the bars as soon as what plays changes
 - [x] Build, clippy, fmt, test all pass
 - [x] Manual test with a browser and a media player reporting to Windows
+- [x] Keep a paused current application on show
+- [x] Give each media session an id and the commands it takes
+- [x] Define `MediaControl` and the three media actions in core
+- [x] Let core decide whether a change alters what the widget shows
+- [x] Number the sessions so they keep their ids (`Ids`)
+- [x] Pass commands to the watch thread, which never waits for the
+      application
+- [x] Start the watch with the daemon
+- [x] Run the media actions from the daemon loop before the tiler
+- [x] Redraw the bars on `Task::MediaChanged` only when core says so
+- [x] Bind the widget's clicks by default
+- [ ] Manual test of the controls: click the widget with a browser and a
+      media player reporting to Windows, play or pause, skip and go back, and
+      bind the actions to keys
