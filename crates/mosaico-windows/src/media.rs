@@ -97,6 +97,19 @@ enum Signal {
     Session,
     /// A command for a session.
     Command(MediaSessionId, MediaCommand),
+    /// The watch is gone, so the thread is to end.
+    #[allow(dead_code)]
+    Stop,
+}
+
+/// What the thread was woken by, and the commands it must not run yet.
+#[derive(Debug)]
+struct Wake {
+    /// What changed: [`Signal::Sessions`] when the sessions did.
+    signal: Signal,
+    /// The commands that came after the sessions changed, in order.
+    #[allow(dead_code)]
+    deferred: Vec<(MediaSessionId, MediaCommand)>,
 }
 
 /// Starts the thread that watches the sessions into `found`, and passes
@@ -155,7 +168,7 @@ fn watch(
             changed();
         }
         match next(rx, |id, command| send(&listed, id, command)) {
-            Some(signal) => sessions_changed = signal == Signal::Sessions,
+            Some(wake) => sessions_changed = wake.signal == Signal::Sessions,
             None => return Ok(()),
         }
     }
@@ -168,7 +181,7 @@ fn watch(
 fn next(
     rx: &Receiver<Signal>,
     mut command: impl FnMut(MediaSessionId, MediaCommand),
-) -> Option<Signal> {
+) -> Option<Wake> {
     let mut signal = loop {
         match rx.recv().ok()? {
             Signal::Command(id, what) => command(id, what),
@@ -179,10 +192,13 @@ fn next(
         match more {
             Signal::Command(id, what) => command(id, what),
             Signal::Sessions => signal = Signal::Sessions,
-            Signal::Session => {}
+            Signal::Session | Signal::Stop => {}
         }
     }
-    Some(signal)
+    Some(Wake {
+        signal,
+        deferred: Vec::new(),
+    })
 }
 
 /// Keeps `now` in `found`, and says whether it differs at all from what
@@ -197,6 +213,10 @@ fn store(found: &Mutex<Found>, now: Vec<MediaSession>) -> bool {
     *kept = Found::Sessions(now);
     true
 }
+
+#[allow(dead_code)]
+#[path = "media_current.rs"]
+mod current;
 
 #[path = "media_ids.rs"]
 mod ids;

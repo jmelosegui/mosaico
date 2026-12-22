@@ -104,7 +104,7 @@ fn run_action(
     media: &dyn MediaControl,
 ) -> mosaico_core::Result<()> {
     if let Some(command) = action.media() {
-        return bar_mgr.media(media, command);
+        return bar_mgr.media(media, command, origin);
     }
     if *action == mosaico_core::Action::Retile {
         mosaico_core::log_info!("Retile: re-reading work areas");

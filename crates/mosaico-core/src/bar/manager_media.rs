@@ -1,6 +1,7 @@
 //! Controlling the media the bar shows.
 
 use crate::Result;
+use crate::action::Origin;
 
 use super::super::{MediaCommand, MediaControl, NowPlaying, readings};
 use super::BarManager;
@@ -11,7 +12,12 @@ impl BarManager {
     /// there is none or the application does not take the command. It
     /// works whether or not the bar has a media widget. Fails when the
     /// applications cannot be read or `control` fails.
-    pub fn media(&self, control: &dyn MediaControl, command: MediaCommand) -> Result<()> {
+    pub fn media(
+        &self,
+        control: &dyn MediaControl,
+        command: MediaCommand,
+        _origin: Origin,
+    ) -> Result<()> {
         let sessions = self.system.media_sessions()?;
         match NowPlaying::choose(&sessions) {
             Some(shown) if shown.controls.takes(command) => control.send(shown.session, command),

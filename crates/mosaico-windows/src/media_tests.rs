@@ -1,10 +1,11 @@
 //! What the media watch keeps for the bar (#314).
 
 use std::sync::Mutex;
+use std::sync::mpsc::{self, Receiver};
 
-use mosaico_core::bar::{MediaPlayback, MediaSession};
+use mosaico_core::bar::{MediaCommand, MediaPlayback, MediaSession, MediaSessionId};
 
-use super::{Found, store};
+use super::{Found, Signal, Wake, next, store};
 
 /// An application playing `title`.
 fn playing(title: &str) -> MediaSession {
@@ -73,4 +74,123 @@ fn any_change_is_reported_for_core_to_judge() {
     assert!(
         matches!(&*found.lock().unwrap(), Found::Sessions(s) if *s == [playing("Song"), paused("Next video")])
     );
+}
+
+/// The session numbered `id`.
+fn id(id: u64) -> MediaSessionId {
+    MediaSessionId::new(id)
+}
+
+/// Runs `next` on `rx`, and what it ran at once.
+fn wait(rx: &Receiver<Signal>) -> (Option<Wake>, Vec<(MediaSessionId, MediaCommand)>) {
+    let mut ran = Vec::new();
+    let wake = next(rx, |session, command| ran.push((session, command)));
+    (wake, ran)
+}
+
+#[test]
+fn a_command_alone_runs_at_once_and_the_wait_goes_on() {
+    // Arrange
+    let (tx, rx) = mpsc::channel();
+    tx.send(Signal::Command(id(1), MediaCommand::Next)).unwrap();
+    tx.send(Signal::Session).unwrap();
+
+    // Act
+    let (wake, ran) = wait(&rx);
+
+    // Assert
+    assert_eq!(ran, [(id(1), MediaCommand::Next)]);
+    let wake = wake.unwrap();
+    assert_eq!(wake.signal, Signal::Session);
+    assert!(wake.deferred.is_empty());
+}
+
+#[test]
+fn commands_before_a_change_of_the_sessions_run_at_once() {
+    // Arrange
+    let (tx, rx) = mpsc::channel();
+    tx.send(Signal::Command(id(1), MediaCommand::Next)).unwrap();
+    tx.send(Signal::Command(id(2), MediaCommand::Previous))
+        .unwrap();
+    tx.send(Signal::Sessions).unwrap();
+
+    // Act
+    let (wake, ran) = wait(&rx);
+
+    // Assert
+    assert_eq!(
+        ran,
+        [(id(1), MediaCommand::Next), (id(2), MediaCommand::Previous)]
+    );
+    assert_eq!(wake.unwrap().signal, Signal::Sessions);
+}
+
+#[test]
+fn a_command_after_a_change_of_the_sessions_is_returned_not_run() {
+    // Arrange
+    let (tx, rx) = mpsc::channel();
+    tx.send(Signal::Sessions).unwrap();
+    tx.send(Signal::Command(id(1), MediaCommand::PlayPause))
+        .unwrap();
+
+    // Act
+    let (wake, ran) = wait(&rx);
+
+    // Assert
+    assert_eq!(ran, []);
+    let wake = wake.unwrap();
+    assert_eq!(wake.signal, Signal::Sessions);
+    assert_eq!(wake.deferred, [(id(1), MediaCommand::PlayPause)]);
+}
+
+#[test]
+fn commands_after_a_change_of_the_sessions_keep_their_order() {
+    // Arrange
+    let (tx, rx) = mpsc::channel();
+    tx.send(Signal::Command(id(9), MediaCommand::Next)).unwrap();
+    tx.send(Signal::Sessions).unwrap();
+    tx.send(Signal::Command(id(3), MediaCommand::Previous))
+        .unwrap();
+    tx.send(Signal::Session).unwrap();
+    tx.send(Signal::Command(id(2), MediaCommand::Next)).unwrap();
+
+    // Act
+    let (wake, ran) = wait(&rx);
+
+    // Assert
+    assert_eq!(ran, [(id(9), MediaCommand::Next)]);
+    assert_eq!(
+        wake.unwrap().deferred,
+        [(id(3), MediaCommand::Previous), (id(2), MediaCommand::Next)]
+    );
+}
+
+#[test]
+fn a_stop_ends_the_wait_even_with_changes_and_commands_queued_after_it() {
+    // Arrange
+    let (tx, rx) = mpsc::channel();
+    tx.send(Signal::Stop).unwrap();
+    tx.send(Signal::Sessions).unwrap();
+    tx.send(Signal::Command(id(1), MediaCommand::Next)).unwrap();
+
+    // Act
+    let (wake, ran) = wait(&rx);
+
+    // Assert
+    assert!(wake.is_none());
+    assert_eq!(ran, []);
+}
+
+#[test]
+fn a_stop_seen_while_taking_what_else_was_said_ends_the_wait() {
+    // Arrange
+    let (tx, rx) = mpsc::channel();
+    tx.send(Signal::Session).unwrap();
+    tx.send(Signal::Stop).unwrap();
+
+    // Act
+    let (wake, _ran) = wait(&rx);
+
+    // Assert
+    assert!(wake.is_none());
 }

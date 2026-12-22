@@ -90,3 +90,45 @@ fn an_application_that_left_and_came_back_gets_an_id_none_had_before() {
     assert!(!seen.contains(&back[0]));
     assert!(seen.contains(&back[1]));
 }
+
+#[test]
+fn when_one_of_two_sessions_of_an_application_leaves_the_one_that_stays_gets_a_new_id() {
+    // Arrange -- a command queued for the one that left must not reach the
+    // one that stayed
+    let mut ids = Ids::default();
+    let first = ids.assign(&apps(&["browser", "browser"]));
+
+    // Act
+    let after = ids.assign(&apps(&["browser"]));
+
+    // Assert
+    assert!(!first.contains(&after[0]));
+}
+
+#[test]
+fn when_a_second_session_of_an_application_appears_both_get_new_ids() {
+    // Arrange
+    let mut ids = Ids::default();
+    let first = ids.assign(&apps(&["browser"]));
+
+    // Act
+    let after = ids.assign(&apps(&["browser", "browser"]));
+
+    // Assert
+    assert!(after.iter().all(|id| !first.contains(id)));
+    assert_ne!(after[0], after[1]);
+}
+
+#[test]
+fn a_change_in_the_sessions_of_one_application_leaves_the_others_their_ids() {
+    // Arrange
+    let mut ids = Ids::default();
+    let first = ids.assign(&apps(&["browser", "music", "browser"]));
+
+    // Act
+    let after = ids.assign(&apps(&["music", "browser"]));
+
+    // Assert
+    assert_eq!(after[0], first[1]);
+    assert!(!first.contains(&after[1]));
+}

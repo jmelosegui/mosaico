@@ -1,6 +1,7 @@
 //! Sending a media command to the application the media widget shows.
 
 use super::super::tests::{bar, left, start};
+use crate::action::Origin;
 use crate::bar::fakes::{FakeControl, FakeRenderer, FakeSystem};
 use crate::bar::{
     BarManager, MediaCommand, MediaControls, MediaPlayback, MediaSession, MediaSessionId,
@@ -39,7 +40,7 @@ fn a_command_goes_to_the_application_the_widget_shows() {
     let control = FakeControl::default();
 
     // Act
-    let sent = manager.media(&control, MediaCommand::Next);
+    let sent = manager.media(&control, MediaCommand::Next, Origin::Focused);
 
     // Assert
     assert!(sent.is_ok());
@@ -57,7 +58,7 @@ fn a_paused_current_application_can_be_played_again() {
     let control = FakeControl::default();
 
     // Act
-    let sent = manager.media(&control, MediaCommand::PlayPause);
+    let sent = manager.media(&control, MediaCommand::PlayPause, Origin::Focused);
 
     // Assert
     assert!(sent.is_ok());
@@ -74,7 +75,7 @@ fn no_command_is_sent_while_no_application_is_shown() {
     let control = FakeControl::default();
 
     // Act
-    let sent = manager.media(&control, MediaCommand::PlayPause);
+    let sent = manager.media(&control, MediaCommand::PlayPause, Origin::Focused);
 
     // Assert
     assert!(sent.is_ok());
@@ -96,7 +97,7 @@ fn no_command_is_sent_that_the_application_does_not_take() {
     let control = FakeControl::default();
 
     // Act
-    let sent = manager.media(&control, MediaCommand::Next);
+    let sent = manager.media(&control, MediaCommand::Next, Origin::Focused);
 
     // Assert
     assert!(sent.is_ok());
@@ -114,7 +115,7 @@ fn a_command_is_sent_without_a_media_widget_on_the_bar() {
     let control = FakeControl::default();
 
     // Act
-    let sent = manager.media(&control, MediaCommand::Previous);
+    let sent = manager.media(&control, MediaCommand::Previous, Origin::Focused);
 
     // Assert
     assert!(sent.is_ok());
@@ -133,7 +134,7 @@ fn an_error_of_the_platform_passing_the_command_on_is_returned() {
     control.set_failing(true);
 
     // Act
-    let sent = manager.media(&control, MediaCommand::PlayPause);
+    let sent = manager.media(&control, MediaCommand::PlayPause, Origin::Focused);
 
     // Assert
     assert!(sent.is_err());
@@ -150,9 +151,79 @@ fn an_error_reading_the_applications_is_returned() {
     let control = FakeControl::default();
 
     // Act
-    let sent = manager.media(&control, MediaCommand::PlayPause);
+    let sent = manager.media(&control, MediaCommand::PlayPause, Origin::Focused);
 
     // Assert
     assert!(sent.is_err());
     assert_eq!(control.sent(), []);
+}
+
+/// A manager that has drawn while application 1 was the one chosen, and
+/// the system it reads, which then changes so that application 2 is.
+fn drawn_then_another_chosen() -> (BarManager, FakeSystem) {
+    let (mut manager, system) = with_widget();
+    system.set(|m| {
+        m.sessions = vec![
+            app(1, MediaPlayback::Playing, true),
+            app(2, MediaPlayback::Playing, false),
+        ]
+    });
+    manager.update(&[]);
+    system.set(|m| {
+        m.sessions = vec![
+            app(1, MediaPlayback::Paused, false),
+            app(2, MediaPlayback::Playing, true),
+        ]
+    });
+    (manager, system)
+}
+
+#[test]
+fn a_click_goes_to_the_application_the_widget_drew() {
+    // Arrange
+    let (mut manager, system) = with_widget();
+    system.set(|m| m.sessions = vec![app(1, MediaPlayback::Playing, true)]);
+    manager.update(&[]);
+    let control = FakeControl::default();
+
+    // Act
+    let sent = manager.media(&control, MediaCommand::Next, Origin::Bar(0));
+
+    // Assert
+    assert!(sent.is_ok());
+    assert_eq!(
+        control.sent(),
+        [(MediaSessionId::new(1), MediaCommand::Next)]
+    );
+}
+
+#[test]
+fn a_click_does_nothing_when_the_widget_would_now_show_another_application() {
+    // Arrange -- the widget drew application 1, and has not been redrawn
+    let (manager, _system) = drawn_then_another_chosen();
+    let control = FakeControl::default();
+
+    // Act
+    let sent = manager.media(&control, MediaCommand::Next, Origin::Bar(0));
+
+    // Assert
+    assert!(sent.is_ok());
+    assert_eq!(control.sent(), []);
+}
+
+#[test]
+fn a_hotkey_goes_to_the_application_chosen_now() {
+    // Arrange
+    let (manager, _system) = drawn_then_another_chosen();
+    let control = FakeControl::default();
+
+    // Act
+    let sent = manager.media(&control, MediaCommand::Next, Origin::Focused);
+
+    // Assert
+    assert!(sent.is_ok());
+    assert_eq!(
+        control.sent(),
+        [(MediaSessionId::new(2), MediaCommand::Next)]
+    );
 }
