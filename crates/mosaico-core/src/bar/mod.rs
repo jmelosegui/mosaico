@@ -26,6 +26,7 @@ mod content;
 mod cpu;
 mod icon;
 mod manager;
+mod now_playing;
 mod pointer;
 mod press;
 mod readings;
@@ -50,7 +51,7 @@ pub use region::{BarSide, BarTarget, ItemRegion, WidgetRef, hit};
 pub use renderer::{BarRenderer, BarSurface};
 pub use sample::sample_text;
 pub use state::BarState;
-pub use system_info::{CpuTimes, NowPlaying, SystemInfo};
+pub use system_info::{CpuTimes, MediaSession, NowPlaying, SystemInfo};
 pub use time::LocalTime;
 pub use wheel::WheelSteps;
 

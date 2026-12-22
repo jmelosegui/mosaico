@@ -3,7 +3,7 @@
 use std::mem;
 
 use mosaico_core::Error;
-use mosaico_core::bar::{CpuTimes, LocalTime, NowPlaying, SystemInfo};
+use mosaico_core::bar::{CpuTimes, LocalTime, MediaSession, SystemInfo};
 use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
 use windows::Win32::System::SystemInformation::{
     GetLocalTime, GlobalMemoryStatusEx, MEMORYSTATUSEX,
@@ -47,7 +47,7 @@ impl SystemInfo for Win32SystemInfo {
         Ok(status.dwMemoryLoad)
     }
 
-    fn now_playing(&self) -> mosaico_core::Result<Option<NowPlaying>> {
+    fn media_sessions(&self) -> mosaico_core::Result<Vec<MediaSession>> {
         // The GSMTC `RequestAsync().get()` call blocks forever in the
         // daemon process (no GUI message pump), so the media session is
         // not read until a non-blocking query is added.
