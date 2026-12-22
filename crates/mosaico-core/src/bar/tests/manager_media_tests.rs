@@ -158,6 +158,37 @@ fn an_error_reading_the_applications_is_returned() {
     assert_eq!(control.sent(), []);
 }
 
+#[test]
+fn an_action_that_cannot_read_the_applications_asks_for_media_to_be_reached_again() {
+    // Arrange
+    let (manager, system) = with_widget();
+    system.set(|m| m.media_fails = true);
+    let control = FakeControl::default();
+
+    // Act
+    let sent = manager.media(&control, MediaCommand::Next, Origin::Focused);
+
+    // Assert
+    assert!(sent.is_err());
+    assert_eq!(control.recovers(), 1);
+    assert_eq!(control.sent(), []);
+}
+
+#[test]
+fn an_action_that_reads_the_applications_does_not_ask_for_media_to_be_reached_again() {
+    // Arrange
+    let (manager, system) = with_widget();
+    system.set(|m| m.sessions = vec![app(1, MediaPlayback::Playing, true)]);
+    let control = FakeControl::default();
+
+    // Act
+    let sent = manager.media(&control, MediaCommand::Next, Origin::Focused);
+
+    // Assert
+    assert!(sent.is_ok());
+    assert_eq!(control.recovers(), 0);
+}
+
 /// A manager that has drawn while application 1 was the one chosen, and
 /// the system it reads, which then changes so that application 2 is.
 fn drawn_then_another_chosen() -> (BarManager, FakeSystem) {

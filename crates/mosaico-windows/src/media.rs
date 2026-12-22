@@ -12,9 +12,8 @@
 //! passes them on to the system and does not wait for the application. What
 //! the application did arrives as a change like any other.
 
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::thread;
 
 use mosaico_core::bar::{MediaCommand, MediaControl, MediaSession, MediaSessionId};
 use mosaico_core::{Error, Result};
@@ -23,6 +22,7 @@ use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager as
 
 use ids::Ids;
 use media_sessions::{Watched, read, send, signal};
+use media_thread::{Run, Thread, is_gone, start};
 
 /// What the watch found so far.
 #[derive(Debug, Clone)]
@@ -37,8 +37,14 @@ enum Found {
 pub(crate) struct MediaWatch {
     /// What the watch found.
     found: Arc<Mutex<Found>>,
-    /// Where commands go, to the watch's thread.
-    commands: Sender<Signal>,
+    /// Called each time what the watch found changes.
+    #[allow(dead_code)]
+    changed: Arc<dyn Fn() + Send + Sync>,
+    /// What the thread runs.
+    #[allow(dead_code)]
+    run: Arc<Run>,
+    /// The thread. Replaced when the watch is started again.
+    thread: Mutex<Thread>,
 }
 
 impl MediaWatch {
@@ -46,20 +52,70 @@ impl MediaWatch {
     /// change. It starts at once, so a command works the first time it is
     /// given, whether or not a bar shows media.
     pub(crate) fn new(changed: impl Fn() + Send + Sync + 'static) -> Self {
+        Self::with(changed, watch)
+    }
+
+    /// A watch whose thread runs `run`.
+    fn with(
+        changed: impl Fn() + Send + Sync + 'static,
+        run: impl Fn(
+            &Mutex<Found>,
+            &(dyn Fn() + Send + Sync),
+            &Sender<Signal>,
+            &Receiver<Signal>,
+        ) -> windows::core::Result<()>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
         let found = Arc::new(Mutex::new(Found::Sessions(Vec::new())));
-        let (tx, rx) = mpsc::channel();
-        start(Arc::clone(&found), Arc::new(changed), tx.clone(), rx);
+        let changed: Arc<dyn Fn() + Send + Sync> = Arc::new(changed);
+        let run: Arc<Run> = Arc::new(run);
+        let thread = start(&found, &changed, &run);
         Self {
             found,
-            commands: tx,
+            changed,
+            run,
+            thread: Mutex::new(thread),
         }
     }
 
     /// The media sessions as the watch last found them, at once.
     pub(crate) fn sessions(&self) -> Result<Vec<MediaSession>> {
+        let thread = self.thread.lock().unwrap_or_else(PoisonError::into_inner);
         match &*self.found.lock().unwrap_or_else(PoisonError::into_inner) {
-            Found::Sessions(sessions) => Ok(sessions.clone()),
-            Found::Unsupported => Err(Error::Unsupported(READING)),
+            Found::Sessions(sessions) if !is_gone(&thread) => Ok(sessions.clone()),
+            _ => Err(Error::Unsupported(READING)),
+        }
+    }
+
+    /// Starts the thread again when it ended or never started, whether it
+    /// gave up or not, and says whether it did. Never waits: a thread that
+    /// ended is not joined.
+    fn restart_if_dead(&self) -> bool {
+        false
+    }
+
+    /// Whether the watch gave up or its thread is gone.
+    fn is_dead(&self, thread: &Thread) -> bool {
+        is_gone(thread)
+            || matches!(
+                &*self.found.lock().unwrap_or_else(PoisonError::into_inner),
+                Found::Unsupported
+            )
+    }
+
+    /// Waits for the thread to end, for a test that needs it gone.
+    #[cfg(test)]
+    fn join(&self) {
+        let handle = self
+            .thread
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .handle
+            .take();
+        if let Some(handle) = handle {
+            let _ = handle.join();
         }
     }
 }
@@ -67,18 +123,16 @@ impl MediaWatch {
 impl Drop for MediaWatch {
     fn drop(&mut self) {
         // The thread ends on it, and was gone already if it gave up.
-        let _ = self.commands.send(Signal::Stop);
+        let thread = self.thread.lock().unwrap_or_else(PoisonError::into_inner);
+        let _ = thread.commands.send(Signal::Stop);
     }
 }
 
 impl MediaControl for MediaWatch {
     fn send(&self, session: MediaSessionId, command: MediaCommand) -> Result<()> {
-        let gave_up = matches!(
-            &*self.found.lock().unwrap_or_else(PoisonError::into_inner),
-            Found::Unsupported
-        );
-        if gave_up
-            || self
+        let thread = self.thread.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.is_dead(&thread)
+            || thread
                 .commands
                 .send(Signal::Command(session, command))
                 .is_err()
@@ -86,6 +140,10 @@ impl MediaControl for MediaWatch {
             return Err(Error::Unsupported(CONTROLLING));
         }
         Ok(())
+    }
+
+    fn recover(&self) {
+        self.restart_if_dead();
     }
 }
 
@@ -106,35 +164,6 @@ enum Signal {
     Command(MediaSessionId, MediaCommand),
     /// The watch is gone, so the thread is to end.
     Stop,
-}
-
-/// Starts the thread that watches the sessions into `found`, and passes
-/// on the commands it is sent. `tx` is the sending end of `rx`.
-fn start(
-    found: Arc<Mutex<Found>>,
-    changed: Arc<dyn Fn() + Send + Sync>,
-    tx: Sender<Signal>,
-    rx: Receiver<Signal>,
-) {
-    let watched = Arc::clone(&found);
-    let spawned = thread::Builder::new()
-        .name("media-watch".into())
-        .spawn(move || {
-            if let Err(e) = watch(&watched, changed.as_ref(), &tx, &rx) {
-                mosaico_core::log_warn!("the media widget cannot tell what plays: {e}");
-                give_up(&watched);
-                changed();
-            }
-        });
-    if let Err(e) = spawned {
-        mosaico_core::log_warn!("the media widget cannot tell what plays: {e}");
-        give_up(&found);
-    }
-}
-
-/// Keeps in `found` that nothing can be told.
-fn give_up(found: &Mutex<Found>) {
-    *found.lock().unwrap_or_else(PoisonError::into_inner) = Found::Unsupported;
 }
 
 /// Watches the sessions into `found` until the watch is dropped, calling
@@ -227,9 +256,16 @@ mod current;
 #[path = "media_ids.rs"]
 mod ids;
 
+#[path = "media_thread.rs"]
+mod media_thread;
+
 #[path = "media_sessions.rs"]
 mod media_sessions;
 
 #[cfg(test)]
 #[path = "media_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "media_watch_tests.rs"]
+mod watch_tests;

@@ -125,4 +125,21 @@ pub struct MediaSession {
 pub trait MediaControl {
     /// Asks the application `session` to carry out `command`.
     fn send(&self, session: MediaSessionId, command: MediaCommand) -> Result<()>;
+
+    /// Tries again to reach the system's media after the platform gave up
+    /// on it, so the applications can be read and controlled again.
+    ///
+    /// The daemon calls it when a media action finds media out of reach,
+    /// and when the config reloads, never on a timer.
+    ///
+    /// # Contract for platform implementations
+    ///
+    /// - It does nothing while media can be reached.
+    /// - It is called on the daemon's own thread and must return at once,
+    ///   never waiting to learn whether it worked.
+    /// - Whether it worked shows later, in what
+    ///   [`SystemInfo::media_sessions`](super::SystemInfo::media_sessions)
+    ///   reports.
+    /// - A platform that can never reach media does nothing.
+    fn recover(&self);
 }
