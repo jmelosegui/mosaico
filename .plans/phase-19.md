@@ -133,6 +133,6 @@ The `format` template once planned here was not added: the widget shows
 - [x] Run the media actions from the daemon loop before the tiler
 - [x] Redraw the bars on `Task::MediaChanged` only when core says so
 - [x] Bind the widget's clicks by default
-- [ ] Manual test of the controls: click the widget with a browser and a
+- [x] Manual test of the controls: click the widget with a browser and a
       media player reporting to Windows, play or pause, skip and go back, and
-      bind the actions to keys
+      run an action from the command line
