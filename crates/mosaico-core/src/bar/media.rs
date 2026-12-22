@@ -10,9 +10,12 @@ use crate::Result;
 ///
 /// - The platform makes the ids up. Core only compares them and hands
 ///   them back, through [`MediaControl::send`].
-/// - An application keeps its id for as long as it goes on reporting
-///   media, whatever else it changes: what it plays, whether it plays,
-///   whether it is the current one.
+/// - The id stays the same for as long as the platform can tell it is
+///   the same application's media, whatever it plays, whether it plays,
+///   whether it is the current one. When the platform cannot tell, for
+///   instance because the system lists applications without naming them
+///   apart, it gives a new id rather than risk naming another
+///   application, and core then drops what it had for the old one.
 /// - Two applications reported at the same time never share an id, and an
 ///   id is not given to another application while the daemon runs.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]

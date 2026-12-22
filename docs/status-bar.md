@@ -286,8 +286,9 @@ if it likes: what the application did shows as a change to the sessions.
 it, whether or not the bar has a media widget. A click on the bar goes only
 to the application the widget drew at the last `update`: when the sessions
 changed since and another one is chosen now, the click does nothing, since
-the widget is about to be redrawn. A hotkey or the command line goes to the
-one chosen now. The actions `media-play-pause`,
+the widget is about to be redrawn. On a bar without an enabled media widget
+nothing was drawn, so a click, bound to another widget, goes to the one chosen
+now, like a hotkey or the command line. The actions `media-play-pause`,
 `media-next` and `media-previous` (`Action::media()`) name the commands. They
 have no default hotkey, and `run_action` in the daemon loop hands them to
 `BarManager::media` before the tiler sees them, so a hotkey, the CLI, a bar
@@ -316,7 +317,10 @@ application in the list. The place says nothing once one of them leaves or
 another comes, so the sessions of an application keep their numbers only
 while there are as many as last time; when the count changes, all of them get
 new ones, so that a command on its way for one that left never reaches the
-one that stayed. A session that leaves and comes back gets a new number, and
+one that stayed. The count cannot tell a session that left from one that came
+in its place either, so the thread forgets every session each time the system
+says sessions came or went (`Ids::forget`), and numbers them anew on the next
+read. A session that leaves and comes back gets a new number, and
 numbers are never reused. A
 session whose application id cannot be read counts as one of the sessions of
 the empty id. At most one session is marked current: the system names its
@@ -332,9 +336,10 @@ channel, and the thread finds the session by its id among those it last
 read and calls `TryTogglePlayPauseAsync` (or `TryPauseAsync` /
 `TryPlayAsync` when the session does not enable the toggle), `TrySkipNextAsync`
 or `TrySkipPreviousAsync`. It never waits for the operation it gets back.
-A command that arrives after the sessions changed is held until the thread
-has read them again, and then goes to the fresh list, where a session that
-is gone drops it. `send` fails with `Unsupported` when the watch gave up or
+A command that arrives after the sessions changed is dropped: core chose its
+session from a list that is out of date, and a click then goes to what the
+widget draws next. `send` fails
+ with `Unsupported` when the watch gave up or
 its thread is gone. Dropping the `MediaWatch` sends the thread a stop, and it
 removes its subscriptions and ends.
 

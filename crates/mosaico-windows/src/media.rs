@@ -157,6 +157,8 @@ fn watch(
     let mut sessions_changed = true;
     loop {
         if sessions_changed {
+            // Which session is which cannot be told any more.
+            ids.forget();
             watched.replace(&manager, tx);
         }
         let (now, listed) = read(&manager, &mut ids);
@@ -179,8 +181,8 @@ fn watch(
 /// Waits for the system to say something changed, passing on commands as
 /// they come, then takes whatever else it said meanwhile:
 /// [`Signal::Sessions`] when any of it was. A command that comes after the
-/// sessions changed is not run, for the list the thread holds is out of
-/// date: it is handed back to run once the sessions are read again.
+/// sessions changed is dropped: core chose its session from a list that is
+/// out of date, and the ids are numbered anew by the next read.
 /// `None` once the watch is dropped, whatever else is waiting, or nothing
 /// can say anything any more.
 fn next(
@@ -196,7 +198,8 @@ fn next(
     };
     while let Ok(more) = rx.try_recv() {
         match more {
-            Signal::Command(id, what) => command(id, what),
+            Signal::Command(id, what) if signal != Signal::Sessions => command(id, what),
+            Signal::Command(..) => {}
             Signal::Sessions => signal = Signal::Sessions,
             Signal::Session => {}
             Signal::Stop => return None,

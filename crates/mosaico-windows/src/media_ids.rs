@@ -15,6 +15,11 @@ use mosaico_core::bar::MediaSessionId;
 /// way for that one would reach it. So the sessions of an application keep
 /// their ids only while there are as many as last time, and all get new
 /// ones when the count changes.
+///
+/// The count says nothing either when one session leaves and another comes
+/// in its place between two reads, so the watch forgets every session each
+/// time the system says sessions came or went. Ids are stable between such
+/// changes, whatever else the sessions do.
 #[derive(Debug, Default)]
 pub(super) struct Ids {
     /// The ids of the sessions of each application listed last time, in
@@ -27,8 +32,9 @@ pub(super) struct Ids {
 impl Ids {
     /// Forgets every session, as when the system said sessions came or
     /// went. The numbers go on, so none is given twice.
-    #[allow(dead_code)]
-    pub(super) fn forget(&mut self) {}
+    pub(super) fn forget(&mut self) {
+        self.known.clear();
+    }
 
     /// The ids of `apps`, the application user model id of each session in
     /// the order the system lists them. The sessions of an application

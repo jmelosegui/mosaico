@@ -16,7 +16,9 @@ impl BarManager {
     /// A click on the bar (`origin` from the pointer) controls what the
     /// widget drew at the last [`update`](Self::update), so it does nothing
     /// when the application chosen now is another one: the widget is about
-    /// to be redrawn, and the click was for what it showed. A hotkey or the
+    /// to be redrawn, and the click was for what it showed. A bar without
+    /// an enabled media widget draws nothing to hold the click to, so there
+    /// a click goes to the application chosen now, like a hotkey. A hotkey or the
     /// command line goes to the application chosen now.
     pub fn media(
         &self,
@@ -34,9 +36,11 @@ impl BarManager {
     }
 
     /// Whether a command from `origin` may go to `chosen`: always, unless
-    /// it comes from the pointer and the widget drew another application.
+    /// it comes from the pointer, the bar has a media widget and the widget
+    /// drew another application.
     fn drew(&self, chosen: &NowPlaying, origin: Origin) -> bool {
         !origin.from_pointer()
+            || !readings::shows_media(&self.config)
             || self
                 .shown_media
                 .as_ref()
