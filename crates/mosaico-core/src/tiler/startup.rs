@@ -127,6 +127,7 @@ impl Tiler {
             min_sizes: super::min_sizes::MinSizes::default(),
             floats: super::floating::Floats::default(),
             pause: super::pause::Pause::default(),
+            drift: super::drift::Drift::default(),
         };
 
         let mut plan = Plan::new(desktop);

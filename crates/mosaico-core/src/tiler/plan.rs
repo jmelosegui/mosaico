@@ -159,4 +159,11 @@ impl<'a> Plan<'a> {
     pub(super) fn windows_on_screen(&self) -> Vec<WindowId> {
         self.desktop.windows_on_screen()
     }
+
+    /// Whether a placement of the window is still on its way to it, as
+    /// [`Desktop::placement_on_its_way`] says. One this step decided is not
+    /// counted: it is yet to be applied.
+    pub(super) fn placement_on_its_way(&self, window: WindowId) -> bool {
+        self.desktop.placement_on_its_way(window)
+    }
 }

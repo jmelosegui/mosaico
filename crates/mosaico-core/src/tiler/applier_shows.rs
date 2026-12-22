@@ -87,7 +87,13 @@ impl Applier {
             on_its_way(expectations, platform, window, *to, now)
         };
         self.posted.states.retain(on_its_way);
-        PostedView::new(platform.desktop(), platform.control(), &self.posted.states)
+        let applier: &'a Self = self;
+        PostedView::new(
+            platform.desktop(),
+            platform.control(),
+            &applier.posted.states,
+        )
+        .placing(applier)
     }
 
     /// Reads the desktop of `platform` at `now` as [`view`](Self::view)
@@ -103,11 +109,8 @@ impl Applier {
             .filter(|&(&window, &to)| on_its_way(&self.expectations, platform, window, to, now))
             .map(|(&window, &to)| (window, to))
             .collect();
-        read(&PostedView::new(
-            platform.desktop(),
-            platform.control(),
-            &states,
-        ))
+        let view = PostedView::new(platform.desktop(), platform.control(), &states);
+        read(&view.placing(self))
     }
 }
 

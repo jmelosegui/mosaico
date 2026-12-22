@@ -46,6 +46,11 @@ impl Tiler {
         self.mouse.drag.as_ref().is_some_and(|d| d.window == window)
     }
 
+    /// Whether the tiler follows the drag of a window.
+    pub(in crate::tiler) fn follows_drag(&self) -> bool {
+        self.mouse.drag.is_some()
+    }
+
     /// Interrupts the drag followed, if any: the window stays the user's,
     /// its preview is hidden, and its end is handled as before drops moved
     /// windows.

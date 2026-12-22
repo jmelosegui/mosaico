@@ -35,6 +35,10 @@ mod decoration_effects_tests;
 mod display_focus_tests;
 #[path = "tests/display_tests.rs"]
 mod display_tests;
+#[path = "tests/drift_kept_tests.rs"]
+mod drift_kept_tests;
+#[path = "tests/drift_tests.rs"]
+mod drift_tests;
 #[path = "tests/empty_workspace_focus_tests.rs"]
 mod empty_workspace_focus_tests;
 #[path = "tests/event_tests.rs"]

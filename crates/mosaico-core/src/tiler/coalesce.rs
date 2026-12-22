@@ -102,6 +102,11 @@ impl Coalescer {
         self.focus.is_some()
     }
 
+    /// Whether a placement of `window` is held.
+    pub fn holds_placement(&self, window: WindowId) -> bool {
+        self.places.iter().any(|&(w, ..)| w == window)
+    }
+
     /// When the effects held now started being held, or `None` when
     /// nothing is held.
     pub fn held_since(&self) -> Option<Instant> {

@@ -23,7 +23,7 @@
 use std::time::Instant;
 
 use crate::motion::{Landed, hardly_apart};
-use crate::{Rect, WindowId};
+use crate::{Rect, WindowControl, WindowId};
 
 use super::super::window_effects::report;
 use super::super::{BorderStyle, Desktop, Platform};
@@ -58,6 +58,22 @@ impl Applier {
     /// Whether `window` is still to land where a posted placement takes it.
     pub(super) fn is_landing(&self, window: WindowId) -> bool {
         self.posted.placed.contains_key(&window)
+    }
+
+    /// Whether a placement of `window` is still on its way to it: held
+    /// back, moving it through frames, stopped by a display change and
+    /// still to be placed at its target, posted and still to land, or
+    /// behind something posted to it that `control` has not seen it get to.
+    pub(super) fn placement_on_its_way(
+        &self,
+        window: WindowId,
+        control: &dyn WindowControl,
+    ) -> bool {
+        self.held.holds_placement(window)
+            || self.transitions.motions.is_moving(window)
+            || self.is_stopped(window)
+            || self.is_landing(window)
+            || !control.caught_up(window)
     }
 
     /// Keeps `border` to draw once `window` lands, if it is still to.
