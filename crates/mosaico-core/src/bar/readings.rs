@@ -12,7 +12,7 @@ pub struct SystemReadings {
     pub cpu_usage: u32,
     /// Share of physical memory in use, from 0 to 100.
     pub memory_usage: u32,
-    /// The media that is playing, if any.
+    /// The media the media widget shows, playing or paused, if any.
     pub now_playing: Option<NowPlaying>,
     /// The local time, or the default when no clock or date widget
     /// shows it.
@@ -25,7 +25,7 @@ impl SystemReadings {
     /// Memory, media and the time are only read when an enabled widget
     /// shows them, and CPU usage only comes from `cpu`, which the bar
     /// keeps while a CPU widget is configured. A reading that is not
-    /// taken, or that fails, shows as 0, as nothing playing, or as the
+    /// taken, or that fails, shows as 0, as no media, or as the
     /// default time.
     pub fn read(system: &dyn SystemInfo, config: &BarConfig, cpu: Option<&mut CpuTracker>) -> Self {
         let memory_usage = if shows(config, |w| matches!(w, WidgetConfig::Ram { .. })) {
@@ -33,7 +33,7 @@ impl SystemReadings {
         } else {
             0
         };
-        let now_playing = if shows(config, |w| matches!(w, WidgetConfig::Media { .. })) {
+        let now_playing = if shows_media(config) {
             system
                 .media_sessions()
                 .ok()
@@ -55,6 +55,11 @@ impl SystemReadings {
             time,
         }
     }
+}
+
+/// Whether `config` has an enabled media widget.
+pub(super) fn shows_media(config: &BarConfig) -> bool {
+    shows(config, |w| matches!(w, WidgetConfig::Media { .. }))
 }
 
 /// Whether `config` has an enabled widget, on either side, that `kind`

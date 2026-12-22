@@ -26,8 +26,9 @@ pub(super) const BAR_MOUSE_HINT_SNIPPET: &str = r##"
 # in keybindings.toml, in place of what that click does now, and a later
 # entry for the same widget and button wins. cycle-layout, toggle-monocle,
 # goto-workspace-N, goto-workspace-next and goto-workspace-prev act on the
-# bar's own monitor, retile and toggle-pause on the whole daemon, and no
-# other action can be bound. action = "none" removes what the click does,
+# bar's own monitor, retile and toggle-pause on the whole daemon,
+# media-play-pause, media-next and media-previous on the media the media
+# widget shows, and no other action can be bound. action = "none" removes what the click does,
 # and deleting an entry keeps the default.
 #
 # Example, to keep the bar out of the pointer's way:

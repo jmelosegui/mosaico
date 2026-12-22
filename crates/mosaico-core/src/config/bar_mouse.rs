@@ -81,13 +81,17 @@ impl ClickBinding {
 
     /// The bindings a bar has before `[[mouse.click]]` changes any: on the
     /// layout widget the left button cycles the layout and the right one
-    /// toggles monocle, and on the paused widget the left button resumes
-    /// the hotkeys.
+    /// toggles monocle, on the paused widget the left button resumes the
+    /// hotkeys, and on the media widget the left button plays or pauses,
+    /// the right one skips to the next track and the middle one goes back.
     pub fn defaults() -> Vec<Self> {
         vec![
             Self::new("layout", "left", "cycle-layout"),
             Self::new("layout", "right", "toggle-monocle"),
             Self::new("paused", "left", "toggle-pause"),
+            Self::new("media", "left", "media-play-pause"),
+            Self::new("media", "right", "media-next"),
+            Self::new("media", "middle", "media-previous"),
         ]
     }
 

@@ -26,7 +26,11 @@ use super::{LocalTime, MediaControls, MediaPlayback, MediaSession, MediaSessionI
 ///   there is none. It returns
 ///   [`Error::Unsupported`](crate::Error::Unsupported) when the platform
 ///   cannot tell, and the media widget stays hidden then. Core picks what
-///   the widget shows, see [`NowPlaying::choose`].
+///   the widget shows, see [`NowPlaying::choose`]. A platform that gathers
+///   the sessions in the background may report them as it last found
+///   them, and none until it first has them. It should tell the daemon
+///   when they change so the bars redraw at once, and the daemon then asks
+///   [`BarManager::media_changed`](super::BarManager::media_changed).
 /// - [`local_time`](Self::local_time) cannot fail. A platform that cannot
 ///   read the user's time zone reports UTC.
 pub trait SystemInfo {
@@ -53,7 +57,7 @@ pub struct CpuTimes {
     pub total: u64,
 }
 
-/// What is playing, as the media widget shows it.
+/// What the media widget shows, playing or paused.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NowPlaying {
     /// Who made it. Empty when the player does not say.

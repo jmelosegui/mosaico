@@ -7,7 +7,8 @@ use crate::config::Theme;
 use crate::config::bar::BarConfig;
 
 use super::{
-    BarContent, BarRenderer, BarState, CpuTracker, PointerSink, SystemInfo, SystemReadings,
+    BarContent, BarRenderer, BarState, CpuTracker, NowPlaying, PointerSink, SystemInfo,
+    SystemReadings,
 };
 
 #[path = "manager_bars.rs"]
@@ -51,6 +52,9 @@ pub struct BarManager {
     /// Only kept while a CPU widget is configured, so the CPU is not
     /// read otherwise.
     cpu: Option<CpuTracker>,
+    /// What the media widget showed at the last `update`, to tell whether
+    /// a change in the applications reporting media changes it.
+    shown_media: Option<NowPlaying>,
 }
 
 impl BarManager {
@@ -77,6 +81,7 @@ impl BarManager {
             config,
             monitor_areas,
             cpu: None,
+            shown_media: None,
         };
         manager.config.resolve_colors(theme);
         bars::report_clicks(&manager.config);
@@ -114,6 +119,7 @@ impl BarManager {
             return;
         }
         let readings = SystemReadings::read(self.system.as_ref(), &self.config, self.cpu.as_mut());
+        self.shown_media = readings.now_playing.clone();
         let fallback = BarState::default();
         for bar in &mut self.bars {
             let state = states.get(bar.id.monitor);

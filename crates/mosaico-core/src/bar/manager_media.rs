@@ -2,23 +2,35 @@
 
 use crate::Result;
 
-use super::super::{MediaCommand, MediaControl};
+use super::super::{MediaCommand, MediaControl, NowPlaying, readings};
 use super::BarManager;
 
 impl BarManager {
-    /// Asks the application the media widget shows to carry out `command`,
-    /// through `control`. Does nothing, and succeeds, when the widget shows
-    /// none or the application does not take the command.
+    /// Asks the application the media widget would show to carry out
+    /// `command`, through `control`. Does nothing, and succeeds, when
+    /// there is none or the application does not take the command. It
+    /// works whether or not the bar has a media widget. Fails when the
+    /// applications cannot be read or `control` fails.
     pub fn media(&self, control: &dyn MediaControl, command: MediaCommand) -> Result<()> {
-        let _ = (control, command);
-        Ok(())
+        let sessions = self.system.media_sessions()?;
+        match NowPlaying::choose(&sessions) {
+            Some(shown) if shown.controls.takes(command) => control.send(shown.session, command),
+            _ => Ok(()),
+        }
     }
 
-    /// Takes in that the applications reporting media changed, and says
-    /// whether that changes what the media widget shows, so the daemon
-    /// only redraws the bars when it does.
+    /// Says whether the applications reporting media now differ in what
+    /// the media widget shows from what it showed at the last
+    /// [`update`](Self::update), so the daemon only redraws the bars when
+    /// they do. False, without reading anything, while no bar is on screen
+    /// or no enabled media widget is configured. A failed read counts as
+    /// nothing shown.
     pub fn media_changed(&self) -> bool {
-        true
+        if self.bars.is_empty() || !readings::shows_media(&self.config) {
+            return false;
+        }
+        let sessions = self.system.media_sessions().unwrap_or_default();
+        NowPlaying::choose(&sessions) != self.shown_media
     }
 }
 

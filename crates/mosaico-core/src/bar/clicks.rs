@@ -58,6 +58,9 @@ impl WidgetClicks {
             Action::CycleFloat,
             Action::GoToWorkspacePrev,
             Action::GoToWorkspaceNext,
+            Action::MediaPlayPause,
+            Action::MediaNext,
+            Action::MediaPrevious,
         ]
         .into_iter()
         .filter(|a| a.scope() != Scope::FocusedWindow)

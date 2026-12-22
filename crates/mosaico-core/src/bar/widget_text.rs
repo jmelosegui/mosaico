@@ -71,7 +71,7 @@ fn layout(state: &BarState) -> String {
     }
 }
 
-/// What is playing, cut to `max_length` characters. A `max_length` of 0
+/// What the media widget shows, cut to `max_length` characters. A `max_length` of 0
 /// leaves only the icon.
 fn media(readings: &SystemReadings, max_length: usize) -> String {
     let playing = playing(readings);
