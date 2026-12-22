@@ -88,7 +88,8 @@ source, Ctrl+C and window titles from `platform::event_source()`,
 - `ActionCommands` -- enum: `Focus { direction }`, `Move { direction }`,
   `Retile`, `ToggleMonocle`, `CloseFocused`, `CycleLayout`,
   `GoToWorkspace { n }`, `GoToWorkspaceNext`, `GoToWorkspacePrev`,
-  `SendToWorkspace { n }`; `action()` gives the `Action` each names
+  `SendToWorkspace { n }`, `MediaPlayPause`, `MediaNext`,
+  `MediaPrevious`; `action()` gives the `Action` each names
 - `DirectionCommands` -- enum: `Left`, `Right`, `Up`, `Down`
 - `DebugCommands` -- enum for debug sub-subcommands: `List`, `Events`, `Move`,
   `State`
@@ -271,6 +272,9 @@ mosaico action toggle-float
 mosaico action cycle-float
 mosaico action grow-width
 mosaico action shrink-height
+mosaico action media-play-pause
+mosaico action media-next
+mosaico action media-previous
 mosaico action close-focused
 mosaico action cycle-layout
 mosaico action go-to-workspace 3

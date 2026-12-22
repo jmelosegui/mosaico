@@ -12,17 +12,35 @@ impl BarManager {
     /// there is none or the application does not take the command. It
     /// works whether or not the bar has a media widget. Fails when the
     /// applications cannot be read or `control` fails.
+    ///
+    /// A click on the bar (`origin` from the pointer) controls what the
+    /// widget drew at the last [`update`](Self::update), so it does nothing
+    /// when the application chosen now is another one: the widget is about
+    /// to be redrawn, and the click was for what it showed. A hotkey or the
+    /// command line goes to the application chosen now.
     pub fn media(
         &self,
         control: &dyn MediaControl,
         command: MediaCommand,
-        _origin: Origin,
+        origin: Origin,
     ) -> Result<()> {
         let sessions = self.system.media_sessions()?;
         match NowPlaying::choose(&sessions) {
-            Some(shown) if shown.controls.takes(command) => control.send(shown.session, command),
+            Some(shown) if shown.controls.takes(command) && self.drew(&shown, origin) => {
+                control.send(shown.session, command)
+            }
             _ => Ok(()),
         }
+    }
+
+    /// Whether a command from `origin` may go to `chosen`: always, unless
+    /// it comes from the pointer and the widget drew another application.
+    fn drew(&self, chosen: &NowPlaying, origin: Origin) -> bool {
+        !origin.from_pointer()
+            || self
+                .shown_media
+                .as_ref()
+                .is_some_and(|drawn| drawn.session == chosen.session)
     }
 
     /// Says whether the applications reporting media now differ in what

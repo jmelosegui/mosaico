@@ -157,6 +157,7 @@ mosaico action toggle-monocle
 mosaico action toggle-float
 mosaico action cycle-float
 mosaico action grow-width|shrink-width|grow-height|shrink-height
+mosaico action media-play-pause|media-next|media-previous
 mosaico action close-focused
 mosaico action cycle-layout
 mosaico action go-to-workspace <1-8>

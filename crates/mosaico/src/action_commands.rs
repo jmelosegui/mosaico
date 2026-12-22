@@ -68,6 +68,12 @@ pub(crate) enum ActionCommands {
     GrowHeight,
     /// Shorten the focused window, floating or tiled
     ShrinkHeight,
+    /// Pause what the media widget shows while it plays, play it otherwise
+    MediaPlayPause,
+    /// Skip to what comes after what the media widget shows
+    MediaNext,
+    /// Go back to what came before what the media widget shows
+    MediaPrevious,
 }
 
 impl ActionCommands {
@@ -90,6 +96,9 @@ impl ActionCommands {
             Self::ShrinkWidth => Action::ShrinkWidth,
             Self::GrowHeight => Action::GrowHeight,
             Self::ShrinkHeight => Action::ShrinkHeight,
+            Self::MediaPlayPause => Action::MediaPlayPause,
+            Self::MediaNext => Action::MediaNext,
+            Self::MediaPrevious => Action::MediaPrevious,
         }
     }
 }

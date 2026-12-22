@@ -109,8 +109,9 @@ pub struct MediaSession {
 /// - [`send`](Self::send) is called on the daemon's own thread, so it
 ///   must return at once. Never wait for the application to answer, or to
 ///   carry the command out.
-/// - `Ok` means the command was passed on, not that the application did
-///   anything. What it did shows as a change to the sessions the platform
+/// - `Ok` means the platform took the command to pass it on, which it
+///   may do from a thread of its own. It does not mean the command reached
+///   the application, or that the application did anything. What it did shows as a change to the sessions the platform
 ///   reports through
 ///   [`SystemInfo::media_sessions`](super::SystemInfo::media_sessions),
 ///   and core never assumes one.

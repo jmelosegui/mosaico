@@ -279,10 +279,15 @@ because the methods of `SystemInfo` only read. `send` takes a
 `MediaSessionId` and a `MediaCommand` (`PlayPause`, `Next`, `Previous`),
 runs on the daemon's thread, so it returns at once and never waits for the
 application, and drops a command for a session that is gone. `Ok` only
-means the command was passed on: what the application did shows as a change
-to the sessions. `BarManager::media` picks the application the widget shows
+means the platform took the command to pass it on, from a thread of its own
+if it likes: what the application did shows as a change to the sessions.
+`BarManager::media` picks the application the widget shows
 (`NowPlaying::choose`) and sends the command only if that application takes
-it, whether or not the bar has a media widget. The actions `media-play-pause`,
+it, whether or not the bar has a media widget. A click on the bar goes only
+to the application the widget drew at the last `update`: when the sessions
+changed since and another one is chosen now, the click does nothing, since
+the widget is about to be redrawn. A hotkey or the command line goes to the
+one chosen now. The actions `media-play-pause`,
 `media-next` and `media-previous` (`Action::media()`) name the commands. They
 have no default hotkey, and `run_action` in the daemon loop hands them to
 `BarManager::media` before the tiler sees them, so a hotkey, the CLI, a bar
@@ -306,11 +311,19 @@ for another process.
 
 The system gives a session no identity but its application's id, and an
 application can have several sessions, so `Ids` (`media_ids.rs`) numbers a
-session by its application id and how many sessions of that application come
-before it in the list. A session keeps its number while it is listed; one that
-leaves and comes back gets a new one, and numbers are never reused. A
+session by its application id and its place among the sessions of that
+application in the list. The place says nothing once one of them leaves or
+another comes, so the sessions of an application keep their numbers only
+while there are as many as last time; when the count changes, all of them get
+new ones, so that a command on its way for one that left never reaches the
+one that stayed. A session that leaves and comes back gets a new number, and
+numbers are never reused. A
 session whose application id cannot be read counts as one of the sessions of
-the empty id. The controls of a session are the system's: `next` and
+the empty id. At most one session is marked current: the system names its
+current session, whose application can have several, so the one with the same
+title and artist is the current one, or the first of the application when
+none has or they cannot be read (`current_of`, `media_current.rs`). The
+controls of a session are the system's: `next` and
 `previous` as it enables them, and `play_pause` when it enables the toggle,
 or pause while it plays, or play while it does not.
 
@@ -319,7 +332,12 @@ channel, and the thread finds the session by its id among those it last
 read and calls `TryTogglePlayPauseAsync` (or `TryPauseAsync` /
 `TryPlayAsync` when the session does not enable the toggle), `TrySkipNextAsync`
 or `TrySkipPreviousAsync`. It never waits for the operation it gets back.
-`send` fails with `Unsupported` when the watch gave up or its thread is gone.
+A command that arrives after the sessions changed is held until the thread
+has read them again, and then goes to the fresh list, where a session that
+is gone drops it. `send` fails with `Unsupported` when the watch gave up or
+its thread is gone. Dropping the `MediaWatch` sends the thread a stop, and it
+removes its subscriptions and ends.
+
 
 Each change the thread finds sends the daemon loop a `MediaChanged` message,
 run as `Task::MediaChanged`, which asks `BarManager::media_changed` and

@@ -64,6 +64,13 @@ impl MediaWatch {
     }
 }
 
+impl Drop for MediaWatch {
+    fn drop(&mut self) {
+        // The thread ends on it, and was gone already if it gave up.
+        let _ = self.commands.send(Signal::Stop);
+    }
+}
+
 impl MediaControl for MediaWatch {
     fn send(&self, session: MediaSessionId, command: MediaCommand) -> Result<()> {
         let gave_up = matches!(
@@ -98,7 +105,6 @@ enum Signal {
     /// A command for a session.
     Command(MediaSessionId, MediaCommand),
     /// The watch is gone, so the thread is to end.
-    #[allow(dead_code)]
     Stop,
 }
 
@@ -108,7 +114,6 @@ struct Wake {
     /// What changed: [`Signal::Sessions`] when the sessions did.
     signal: Signal,
     /// The commands that came after the sessions changed, in order.
-    #[allow(dead_code)]
     deferred: Vec<(MediaSessionId, MediaCommand)>,
 }
 
@@ -141,10 +146,10 @@ fn give_up(found: &Mutex<Found>) {
     *found.lock().unwrap_or_else(PoisonError::into_inner) = Found::Unsupported;
 }
 
-/// Watches the sessions into `found` for as long as the process runs,
-/// calling `changed` each time they change, and passes on the commands
-/// that arrive in `rx`. Fails when the system does not give its sessions
-/// or the changes to them.
+/// Watches the sessions into `found` until the watch is dropped, calling
+/// `changed` each time they change, and passes on the commands that arrive
+/// in `rx`. Fails when the system does not give its sessions or the changes
+/// to them.
 fn watch(
     found: &Mutex<Found>,
     changed: &(dyn Fn() + Send + Sync),
@@ -152,11 +157,14 @@ fn watch(
     rx: &Receiver<Signal>,
 ) -> windows::core::Result<()> {
     let manager = Manager::RequestAsync()?.get()?;
-    manager.SessionsChanged(&TypedEventHandler::new(signal(tx, Signal::Sessions)))?;
-    manager.CurrentSessionChanged(&TypedEventHandler::new(signal(tx, Signal::Session)))?;
+    let sessions_token =
+        manager.SessionsChanged(&TypedEventHandler::new(signal(tx, Signal::Sessions)))?;
+    let current_token =
+        manager.CurrentSessionChanged(&TypedEventHandler::new(signal(tx, Signal::Session)))?;
     let mut watched = Watched::default();
     let mut ids = Ids::default();
     let mut sessions_changed = true;
+    let mut deferred = Vec::new();
     loop {
         if sessions_changed {
             watched.replace(&manager, tx);
@@ -167,17 +175,30 @@ fn watch(
             mosaico_core::log_debug!("the media applications changed, {count} report media");
             changed();
         }
+        for (id, command) in deferred.drain(..) {
+            send(&listed, id, command);
+        }
         match next(rx, |id, command| send(&listed, id, command)) {
-            Some(wake) => sessions_changed = wake.signal == Signal::Sessions,
-            None => return Ok(()),
+            Some(wake) => {
+                sessions_changed = wake.signal == Signal::Sessions;
+                deferred = wake.deferred;
+            }
+            None => break,
         }
     }
+    watched.stop();
+    let _ = manager.RemoveSessionsChanged(sessions_token);
+    let _ = manager.RemoveCurrentSessionChanged(current_token);
+    Ok(())
 }
 
 /// Waits for the system to say something changed, passing on commands as
 /// they come, then takes whatever else it said meanwhile:
-/// [`Signal::Sessions`] when any of it was. `None` once nothing can say
-/// anything any more.
+/// [`Signal::Sessions`] when any of it was. A command that comes after the
+/// sessions changed is not run, for the list the thread holds is out of
+/// date: it is handed back to run once the sessions are read again.
+/// `None` once the watch is dropped, whatever else is waiting, or nothing
+/// can say anything any more.
 fn next(
     rx: &Receiver<Signal>,
     mut command: impl FnMut(MediaSessionId, MediaCommand),
@@ -185,20 +206,23 @@ fn next(
     let mut signal = loop {
         match rx.recv().ok()? {
             Signal::Command(id, what) => command(id, what),
+            Signal::Stop => return None,
             changed => break changed,
         }
     };
+    let mut deferred = Vec::new();
     while let Ok(more) = rx.try_recv() {
         match more {
+            Signal::Command(id, what) if signal == Signal::Sessions => {
+                deferred.push((id, what));
+            }
             Signal::Command(id, what) => command(id, what),
             Signal::Sessions => signal = Signal::Sessions,
-            Signal::Session | Signal::Stop => {}
+            Signal::Session => {}
+            Signal::Stop => return None,
         }
     }
-    Some(Wake {
-        signal,
-        deferred: Vec::new(),
-    })
+    Some(Wake { signal, deferred })
 }
 
 /// Keeps `now` in `found`, and says whether it differs at all from what
@@ -214,7 +238,6 @@ fn store(found: &Mutex<Found>, now: Vec<MediaSession>) -> bool {
     true
 }
 
-#[allow(dead_code)]
 #[path = "media_current.rs"]
 mod current;
 

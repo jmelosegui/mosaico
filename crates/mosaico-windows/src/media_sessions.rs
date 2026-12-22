@@ -10,9 +10,9 @@ use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSessionManager as Manager,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
 };
-use windows::core::HSTRING;
 
 use super::Signal;
+use super::current::{Current, Listing, current_of};
 use super::ids::Ids;
 
 /// The sessions as last read, each with the id it was given, so a command
@@ -51,14 +51,7 @@ impl Watched {
         let Ok(sessions) = manager.GetSessions() else {
             return;
         };
-        for (session, properties, playback) in self.0.drain(..) {
-            if let Some(token) = properties {
-                let _ = session.RemoveMediaPropertiesChanged(token);
-            }
-            if let Some(token) = playback {
-                let _ = session.RemovePlaybackInfoChanged(token);
-            }
-        }
+        self.stop();
         for session in &sessions {
             let properties = TypedEventHandler::new(signal(tx, Signal::Session));
             let playback = TypedEventHandler::new(signal(tx, Signal::Session));
@@ -67,46 +60,79 @@ impl Watched {
             self.0.push((session, properties, playback));
         }
     }
+
+    /// Stops watching every session.
+    pub(super) fn stop(&mut self) {
+        for (session, properties, playback) in self.0.drain(..) {
+            if let Some(token) = properties {
+                let _ = session.RemoveMediaPropertiesChanged(token);
+            }
+            if let Some(token) = playback {
+                let _ = session.RemovePlaybackInfoChanged(token);
+            }
+        }
+    }
 }
 
 /// The sessions `manager` has now, as core knows them and as the system
-/// does. A session that cannot be read is left out.
+/// does. A session that cannot be read is left out. At most one is marked
+/// current.
 pub(super) fn read(manager: &Manager, ids: &mut Ids) -> (Vec<MediaSession>, Listed) {
-    let current = (manager.GetCurrentSession())
-        .and_then(|session| session.SourceAppUserModelId())
-        .ok();
+    let current = current_session(manager);
     let Ok(sessions) = manager.GetSessions() else {
         return (Vec::new(), Vec::new());
     };
     let sessions: Vec<Session> = (&sessions).into_iter().collect();
     // A session whose application cannot be told still gets an id, as one
     // of the sessions of no application.
-    let apps: Vec<HSTRING> = (sessions.iter())
-        .map(|session| session.SourceAppUserModelId().unwrap_or_default())
+    let names: Vec<String> = (sessions.iter())
+        .map(|session| {
+            session
+                .SourceAppUserModelId()
+                .unwrap_or_default()
+                .to_string_lossy()
+        })
         .collect();
-    let names: Vec<String> = apps.iter().map(HSTRING::to_string_lossy).collect();
+    let given = ids.assign(&names);
     let mut read = Vec::new();
     let mut listed = Vec::new();
-    for ((session, app), id) in sessions.into_iter().zip(&apps).zip(ids.assign(&names)) {
-        let is_current = current.as_ref() == Some(app);
-        if let Ok(now) = session_of(&session, id, is_current) {
+    let mut texts = Vec::new();
+    for ((session, app), id) in sessions.into_iter().zip(names).zip(given) {
+        if let Ok(now) = session_of(&session, id) {
+            let text = (now.title.clone(), now.artist.clone());
+            texts.push(Listing { app, text });
             read.push(now);
             listed.push((id, session));
         }
     }
+    if let Some(current) = current_of(&texts, current.as_ref()) {
+        read[current].current = true;
+    }
     (read, listed)
 }
 
-/// What `session`, which has `id`, plays and takes. `is_current` says
-/// whether it belongs to the application the system takes as the current
-/// one. The manager hands out a new object for a session each time it is
-/// asked, so sessions cannot be told apart by identity, and every session
-/// of the current application counts as current.
-fn session_of(
-    session: &Session,
-    id: MediaSessionId,
-    is_current: bool,
-) -> windows::core::Result<MediaSession> {
+/// What the system says of its current session, if it has one.
+fn current_session(manager: &Manager) -> Option<Current> {
+    let session = manager.GetCurrentSession().ok()?;
+    let app = session.SourceAppUserModelId().ok()?.to_string_lossy();
+    let text = || -> windows::core::Result<(String, String)> {
+        let properties = session.TryGetMediaPropertiesAsync()?.get()?;
+        Ok((
+            properties.Title()?.to_string_lossy(),
+            properties.Artist()?.to_string_lossy(),
+        ))
+    };
+    Some(Current {
+        app,
+        text: text().ok(),
+    })
+}
+
+/// What `session`, which has `id`, plays and takes. It is not marked
+/// current: the manager hands out a new object for a session each time it
+/// is asked, so sessions cannot be told apart by identity, and which one is
+/// current is worked out from the whole list, by [`current_of`].
+fn session_of(session: &Session, id: MediaSessionId) -> windows::core::Result<MediaSession> {
     let properties = session.TryGetMediaPropertiesAsync()?.get()?;
     let info = session.GetPlaybackInfo()?;
     let playing = info.PlaybackStatus()? == Status::Playing;
@@ -120,7 +146,8 @@ fn session_of(
             Status::Paused => MediaPlayback::Paused,
             _ => MediaPlayback::Stopped,
         },
-        current: is_current,
+        current: false,
+
         controls: MediaControls {
             next: controls.IsNextEnabled()?,
             previous: controls.IsPreviousEnabled()?,
