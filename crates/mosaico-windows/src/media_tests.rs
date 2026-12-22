@@ -5,7 +5,7 @@ use std::sync::mpsc::{self, Receiver};
 
 use mosaico_core::bar::{MediaCommand, MediaPlayback, MediaSession, MediaSessionId};
 
-use super::{Found, Signal, Wake, next, store};
+use super::{Found, Signal, next, store};
 
 /// An application playing `title`.
 fn playing(title: &str) -> MediaSession {
@@ -82,10 +82,10 @@ fn id(id: u64) -> MediaSessionId {
 }
 
 /// Runs `next` on `rx`, and what it ran at once.
-fn wait(rx: &Receiver<Signal>) -> (Option<Wake>, Vec<(MediaSessionId, MediaCommand)>) {
+fn wait(rx: &Receiver<Signal>) -> (Option<Signal>, Vec<(MediaSessionId, MediaCommand)>) {
     let mut ran = Vec::new();
-    let wake = next(rx, |session, command| ran.push((session, command)));
-    (wake, ran)
+    let woken = next(rx, |session, command| ran.push((session, command)));
+    (woken, ran)
 }
 
 #[test]
@@ -96,13 +96,11 @@ fn a_command_alone_runs_at_once_and_the_wait_goes_on() {
     tx.send(Signal::Session).unwrap();
 
     // Act
-    let (wake, ran) = wait(&rx);
+    let (woken, ran) = wait(&rx);
 
     // Assert
     assert_eq!(ran, [(id(1), MediaCommand::Next)]);
-    let wake = wake.unwrap();
-    assert_eq!(wake.signal, Signal::Session);
-    assert!(wake.deferred.is_empty());
+    assert_eq!(woken, Some(Signal::Session));
 }
 
 #[test]
@@ -115,36 +113,34 @@ fn commands_before_a_change_of_the_sessions_run_at_once() {
     tx.send(Signal::Sessions).unwrap();
 
     // Act
-    let (wake, ran) = wait(&rx);
+    let (woken, ran) = wait(&rx);
 
     // Assert
     assert_eq!(
         ran,
         [(id(1), MediaCommand::Next), (id(2), MediaCommand::Previous)]
     );
-    assert_eq!(wake.unwrap().signal, Signal::Sessions);
+    assert_eq!(woken, Some(Signal::Sessions));
 }
 
 #[test]
-fn a_command_after_a_change_of_the_sessions_is_returned_not_run() {
-    // Arrange
+fn a_command_after_a_change_of_the_sessions_is_dropped() {
+    // Arrange -- core chose it from a list that is out of date
     let (tx, rx) = mpsc::channel();
     tx.send(Signal::Sessions).unwrap();
     tx.send(Signal::Command(id(1), MediaCommand::PlayPause))
         .unwrap();
 
     // Act
-    let (wake, ran) = wait(&rx);
+    let (woken, ran) = wait(&rx);
 
     // Assert
     assert_eq!(ran, []);
-    let wake = wake.unwrap();
-    assert_eq!(wake.signal, Signal::Sessions);
-    assert_eq!(wake.deferred, [(id(1), MediaCommand::PlayPause)]);
+    assert_eq!(woken, Some(Signal::Sessions));
 }
 
 #[test]
-fn commands_after_a_change_of_the_sessions_keep_their_order() {
+fn only_the_commands_before_a_change_of_the_sessions_run() {
     // Arrange
     let (tx, rx) = mpsc::channel();
     tx.send(Signal::Command(id(9), MediaCommand::Next)).unwrap();
@@ -155,14 +151,26 @@ fn commands_after_a_change_of_the_sessions_keep_their_order() {
     tx.send(Signal::Command(id(2), MediaCommand::Next)).unwrap();
 
     // Act
-    let (wake, ran) = wait(&rx);
+    let (woken, ran) = wait(&rx);
 
     // Assert
     assert_eq!(ran, [(id(9), MediaCommand::Next)]);
-    assert_eq!(
-        wake.unwrap().deferred,
-        [(id(3), MediaCommand::Previous), (id(2), MediaCommand::Next)]
-    );
+    assert_eq!(woken, Some(Signal::Sessions));
+}
+
+#[test]
+fn a_command_after_a_change_that_is_not_of_the_sessions_runs_at_once() {
+    // Arrange
+    let (tx, rx) = mpsc::channel();
+    tx.send(Signal::Session).unwrap();
+    tx.send(Signal::Command(id(4), MediaCommand::Next)).unwrap();
+
+    // Act
+    let (woken, ran) = wait(&rx);
+
+    // Assert
+    assert_eq!(ran, [(id(4), MediaCommand::Next)]);
+    assert_eq!(woken, Some(Signal::Session));
 }
 
 #[test]

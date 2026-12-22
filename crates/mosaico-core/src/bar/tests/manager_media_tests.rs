@@ -227,3 +227,24 @@ fn a_hotkey_goes_to_the_application_chosen_now() {
         [(MediaSessionId::new(2), MediaCommand::Next)]
     );
 }
+
+#[test]
+fn a_click_goes_to_the_application_chosen_now_when_the_bar_has_no_media_widget() {
+    // Arrange -- a media action bound to a click on another widget
+    let system = FakeSystem::default();
+    system.set(|m| m.sessions = vec![app(5, MediaPlayback::Playing, true)]);
+    let config = bar("left = []\nright = [{ type = \"clock\" }]");
+    let mut manager = start(config, &[left()], &FakeRenderer::default(), &system);
+    manager.update(&[]);
+    let control = FakeControl::default();
+
+    // Act
+    let sent = manager.media(&control, MediaCommand::Next, Origin::Bar(0));
+
+    // Assert
+    assert!(sent.is_ok());
+    assert_eq!(
+        control.sent(),
+        [(MediaSessionId::new(5), MediaCommand::Next)]
+    );
+}

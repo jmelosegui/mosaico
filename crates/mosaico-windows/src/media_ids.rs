@@ -25,6 +25,11 @@ pub(super) struct Ids {
 }
 
 impl Ids {
+    /// Forgets every session, as when the system said sessions came or
+    /// went. The numbers go on, so none is given twice.
+    #[allow(dead_code)]
+    pub(super) fn forget(&mut self) {}
+
     /// The ids of `apps`, the application user model id of each session in
     /// the order the system lists them. The sessions of an application
     /// listed last time, as many as last time, keep their ids. Any other

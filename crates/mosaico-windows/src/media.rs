@@ -108,15 +108,6 @@ enum Signal {
     Stop,
 }
 
-/// What the thread was woken by, and the commands it must not run yet.
-#[derive(Debug)]
-struct Wake {
-    /// What changed: [`Signal::Sessions`] when the sessions did.
-    signal: Signal,
-    /// The commands that came after the sessions changed, in order.
-    deferred: Vec<(MediaSessionId, MediaCommand)>,
-}
-
 /// Starts the thread that watches the sessions into `found`, and passes
 /// on the commands it is sent. `tx` is the sending end of `rx`.
 fn start(
@@ -164,7 +155,6 @@ fn watch(
     let mut watched = Watched::default();
     let mut ids = Ids::default();
     let mut sessions_changed = true;
-    let mut deferred = Vec::new();
     loop {
         if sessions_changed {
             watched.replace(&manager, tx);
@@ -175,14 +165,8 @@ fn watch(
             mosaico_core::log_debug!("the media applications changed, {count} report media");
             changed();
         }
-        for (id, command) in deferred.drain(..) {
-            send(&listed, id, command);
-        }
         match next(rx, |id, command| send(&listed, id, command)) {
-            Some(wake) => {
-                sessions_changed = wake.signal == Signal::Sessions;
-                deferred = wake.deferred;
-            }
+            Some(signal) => sessions_changed = signal == Signal::Sessions,
             None => break,
         }
     }
@@ -202,7 +186,7 @@ fn watch(
 fn next(
     rx: &Receiver<Signal>,
     mut command: impl FnMut(MediaSessionId, MediaCommand),
-) -> Option<Wake> {
+) -> Option<Signal> {
     let mut signal = loop {
         match rx.recv().ok()? {
             Signal::Command(id, what) => command(id, what),
@@ -210,19 +194,15 @@ fn next(
             changed => break changed,
         }
     };
-    let mut deferred = Vec::new();
     while let Ok(more) = rx.try_recv() {
         match more {
-            Signal::Command(id, what) if signal == Signal::Sessions => {
-                deferred.push((id, what));
-            }
             Signal::Command(id, what) => command(id, what),
             Signal::Sessions => signal = Signal::Sessions,
             Signal::Session => {}
             Signal::Stop => return None,
         }
     }
-    Some(Wake { signal, deferred })
+    Some(signal)
 }
 
 /// Keeps `now` in `found`, and says whether it differs at all from what

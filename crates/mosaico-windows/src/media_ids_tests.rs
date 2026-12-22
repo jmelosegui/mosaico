@@ -132,3 +132,48 @@ fn a_change_in_the_sessions_of_one_application_leaves_the_others_their_ids() {
     assert_eq!(after[0], first[1]);
     assert!(!first.contains(&after[1]));
 }
+
+#[test]
+fn an_application_listed_again_after_forget_gets_an_id_none_had_before() {
+    // Arrange -- the system said sessions came or went, and cannot say
+    // which of them is which
+    let mut ids = Ids::default();
+    let first = ids.assign(&apps(&["music", "video"]));
+    ids.forget();
+
+    // Act
+    let after = ids.assign(&apps(&["music", "video"]));
+
+    // Assert
+    assert!(after.iter().all(|id| !first.contains(id)));
+    assert_ne!(after[0], after[1]);
+}
+
+#[test]
+fn ids_keep_stable_when_nothing_said_the_sessions_changed() {
+    // Arrange
+    let mut ids = Ids::default();
+    let first = ids.assign(&apps(&["music", "video"]));
+
+    // Act
+    let after = ids.assign(&apps(&["music", "video"]));
+
+    // Assert
+    assert_eq!(first, after);
+}
+
+#[test]
+fn numbers_go_on_after_forget() {
+    // Arrange
+    let mut ids = Ids::default();
+    let first = ids.assign(&apps(&["music"]));
+    ids.forget();
+    let second = ids.assign(&apps(&["music"]));
+    ids.forget();
+
+    // Act
+    let third = ids.assign(&apps(&["music"]));
+
+    // Assert
+    assert!(third[0] != first[0] && third[0] != second[0]);
+}
