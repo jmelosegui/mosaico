@@ -38,6 +38,9 @@ impl FromStr for Action {
             "shrink-width" => Ok(Action::ShrinkWidth),
             "grow-height" => Ok(Action::GrowHeight),
             "shrink-height" => Ok(Action::ShrinkHeight),
+            "media-play-pause" => Ok(Action::MediaPlayPause),
+            "media-next" => Ok(Action::MediaNext),
+            "media-previous" => Ok(Action::MediaPrevious),
             _ => Err(format!("unknown action: {s}")),
         }
     }
@@ -60,6 +63,9 @@ impl fmt::Display for Action {
             Action::ShrinkWidth => write!(f, "shrink-width"),
             Action::GrowHeight => write!(f, "grow-height"),
             Action::ShrinkHeight => write!(f, "shrink-height"),
+            Action::MediaPlayPause => write!(f, "media-play-pause"),
+            Action::MediaNext => write!(f, "media-next"),
+            Action::MediaPrevious => write!(f, "media-previous"),
             Action::GoToWorkspace(n) => write!(f, "goto-workspace-{n}"),
             Action::GoToWorkspaceNext => write!(f, "goto-workspace-next"),
             Action::GoToWorkspacePrev => write!(f, "goto-workspace-prev"),

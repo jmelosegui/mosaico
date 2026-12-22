@@ -1,6 +1,6 @@
 use super::*;
 use crate::bar::fakes::FakeSystem;
-use crate::bar::{CpuTimes, MediaSession};
+use crate::bar::{CpuTimes, MediaPlayback, MediaSession};
 
 /// A bar config written the way `bar.toml` is.
 fn bar(toml: &str) -> BarConfig {
@@ -74,13 +74,16 @@ fn media_is_read_when_a_media_widget_shows() {
     let playing = NowPlaying {
         artist: "Artist".into(),
         title: "Title".into(),
+        playback: MediaPlayback::Playing,
+        ..NowPlaying::default()
     };
     system.set(|m| {
         m.sessions = vec![MediaSession {
             artist: "Artist".into(),
             title: "Title".into(),
-            playing: true,
+            playback: MediaPlayback::Playing,
             current: true,
+            ..MediaSession::default()
         }];
     });
 
@@ -191,8 +194,9 @@ fn a_paused_application_shows_as_nothing_playing() {
         m.sessions = vec![MediaSession {
             artist: "Artist".into(),
             title: "Title".into(),
-            playing: false,
+            playback: MediaPlayback::Paused,
             current: true,
+            ..MediaSession::default()
         }];
     });
 

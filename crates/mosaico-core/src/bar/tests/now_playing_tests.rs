@@ -1,21 +1,21 @@
 //! Which of the media the system reports the media widget shows (#314).
 
-use crate::bar::{MediaSession, NowPlaying};
+use crate::bar::{MediaPlayback, MediaSession, NowPlaying};
 
 /// An application playing `title` by `artist`, not the current one.
 fn playing(artist: &str, title: &str) -> MediaSession {
     MediaSession {
         artist: artist.into(),
         title: title.into(),
-        playing: true,
-        current: false,
+        playback: MediaPlayback::Playing,
+        ..MediaSession::default()
     }
 }
 
 /// `session`, paused.
 fn paused(session: MediaSession) -> MediaSession {
     MediaSession {
-        playing: false,
+        playback: MediaPlayback::Paused,
         ..session
     }
 }
@@ -33,6 +33,8 @@ fn shows(artist: &str, title: &str) -> Option<NowPlaying> {
     Some(NowPlaying {
         artist: artist.into(),
         title: title.into(),
+        playback: MediaPlayback::Playing,
+        ..NowPlaying::default()
     })
 }
 

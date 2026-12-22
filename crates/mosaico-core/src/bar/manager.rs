@@ -12,6 +12,8 @@ use super::{
 
 #[path = "manager_bars.rs"]
 mod bars;
+#[path = "manager_media.rs"]
+mod media;
 #[path = "manager_pointer.rs"]
 mod pointer;
 #[path = "manager_slot.rs"]

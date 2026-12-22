@@ -2,7 +2,7 @@
 
 use std::sync::Mutex;
 
-use mosaico_core::bar::MediaSession;
+use mosaico_core::bar::{MediaPlayback, MediaSession};
 
 use super::{Found, store};
 
@@ -10,7 +10,7 @@ use super::{Found, store};
 fn playing(title: &str) -> MediaSession {
     MediaSession {
         title: title.into(),
-        playing: true,
+        playback: MediaPlayback::Playing,
         ..MediaSession::default()
     }
 }
@@ -59,7 +59,7 @@ fn a_change_to_an_application_the_widget_does_not_show_is_kept_but_not_reported(
     // Arrange -- review of #315: a player in the background that changes
     // its title redrew the bars for nothing.
     let paused = |title: &str| MediaSession {
-        playing: false,
+        playback: MediaPlayback::Paused,
         ..playing(title)
     };
     let found = Mutex::new(Found::Sessions(vec![playing("Song"), paused("Video")]));

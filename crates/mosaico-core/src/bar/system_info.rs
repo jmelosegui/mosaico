@@ -2,7 +2,7 @@
 
 use crate::Result;
 
-use super::LocalTime;
+use super::{LocalTime, MediaControls, MediaPlayback, MediaSession, MediaSessionId};
 
 /// Readings of the machine for the bar's system widgets.
 ///
@@ -53,21 +53,6 @@ pub struct CpuTimes {
     pub total: u64,
 }
 
-/// An application that reports media to the system, as the platform last
-/// heard from it.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct MediaSession {
-    /// Who made what it has. Empty when the application does not say.
-    pub artist: String,
-    /// What it has. Empty when the application does not say.
-    pub title: String,
-    /// Whether it is playing, rather than paused, stopped or opening.
-    pub playing: bool,
-    /// Whether the system takes it as the current one, the one its own
-    /// media keys act on.
-    pub current: bool,
-}
-
 /// What is playing, as the media widget shows it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NowPlaying {
@@ -75,4 +60,10 @@ pub struct NowPlaying {
     pub artist: String,
     /// What it is called.
     pub title: String,
+    /// Which application it is, the one a media command goes to.
+    pub session: MediaSessionId,
+    /// What it is doing.
+    pub playback: MediaPlayback,
+    /// The commands it takes.
+    pub controls: MediaControls,
 }

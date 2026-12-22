@@ -12,7 +12,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread;
 
-use mosaico_core::bar::{MediaSession, NowPlaying};
+use mosaico_core::bar::{MediaPlayback, MediaSession, NowPlaying};
 use mosaico_core::{Error, Result};
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
@@ -216,8 +216,13 @@ fn session_of(session: &Session, current: Option<&HSTRING>) -> windows::core::Re
     Ok(MediaSession {
         artist: properties.Artist()?.to_string_lossy(),
         title: properties.Title()?.to_string_lossy(),
-        playing: status == Status::Playing,
+        playback: match status {
+            Status::Playing => MediaPlayback::Playing,
+            Status::Paused => MediaPlayback::Paused,
+            _ => MediaPlayback::Stopped,
+        },
         current: current.is_some_and(|current| app.as_ref() == Some(current)),
+        ..MediaSession::default()
     })
 }
 

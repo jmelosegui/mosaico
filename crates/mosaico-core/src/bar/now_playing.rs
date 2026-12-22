@@ -1,6 +1,6 @@
 //! Which of the media the system reports the media widget shows.
 
-use super::{MediaSession, NowPlaying};
+use super::{MediaPlayback, MediaSession, NowPlaying};
 
 impl NowPlaying {
     /// What the media widget shows of `sessions`, the applications that
@@ -11,7 +11,8 @@ impl NowPlaying {
     /// count.
     pub fn choose(sessions: &[MediaSession]) -> Option<Self> {
         let shown = |session: &&MediaSession| {
-            session.playing && !(session.title.is_empty() && session.artist.is_empty())
+            session.playback == MediaPlayback::Playing
+                && !(session.title.is_empty() && session.artist.is_empty())
         };
         let session = (sessions.iter().filter(shown))
             .find(|session| session.current)
@@ -19,6 +20,9 @@ impl NowPlaying {
         Some(Self {
             artist: session.artist.clone(),
             title: session.title.clone(),
+            session: session.id,
+            playback: session.playback,
+            controls: session.controls,
         })
     }
 }

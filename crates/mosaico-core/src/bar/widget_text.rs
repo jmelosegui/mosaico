@@ -83,7 +83,7 @@ fn media(readings: &SystemReadings, max_length: usize) -> String {
 
 /// "Artist - Title", leaving out a part that is empty.
 fn playing(readings: &SystemReadings) -> String {
-    let Some(NowPlaying { artist, title }) = &readings.now_playing else {
+    let Some(NowPlaying { artist, title, .. }) = &readings.now_playing else {
         return String::new();
     };
     match (artist.is_empty(), title.is_empty()) {
