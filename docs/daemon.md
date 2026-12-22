@@ -271,6 +271,7 @@ Tasks are dispatched like this:
   names are kept for older clients)
 - `DaemonMsg::Reload(ConfigReload::Config(cfg))` -- resolves the new theme,
   calls `TilingManager::reload_config()`, starts or stops focus-follows-mouse,
+  asks the media watch to start again if it is gone (`MediaControl::recover`),
   re-resolves bar colors, updates bar
 - `DaemonMsg::Reload(ConfigReload::Rules(rules))` -- calls
   `TilingManager::reload_rules()` to replace window rules

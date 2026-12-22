@@ -13,6 +13,10 @@ impl BarManager {
     /// works whether or not the bar has a media widget. Fails when the
     /// applications cannot be read or `control` fails.
     ///
+    /// When the applications cannot be read, the action asks `control` to
+    /// reach media again (`MediaControl::recover`) and does nothing else:
+    /// the next one works if that did.
+    ///
     /// A click on the bar (`origin` from the pointer) controls what the
     /// widget drew at the last [`update`](Self::update), so it does nothing
     /// when the application chosen now is another one: the widget is about
@@ -26,7 +30,13 @@ impl BarManager {
         command: MediaCommand,
         origin: Origin,
     ) -> Result<()> {
-        let sessions = self.system.media_sessions()?;
+        let sessions = match self.system.media_sessions() {
+            Ok(sessions) => sessions,
+            Err(e) => {
+                control.recover();
+                return Err(e);
+            }
+        };
         match NowPlaying::choose(&sessions) {
             Some(shown) if shown.controls.takes(command) && self.drew(&shown, origin) => {
                 control.send(shown.session, command)

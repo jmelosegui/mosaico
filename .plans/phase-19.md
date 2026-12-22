@@ -69,6 +69,10 @@ refresh, for asynchronous requests answered by other processes.
   widget run `media-play-pause`, `media-next` and `media-previous`.
 - When the session manager cannot be had, `media_sessions` reports
   `Unsupported` and the widget stays hidden.
+- The watch is started again, never on a timer, when a media action finds the
+  applications out of reach (`MediaControl::recover`) or the config reloads, if
+  its thread is gone. The action that finds media out of reach only asks for
+  that, and the next one works.
 
 ## Reference Design
 
@@ -136,3 +140,5 @@ The `format` template once planned here was not added: the widget shows
 - [x] Manual test of the controls: click the widget with a browser and a
       media player reporting to Windows, play or pause, skip and go back, and
       run an action from the command line
+- [x] Start the media watch again on a media action or a config reload after it
+      failed

@@ -38,10 +38,8 @@ pub(crate) struct MediaWatch {
     /// What the watch found.
     found: Arc<Mutex<Found>>,
     /// Called each time what the watch found changes.
-    #[allow(dead_code)]
     changed: Arc<dyn Fn() + Send + Sync>,
     /// What the thread runs.
-    #[allow(dead_code)]
     run: Arc<Run>,
     /// The thread. Replaced when the watch is started again.
     thread: Mutex<Thread>,
@@ -93,7 +91,14 @@ impl MediaWatch {
     /// gave up or not, and says whether it did. Never waits: a thread that
     /// ended is not joined.
     fn restart_if_dead(&self) -> bool {
-        false
+        let mut thread = self.thread.lock().unwrap_or_else(PoisonError::into_inner);
+        if !self.is_dead(&thread) {
+            return false;
+        }
+        *self.found.lock().unwrap_or_else(PoisonError::into_inner) = Found::Sessions(Vec::new());
+        *thread = start(&self.found, &self.changed, &self.run);
+        mosaico_core::log_info!("the media watch is started again");
+        true
     }
 
     /// Whether the watch gave up or its thread is gone.

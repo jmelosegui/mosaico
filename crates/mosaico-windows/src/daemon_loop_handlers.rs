@@ -79,6 +79,9 @@ pub(super) fn handle_reload(
             manager.reload_config(&cfg);
             inputs.set_focus_follows_mouse(cfg.mouse.focus_follows_mouse);
             inputs.set_tray_enabled(cfg.tray.enabled);
+            // A reload is the user asking to look again, so media that was
+            // out of reach is tried once more. Nothing happens while it is not.
+            inputs.media().recover();
             // Theme may have changed — re-resolve bar colors.
             bar_mgr.resolve_colors(*current_theme);
             bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));

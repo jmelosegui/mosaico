@@ -343,6 +343,16 @@ widget draws next. `send` fails
 its thread is gone. Dropping the `MediaWatch` sends the thread a stop, and it
 removes its subscriptions and ends.
 
+The watch is out of reach when the system refuses its session manager or its
+change events, its thread cannot be started, or the thread ended for any other
+reason. The widget is hidden then, and commands fail with `Unsupported`. It is
+never retried on a timer. Core asks `MediaControl::recover` when a media action
+finds the applications out of reach, and the daemon asks it when the config
+reloads. `MediaWatch` then starts the thread again if it is gone, without
+waiting, and does nothing while the thread is alive. The action that found
+media out of reach only asks for it to be started again, and the next one
+works if it did.
+
 
 Each change the thread finds sends the daemon loop a `MediaChanged` message,
 run as `Task::MediaChanged`, which asks `BarManager::media_changed` and
