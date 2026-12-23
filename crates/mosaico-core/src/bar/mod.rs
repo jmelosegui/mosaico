@@ -67,3 +67,7 @@ pub(crate) mod fakes;
 #[cfg(test)]
 #[path = "tests/wheel_bindings_tests.rs"]
 mod wheel_bindings_tests;
+
+#[cfg(test)]
+#[path = "tests/wheel_bindings_rejected_tests.rs"]
+mod wheel_bindings_rejected_tests;
