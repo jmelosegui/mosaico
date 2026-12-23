@@ -68,3 +68,20 @@ pub(super) fn file_names(store: &ConfigStore) -> Vec<String> {
 pub(super) fn contents(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap()
 }
+
+/// `bar.toml` as `text` has it after `edit` changed it, saved when it
+/// changed.
+pub(in crate::config) fn edited_bar(
+    test: &str,
+    text: &str,
+    edit: impl FnOnce(&mut crate::config::SettingsDocument),
+) -> String {
+    let store = temp_store(test);
+    std::fs::write(store.bar_path(), text).unwrap();
+    let mut doc = store.open_bar_settings().unwrap();
+    edit(&mut doc);
+    if doc.is_dirty() {
+        doc.save().unwrap();
+    }
+    contents(&store.bar_path())
+}

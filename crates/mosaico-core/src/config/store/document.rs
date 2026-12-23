@@ -264,6 +264,12 @@ fn to_value(value: &SettingValue) -> Value {
 #[path = "tests/document_bar_tests.rs"]
 mod bar_tests;
 #[cfg(test)]
+#[path = "tests/document_lists_keep_tests.rs"]
+mod lists_keep_tests;
+#[cfg(test)]
+#[path = "tests/document_lists_keep_wheel_tests.rs"]
+mod lists_keep_wheel_tests;
+#[cfg(test)]
 #[path = "tests/document_lists_tests.rs"]
 mod lists_tests;
 #[cfg(test)]

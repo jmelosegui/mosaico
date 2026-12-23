@@ -5,6 +5,7 @@ mod support;
 mod animations;
 mod apply;
 mod bar;
+mod bar_mouse_keep;
 mod bar_wheel;
 mod bar_widget_options;
 mod bar_widgets;
