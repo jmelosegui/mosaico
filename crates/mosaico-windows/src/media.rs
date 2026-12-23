@@ -1,26 +1,28 @@
 //! The media applications report to the system, through the system
-//! media transport controls, watched on a thread of its own.
+//! media transport controls, watched, and controlled, on a thread of
+//! its own.
 //!
 //! Asking the system for its media sessions is asynchronous, and waiting
-//! for the answer on the daemon's thread, from a bar refresh, stalls the
-//! daemon. So a thread of its own asks, and asks again each time the
+//! for the answer on the daemon's thread stalls the daemon. So a thread of
+//! its own, started with the watch, asks, and asks again each time the
 //! system says the sessions, the current one, or what one of them plays
 //! changed. The bar only reads what that thread last found.
+//!
+//! Commands go the same way: the daemon hands them to the thread, which
+//! passes them on to the system and does not wait for the application. What
+//! the application did arrives as a change like any other.
 
-use std::mem;
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
-use std::thread;
+use std::sync::mpsc::{Receiver, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
 
-use mosaico_core::bar::{MediaSession, NowPlaying};
+use mosaico_core::bar::{MediaCommand, MediaControl, MediaSession, MediaSessionId};
 use mosaico_core::{Error, Result};
 use windows::Foundation::TypedEventHandler;
-use windows::Media::Control::{
-    GlobalSystemMediaTransportControlsSession as Session,
-    GlobalSystemMediaTransportControlsSessionManager as Manager,
-    GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
-};
-use windows::core::HSTRING;
+use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager as Manager;
+
+use ids::Ids;
+use media_sessions::{Watched, read, send, signal};
+use media_thread::{Run, Thread, is_gone, start};
 
 /// What the watch found so far.
 #[derive(Debug, Clone)]
@@ -31,213 +33,244 @@ enum Found {
     Unsupported,
 }
 
-/// The media sessions of the system, watched once first asked for.
+/// The media sessions of the system, watched from the start.
 pub(crate) struct MediaWatch {
-    /// What the watch found. Empty until it is first asked for.
-    found: OnceLock<Arc<Mutex<Found>>>,
-    /// Called on the watch's thread each time what it found changes.
+    /// What the watch found.
+    found: Arc<Mutex<Found>>,
+    /// Called each time what the watch found changes.
     changed: Arc<dyn Fn() + Send + Sync>,
+    /// What the thread runs.
+    run: Arc<Run>,
+    /// The thread. Replaced when the watch is started again.
+    thread: Mutex<Thread>,
 }
 
 impl MediaWatch {
     /// A watch that calls `changed` each time the sessions it found
-    /// change. Nothing is watched until [`sessions`](Self::sessions) is
-    /// first called, so a bar without a media widget costs nothing.
+    /// change. It starts at once, so a command works the first time it is
+    /// given, whether or not a bar shows media.
     pub(crate) fn new(changed: impl Fn() + Send + Sync + 'static) -> Self {
+        Self::with(changed, watch)
+    }
+
+    /// A watch whose thread runs `run`.
+    fn with(
+        changed: impl Fn() + Send + Sync + 'static,
+        run: impl Fn(
+            &Mutex<Found>,
+            &(dyn Fn() + Send + Sync),
+            &Sender<Signal>,
+            &Receiver<Signal>,
+        ) -> windows::core::Result<()>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        let found = Arc::new(Mutex::new(Found::Sessions(Vec::new())));
+        let changed: Arc<dyn Fn() + Send + Sync> = Arc::new(changed);
+        let run: Arc<Run> = Arc::new(run);
+        let thread = start(&found, &changed, &run);
         Self {
-            found: OnceLock::new(),
-            changed: Arc::new(changed),
+            found,
+            changed,
+            run,
+            thread: Mutex::new(thread),
         }
     }
 
-    /// The media sessions as the watch last found them, at once. The
-    /// first call starts the watch, and finds none yet.
+    /// The media sessions as the watch last found them, at once.
     pub(crate) fn sessions(&self) -> Result<Vec<MediaSession>> {
-        let found = self.found.get_or_init(|| {
-            let found = Arc::new(Mutex::new(Found::Sessions(Vec::new())));
-            start(Arc::clone(&found), Arc::clone(&self.changed));
-            found
-        });
-        match &*found.lock().unwrap_or_else(PoisonError::into_inner) {
-            Found::Sessions(sessions) => Ok(sessions.clone()),
-            Found::Unsupported => Err(Error::Unsupported(READING)),
+        let thread = self.thread.lock().unwrap_or_else(PoisonError::into_inner);
+        match &*self.found.lock().unwrap_or_else(PoisonError::into_inner) {
+            Found::Sessions(sessions) if !is_gone(&thread) => Ok(sessions.clone()),
+            _ => Err(Error::Unsupported(READING)),
         }
+    }
+
+    /// Starts the thread again when it ended or never started, whether it
+    /// gave up or not, and says whether it did. Never waits: a thread that
+    /// ended is not joined.
+    fn restart_if_dead(&self) -> bool {
+        let mut thread = self.thread.lock().unwrap_or_else(PoisonError::into_inner);
+        if !self.is_dead(&thread) {
+            return false;
+        }
+        *self.found.lock().unwrap_or_else(PoisonError::into_inner) = Found::Sessions(Vec::new());
+        *thread = start(&self.found, &self.changed, &self.run);
+        mosaico_core::log_info!("the media watch is started again");
+        true
+    }
+
+    /// Whether the watch gave up or its thread is gone.
+    fn is_dead(&self, thread: &Thread) -> bool {
+        is_gone(thread)
+            || matches!(
+                &*self.found.lock().unwrap_or_else(PoisonError::into_inner),
+                Found::Unsupported
+            )
+    }
+
+    /// Waits for the thread to end, for a test that needs it gone.
+    #[cfg(test)]
+    fn join(&self) {
+        let handle = self
+            .thread
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .handle
+            .take();
+        if let Some(handle) = handle {
+            let _ = handle.join();
+        }
+    }
+}
+
+impl Drop for MediaWatch {
+    fn drop(&mut self) {
+        // The thread ends on it, and was gone already if it gave up.
+        let thread = self.thread.lock().unwrap_or_else(PoisonError::into_inner);
+        let _ = thread.commands.send(Signal::Stop);
+    }
+}
+
+impl MediaControl for MediaWatch {
+    fn send(&self, session: MediaSessionId, command: MediaCommand) -> Result<()> {
+        let thread = self.thread.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.is_dead(&thread)
+            || thread
+                .commands
+                .send(Signal::Command(session, command))
+                .is_err()
+        {
+            return Err(Error::Unsupported(CONTROLLING));
+        }
+        Ok(())
+    }
+
+    fn recover(&self) {
+        self.restart_if_dead();
     }
 }
 
 /// What reading the media sessions is called in errors.
 const READING: &str = "reading the media that is playing";
 
-/// What the system said changed.
+/// What controlling the media sessions is called in errors.
+const CONTROLLING: &str = "controlling media";
+
+/// What the thread is told.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Signal {
     /// Sessions came or went, so each must be watched again.
     Sessions,
     /// The current session, or what a session plays, changed.
     Session,
+    /// A command for a session.
+    Command(MediaSessionId, MediaCommand),
+    /// The watch is gone, so the thread is to end.
+    Stop,
 }
 
-/// Starts the thread that watches the sessions into `found`.
-fn start(found: Arc<Mutex<Found>>, changed: Arc<dyn Fn() + Send + Sync>) {
-    let watched = Arc::clone(&found);
-    let spawned = thread::Builder::new()
-        .name("media-watch".into())
-        .spawn(move || {
-            if let Err(e) = watch(&watched, changed.as_ref()) {
-                mosaico_core::log_warn!("the media widget cannot tell what plays: {e}");
-                give_up(&watched);
-                changed();
-            }
-        });
-    if let Err(e) = spawned {
-        mosaico_core::log_warn!("the media widget cannot tell what plays: {e}");
-        give_up(&found);
-    }
-}
-
-/// Keeps in `found` that nothing can be told.
-fn give_up(found: &Mutex<Found>) {
-    *found.lock().unwrap_or_else(PoisonError::into_inner) = Found::Unsupported;
-}
-
-/// Watches the sessions into `found` for as long as the process runs,
-/// calling `changed` each time they change. Fails when the system does
-/// not give its sessions or the changes to them.
-fn watch(found: &Mutex<Found>, changed: &(dyn Fn() + Send + Sync)) -> windows::core::Result<()> {
+/// Watches the sessions into `found` until the watch is dropped, calling
+/// `changed` each time they change, and passes on the commands that arrive
+/// in `rx`. Fails when the system does not give its sessions or the changes
+/// to them.
+fn watch(
+    found: &Mutex<Found>,
+    changed: &(dyn Fn() + Send + Sync),
+    tx: &Sender<Signal>,
+    rx: &Receiver<Signal>,
+) -> windows::core::Result<()> {
     let manager = Manager::RequestAsync()?.get()?;
-    let (tx, rx) = mpsc::channel();
-    manager.SessionsChanged(&TypedEventHandler::new(signal(&tx, Signal::Sessions)))?;
-    manager.CurrentSessionChanged(&TypedEventHandler::new(signal(&tx, Signal::Session)))?;
+    let sessions_token =
+        manager.SessionsChanged(&TypedEventHandler::new(signal(tx, Signal::Sessions)))?;
+    let current_token =
+        manager.CurrentSessionChanged(&TypedEventHandler::new(signal(tx, Signal::Session)))?;
     let mut watched = Watched::default();
+    let mut ids = Ids::default();
     let mut sessions_changed = true;
     loop {
         if sessions_changed {
-            watched.replace(&manager, &tx);
+            // Which session is which cannot be told any more.
+            ids.forget();
+            watched.replace(&manager, tx);
         }
-        let now = read(&manager);
-        let shown = NowPlaying::choose(&now);
+        let (now, listed) = read(&manager, &mut ids);
+        let count = now.len();
         if store(found, now) {
-            mosaico_core::log_debug!("the media widget shows {shown:?}");
+            mosaico_core::log_debug!("the media applications changed, {count} report media");
             changed();
         }
-        match next(&rx) {
+        match next(rx, |id, command| send(&listed, id, command)) {
             Some(signal) => sessions_changed = signal == Signal::Sessions,
-            None => return Ok(()),
+            None => break,
         }
     }
+    watched.stop();
+    let _ = manager.RemoveSessionsChanged(sessions_token);
+    let _ = manager.RemoveCurrentSessionChanged(current_token);
+    Ok(())
 }
 
-/// An event handler that sends `what` to `tx`.
-fn signal<S, A>(
-    tx: &Sender<Signal>,
-    what: Signal,
-) -> impl Fn(windows::core::Ref<'_, S>, windows::core::Ref<'_, A>) -> windows::core::Result<()>
-+ Send
-+ 'static
-where
-    S: windows::core::RuntimeType + 'static,
-    A: windows::core::RuntimeType + 'static,
-{
-    let tx = tx.clone();
-    move |_, _| {
-        let _ = tx.send(what);
-        Ok(())
-    }
-}
-
-/// Waits for the system to say something changed, then takes whatever
-/// else it said meanwhile: [`Signal::Sessions`] when any of it was.
-/// `None` once nothing can say anything any more.
-fn next(rx: &Receiver<Signal>) -> Option<Signal> {
-    let mut signal = rx.recv().ok()?;
+/// Waits for the system to say something changed, passing on commands as
+/// they come, then takes whatever else it said meanwhile:
+/// [`Signal::Sessions`] when any of it was. A command that comes after the
+/// sessions changed is dropped: core chose its session from a list that is
+/// out of date, and the ids are numbered anew by the next read.
+/// `None` once the watch is dropped, whatever else is waiting, or nothing
+/// can say anything any more.
+fn next(
+    rx: &Receiver<Signal>,
+    mut command: impl FnMut(MediaSessionId, MediaCommand),
+) -> Option<Signal> {
+    let mut signal = loop {
+        match rx.recv().ok()? {
+            Signal::Command(id, what) => command(id, what),
+            Signal::Stop => return None,
+            changed => break changed,
+        }
+    };
     while let Ok(more) = rx.try_recv() {
-        if more == Signal::Sessions {
-            signal = Signal::Sessions;
+        match more {
+            Signal::Command(id, what) if signal != Signal::Sessions => command(id, what),
+            Signal::Command(..) => {}
+            Signal::Sessions => signal = Signal::Sessions,
+            Signal::Session => {}
+            Signal::Stop => return None,
         }
     }
     Some(signal)
 }
 
-/// The sessions whose changes are watched, with the tokens that stop
-/// watching what each plays and whether it plays. A token is missing when
-/// that change could not be watched.
-#[derive(Default)]
-struct Watched(Vec<(Session, Option<i64>, Option<i64>)>);
-
-impl Watched {
-    /// Watches what each of the sessions `manager` has now plays, instead
-    /// of the sessions watched so far. When the sessions cannot be had,
-    /// the ones watched so far stay watched.
-    fn replace(&mut self, manager: &Manager, tx: &Sender<Signal>) {
-        let Ok(sessions) = manager.GetSessions() else {
-            return;
-        };
-        for (session, properties, playback) in self.0.drain(..) {
-            if let Some(token) = properties {
-                let _ = session.RemoveMediaPropertiesChanged(token);
-            }
-            if let Some(token) = playback {
-                let _ = session.RemovePlaybackInfoChanged(token);
-            }
-        }
-        for session in &sessions {
-            let properties = TypedEventHandler::new(signal(tx, Signal::Session));
-            let playback = TypedEventHandler::new(signal(tx, Signal::Session));
-            let properties = session.MediaPropertiesChanged(&properties).ok();
-            let playback = session.PlaybackInfoChanged(&playback).ok();
-            self.0.push((session, properties, playback));
-        }
-    }
-}
-
-/// The sessions `manager` has now. A session that cannot be read is left
-/// out.
-fn read(manager: &Manager) -> Vec<MediaSession> {
-    let current = (manager.GetCurrentSession())
-        .and_then(|session| session.SourceAppUserModelId())
-        .ok();
-    let Ok(sessions) = manager.GetSessions() else {
-        return Vec::new();
-    };
-    (&sessions)
-        .into_iter()
-        .filter_map(|session| session_of(&session, current.as_ref()).ok())
-        .collect()
-}
-
-/// What `session` plays, and whether it belongs to the application
-/// `current` names. The manager hands out a new object for a session each
-/// time it is asked, so sessions cannot be told apart by identity, and
-/// every session of the current application counts as current.
-fn session_of(session: &Session, current: Option<&HSTRING>) -> windows::core::Result<MediaSession> {
-    let properties = session.TryGetMediaPropertiesAsync()?.get()?;
-    let status = session.GetPlaybackInfo()?.PlaybackStatus()?;
-    let app = session.SourceAppUserModelId().ok();
-    Ok(MediaSession {
-        artist: properties.Artist()?.to_string_lossy(),
-        title: properties.Title()?.to_string_lossy(),
-        playing: status == Status::Playing,
-        current: current.is_some_and(|current| app.as_ref() == Some(current)),
-    })
-}
-
-/// Keeps `now` in `found`, and says whether that changes what the media
-/// widget shows, so that a change to an application it does not show
-/// redraws nothing. The lock is only held to swap what was kept, never
-/// while the watch waits for the system or logs, so the bar can always
-/// read what was found.
+/// Keeps `now` in `found`, and says whether it differs at all from what
+/// was kept. What a difference means for the widget is for core to say.
+/// The lock is only held to compare and swap, never while the watch waits
+/// for the system or logs, so the bar can always read what was found.
 fn store(found: &Mutex<Found>, now: Vec<MediaSession>) -> bool {
-    let shown = NowPlaying::choose(&now);
-    let last = mem::replace(
-        &mut *found.lock().unwrap_or_else(PoisonError::into_inner),
-        Found::Sessions(now),
-    );
-    match last {
-        Found::Sessions(last) => NowPlaying::choose(&last) != shown,
-        Found::Unsupported => true,
+    let mut kept = found.lock().unwrap_or_else(PoisonError::into_inner);
+    if matches!(&*kept, Found::Sessions(last) if *last == now) {
+        return false;
     }
+    *kept = Found::Sessions(now);
+    true
 }
+
+#[path = "media_current.rs"]
+mod current;
+
+#[path = "media_ids.rs"]
+mod ids;
+
+#[path = "media_thread.rs"]
+mod media_thread;
+
+#[path = "media_sessions.rs"]
+mod media_sessions;
 
 #[cfg(test)]
 #[path = "media_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "media_watch_tests.rs"]
+mod watch_tests;

@@ -8,6 +8,7 @@ use crate::{Error, Result};
 use super::{CpuTimes, LocalTime, MediaSession, SystemInfo};
 
 pub(crate) use bar::NoPointer;
+pub(crate) use media::FakeControl;
 pub(super) use renderer::BarEvent;
 pub(crate) use renderer::FakeRenderer;
 
@@ -15,6 +16,8 @@ pub(crate) use renderer::FakeRenderer;
 mod bar;
 #[path = "fake_layout.rs"]
 pub(crate) mod layout;
+#[path = "fake_media.rs"]
+mod media;
 #[path = "fake_renderer.rs"]
 mod renderer;
 

@@ -71,7 +71,7 @@ fn layout(state: &BarState) -> String {
     }
 }
 
-/// What is playing, cut to `max_length` characters. A `max_length` of 0
+/// What the media widget shows, cut to `max_length` characters. A `max_length` of 0
 /// leaves only the icon.
 fn media(readings: &SystemReadings, max_length: usize) -> String {
     let playing = playing(readings);
@@ -83,7 +83,7 @@ fn media(readings: &SystemReadings, max_length: usize) -> String {
 
 /// "Artist - Title", leaving out a part that is empty.
 fn playing(readings: &SystemReadings) -> String {
-    let Some(NowPlaying { artist, title }) = &readings.now_playing else {
+    let Some(NowPlaying { artist, title, .. }) = &readings.now_playing else {
         return String::new();
     };
     match (artist.is_empty(), title.is_empty()) {

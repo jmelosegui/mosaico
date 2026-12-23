@@ -9,7 +9,8 @@
 //! bar and refreshes them. A platform only reports raw readings through
 //! [`SystemInfo`](crate::bar::SystemInfo) and draws through
 //! [`BarRenderer`](crate::bar::BarRenderer), so every platform shows the
-//! same bar.
+//! same bar. A platform controls media through
+//! [`MediaControl`](crate::bar::MediaControl).
 //!
 //! Core also decides what the pointer does on a bar. A platform reports
 //! presses, releases, wheel turns and the pointer leaving to a
@@ -26,6 +27,7 @@ mod content;
 mod cpu;
 mod icon;
 mod manager;
+mod media;
 mod now_playing;
 mod pointer;
 mod press;
@@ -44,6 +46,9 @@ pub use content::{BarContent, BarItem};
 pub use cpu::CpuTracker;
 pub use icon::{BarIcon, Stroke, mask};
 pub use manager::BarManager;
+pub use media::{
+    MediaCommand, MediaControl, MediaControls, MediaPlayback, MediaSession, MediaSessionId,
+};
 pub use pointer::{BarId, Button, PointerEvent, PointerSink};
 pub use press::Press;
 pub use readings::SystemReadings;
@@ -51,7 +56,7 @@ pub use region::{BarSide, BarTarget, ItemRegion, WidgetRef, hit};
 pub use renderer::{BarRenderer, BarSurface};
 pub use sample::sample_text;
 pub use state::BarState;
-pub use system_info::{CpuTimes, MediaSession, NowPlaying, SystemInfo};
+pub use system_info::{CpuTimes, NowPlaying, SystemInfo};
 pub use time::LocalTime;
 pub use wheel::WheelSteps;
 

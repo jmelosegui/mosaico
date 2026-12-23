@@ -283,16 +283,17 @@ stands in, and where it draws something. See
 [status-bar.md](status-bar.md#pointer-input).
 
 Clicks on widgets run actions too. By default the layout widget's left and
-right buttons cycle the layout and toggle monocle, and a left click on the
-paused widget resumes mosaico. Each `[[mouse.click]]` entry binds a
+right buttons cycle the layout and toggle monocle, a left click on the
+paused widget resumes mosaico, and the left, right and middle buttons on the
+media widget play or pause, skip to the next and go back to the previous. Each `[[mouse.click]]` entry binds a
 button on a kind of widget to an action, named as in `keybindings.toml`, in
 place of what that button did there, and a later entry for the same widget
 and button wins. `action = "none"` removes the binding, a default included,
 and deleting an entry keeps the default. Only an action on the bar's own
 monitor or on the whole daemon can be bound: `cycle-layout`,
 `toggle-monocle`, `goto-workspace-N`, `goto-workspace-next` and
-`goto-workspace-prev` act on the monitor, `retile` and `toggle-pause` on the
-whole daemon. An entry with any other action, or with no widget, button or
+`goto-workspace-prev` act on the monitor, `retile`, `toggle-pause`,
+`media-play-pause`, `media-next` and `media-previous` on the whole daemon. An entry with any other action, or with no widget, button or
 action, or one that does not exist, is left out, logged and listed by
 `mosaico doctor`, and the rest of the file applies. See
 [status-bar.md](status-bar.md#widget-clicks).

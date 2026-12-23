@@ -39,7 +39,10 @@ fn by_default_no_other_widget_takes_clicks() {
         .into_iter()
         .filter(|&kind| clicks.clickable(kind, BarSide::Left))
         .collect();
-    assert_eq!(clickable, [WidgetKind::Layout, WidgetKind::Paused]);
+    assert_eq!(
+        clickable,
+        [WidgetKind::Layout, WidgetKind::Media, WidgetKind::Paused]
+    );
 }
 
 #[test]
@@ -113,4 +116,30 @@ fn the_actions_offered_for_a_click_are_all_ones_the_bar_runs() {
             .is_empty()
         );
     }
+}
+
+#[test]
+fn by_default_the_media_widget_plays_or_pauses_skips_and_goes_back() {
+    // Act
+    let clicks = WidgetClicks::new(&BarMouseConfig::default());
+
+    // Assert
+    let media = |button| clicks.action(WidgetKind::Media, BarSide::Right, button);
+    assert_eq!(media(Button::Left), Some(Action::MediaPlayPause));
+    assert_eq!(media(Button::Right), Some(Action::MediaNext));
+    assert_eq!(media(Button::Middle), Some(Action::MediaPrevious));
+}
+
+#[test]
+fn the_actions_offered_for_a_click_include_the_media_ones_last() {
+    // Act
+    let actions = WidgetClicks::actions();
+
+    // Assert
+    let media = [
+        Action::MediaPlayPause,
+        Action::MediaNext,
+        Action::MediaPrevious,
+    ];
+    assert_eq!(actions[actions.len() - 3..], media);
 }

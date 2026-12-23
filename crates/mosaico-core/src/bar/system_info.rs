@@ -2,7 +2,7 @@
 
 use crate::Result;
 
-use super::LocalTime;
+use super::{LocalTime, MediaControls, MediaPlayback, MediaSession, MediaSessionId};
 
 /// Readings of the machine for the bar's system widgets.
 ///
@@ -26,7 +26,11 @@ use super::LocalTime;
 ///   there is none. It returns
 ///   [`Error::Unsupported`](crate::Error::Unsupported) when the platform
 ///   cannot tell, and the media widget stays hidden then. Core picks what
-///   the widget shows, see [`NowPlaying::choose`].
+///   the widget shows, see [`NowPlaying::choose`]. A platform that gathers
+///   the sessions in the background may report them as it last found
+///   them, and none until it first has them. It should tell the daemon
+///   when they change so the bars redraw at once, and the daemon then asks
+///   [`BarManager::media_changed`](super::BarManager::media_changed).
 /// - [`local_time`](Self::local_time) cannot fail. A platform that cannot
 ///   read the user's time zone reports UTC.
 pub trait SystemInfo {
@@ -53,26 +57,17 @@ pub struct CpuTimes {
     pub total: u64,
 }
 
-/// An application that reports media to the system, as the platform last
-/// heard from it.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct MediaSession {
-    /// Who made what it has. Empty when the application does not say.
-    pub artist: String,
-    /// What it has. Empty when the application does not say.
-    pub title: String,
-    /// Whether it is playing, rather than paused, stopped or opening.
-    pub playing: bool,
-    /// Whether the system takes it as the current one, the one its own
-    /// media keys act on.
-    pub current: bool,
-}
-
-/// What is playing, as the media widget shows it.
+/// What the media widget shows, playing or paused.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NowPlaying {
     /// Who made it. Empty when the player does not say.
     pub artist: String,
     /// What it is called.
     pub title: String,
+    /// Which application it is, the one a media command goes to.
+    pub session: MediaSessionId,
+    /// What it is doing.
+    pub playback: MediaPlayback,
+    /// The commands it takes.
+    pub controls: MediaControls,
 }

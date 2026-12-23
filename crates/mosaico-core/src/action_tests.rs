@@ -98,3 +98,37 @@ fn an_origin_on_a_bar_names_its_monitor_and_the_pointer() {
     assert_eq!(Origin::Focused.monitor(), None);
     assert!(!Origin::Focused.from_pointer());
 }
+
+#[test]
+fn the_media_actions_parse_and_print_by_name() {
+    // Arrange
+    let names = [
+        ("media-play-pause", Action::MediaPlayPause),
+        ("media-next", Action::MediaNext),
+        ("media-previous", Action::MediaPrevious),
+    ];
+
+    // Act / Assert
+    for (name, action) in names {
+        assert_eq!(name.parse::<Action>().unwrap(), action, "{name}");
+        assert_eq!(action.to_string(), name);
+    }
+}
+
+#[test]
+fn a_media_action_gives_the_media_command_it_asks_for() {
+    // Act / Assert
+    assert_eq!(
+        Action::MediaPlayPause.media(),
+        Some(crate::bar::MediaCommand::PlayPause)
+    );
+    assert_eq!(
+        Action::MediaNext.media(),
+        Some(crate::bar::MediaCommand::Next)
+    );
+    assert_eq!(
+        Action::MediaPrevious.media(),
+        Some(crate::bar::MediaCommand::Previous)
+    );
+    assert_eq!(Action::Retile.media(), None);
+}

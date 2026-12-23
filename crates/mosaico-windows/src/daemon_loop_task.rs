@@ -1,4 +1,4 @@
-//! What the main loop runs as a task: every daemon message except a
+//!What the main loop runs as a task: every daemon message except a
 //! window event, which the scheduler batches instead, and a display frame,
 //! which it folds with the others of its wake into one frame step.
 
@@ -31,9 +31,11 @@ pub(super) enum Task {
     Tray(TrayCommand),
     /// A validated config reload from the file watcher.
     Reload(Box<ConfigReload>),
-    /// Refreshes the bars' system widgets: once a second, and when what
-    /// the media applications report changes.
+    /// Refreshes the bars' system widgets, once a second.
     Tick,
+    /// What the media applications report changed. The bars are redrawn
+    /// only when that changes what the media widget shows.
+    MediaChanged,
     /// The IPC listener died, so the daemon can no longer be controlled.
     IpcFailed,
 }
@@ -52,7 +54,8 @@ pub(super) fn message(msg: DaemonMsg) -> Message<Task> {
         DaemonMsg::Command(command, reply) => Message::Task(Task::Command(command, reply)),
         DaemonMsg::Tray(command) => Message::Task(Task::Tray(command)),
         DaemonMsg::Reload(reload) => Message::Task(Task::Reload(reload)),
-        DaemonMsg::Tick | DaemonMsg::MediaChanged => Message::Task(Task::Tick),
+        DaemonMsg::Tick => Message::Task(Task::Tick),
+        DaemonMsg::MediaChanged => Message::Task(Task::MediaChanged),
         DaemonMsg::IpcFailed => Message::Task(Task::IpcFailed),
     }
 }
@@ -109,6 +112,9 @@ pub(super) fn run(
         ),
         Task::Tick => {
             daemon_loop_handlers::handle_tick(manager, bar_mgr, get_update);
+        }
+        Task::MediaChanged => {
+            daemon_loop_handlers::handle_media_changed(manager, bar_mgr, get_update);
         }
         Task::IpcFailed => return true,
     }

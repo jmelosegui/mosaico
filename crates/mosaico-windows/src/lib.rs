@@ -85,7 +85,8 @@ pub mod ipc;
 /// Threads that own Win32 state delivered through a message queue.
 mod message_thread;
 
-/// The media applications report to the system, for the media widget.
+/// The media applications report to the system, and the controls that
+/// pass commands on to them.
 mod media;
 
 /// Monitor work area queries.

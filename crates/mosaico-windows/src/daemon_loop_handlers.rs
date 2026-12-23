@@ -79,6 +79,9 @@ pub(super) fn handle_reload(
             manager.reload_config(&cfg);
             inputs.set_focus_follows_mouse(cfg.mouse.focus_follows_mouse);
             inputs.set_tray_enabled(cfg.tray.enabled);
+            // A reload is the user asking to look again, so media that was
+            // out of reach is tried once more. Nothing happens while it is not.
+            inputs.media().recover();
             // Theme may have changed — re-resolve bar colors.
             bar_mgr.resolve_colors(*current_theme);
             bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
@@ -101,6 +104,18 @@ pub(super) fn handle_reload(
         mosaico_core::config::ConfigReload::Invalid { file, reason } => {
             inputs.notify(&TrayNotice::invalid_config(file, &reason));
         }
+    }
+}
+
+/// Redraws the bars when what the media applications report changed what
+/// the media widget shows, and does nothing otherwise.
+pub(super) fn handle_media_changed(
+    manager: &mut TilingManager,
+    bar_mgr: &mut BarManager,
+    get_update: &dyn Fn() -> String,
+) {
+    if bar_mgr.media_changed() {
+        bar_mgr.update(&manager.bar_states(&get_update(), manager.paused()));
     }
 }
 

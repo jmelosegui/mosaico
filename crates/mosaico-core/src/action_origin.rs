@@ -49,8 +49,8 @@ pub enum Scope {
     /// A monitor: its layout, monocle and the workspace on screen. From a
     /// bar, the bar's monitor.
     Monitor,
-    /// The whole daemon: laying out every monitor again, and pausing the
-    /// hotkeys.
+    /// The whole daemon: laying out every monitor again, pausing the
+    /// hotkeys, and controlling media.
     Daemon,
 }
 
@@ -74,7 +74,11 @@ impl Action {
             | Self::GoToWorkspace(_)
             | Self::GoToWorkspaceNext
             | Self::GoToWorkspacePrev => Scope::Monitor,
-            Self::Retile | Self::TogglePause => Scope::Daemon,
+            Self::Retile
+            | Self::TogglePause
+            | Self::MediaPlayPause
+            | Self::MediaNext
+            | Self::MediaPrevious => Scope::Daemon,
         }
     }
 }

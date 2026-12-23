@@ -71,6 +71,15 @@ modifiers = ["alt", "shift"]
 | `goto-workspace-prev` | Switch to the workspace before the one on screen |
 | `send-to-workspace-N` | Send focused window to workspace N (1-8) |
 | `toggle-pause` | Toggle hotkey pause on/off |
+| `media-play-pause` | Pause what the media widget shows while it plays, play it otherwise |
+| `media-next` | Skip to what comes after what the media widget shows |
+| `media-previous` | Go back to what came before what the media widget shows |
+
+The three `media-*` actions have no default shortcut. They control any
+application that reports to the system's media controls, the one the `media`
+widget would show, and nothing else; with nothing playing and nothing paused
+to resume, they do nothing. They work with or without a `media` widget on the
+bar.
 
 `goto-workspace-next` and `goto-workspace-prev` have no default shortcut.
 Past the last workspace they stop, or go round to the first with

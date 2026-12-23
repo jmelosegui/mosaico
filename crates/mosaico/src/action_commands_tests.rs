@@ -61,3 +61,11 @@ fn floating_actions_go_by_the_names_key_bindings_use() {
     assert_eq!(parse(&["grow-width"]), Action::GrowWidth);
     assert_eq!(parse(&["shrink-height"]), Action::ShrinkHeight);
 }
+
+#[test]
+fn media_actions_go_by_the_names_key_bindings_use() {
+    // Act / Assert
+    assert_eq!(parse(&["media-play-pause"]), Action::MediaPlayPause);
+    assert_eq!(parse(&["media-next"]), Action::MediaNext);
+    assert_eq!(parse(&["media-previous"]), Action::MediaPrevious);
+}

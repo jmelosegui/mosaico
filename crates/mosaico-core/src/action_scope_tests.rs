@@ -46,3 +46,11 @@ fn retiling_and_pausing_act_on_the_whole_daemon() {
     assert_eq!(Action::Retile.scope(), Scope::Daemon);
     assert_eq!(Action::TogglePause.scope(), Scope::Daemon);
 }
+
+#[test]
+fn the_media_actions_act_on_the_whole_daemon() {
+    // Act / Assert
+    assert_eq!(Action::MediaPlayPause.scope(), Scope::Daemon);
+    assert_eq!(Action::MediaNext.scope(), Scope::Daemon);
+    assert_eq!(Action::MediaPrevious.scope(), Scope::Daemon);
+}

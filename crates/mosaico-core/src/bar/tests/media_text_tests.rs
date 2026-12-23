@@ -2,7 +2,7 @@
 
 use super::tests::{label_of, shows};
 use crate::bar::fakes::FakeSystem;
-use crate::bar::{BarState, MediaSession};
+use crate::bar::{BarState, MediaPlayback, MediaSession};
 
 /// A machine playing `title` by `artist`.
 fn playing(artist: &str, title: &str) -> FakeSystem {
@@ -10,8 +10,9 @@ fn playing(artist: &str, title: &str) -> FakeSystem {
     let session = MediaSession {
         artist: artist.into(),
         title: title.into(),
-        playing: true,
+        playback: MediaPlayback::Playing,
         current: true,
+        ..MediaSession::default()
     };
     system.set(|m| m.sessions = vec![session]);
     system

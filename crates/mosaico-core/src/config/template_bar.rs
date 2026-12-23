@@ -54,8 +54,9 @@ scroll = \"workspaces\"\n\
 # (\"left\", \"right\" or \"middle\") on a widget, named by its type, run an action\n\
 # named as in keybindings.toml: cycle-layout, toggle-monocle,\n\
 # goto-workspace-N, goto-workspace-next and goto-workspace-prev act on the\n\
-# bar's own monitor, and retile and toggle-pause on the whole daemon. No\n\
-# other action can be bound. These are the defaults: deleting an entry keeps\n\
+# bar's own monitor, retile and toggle-pause on the whole daemon, and\n\
+# media-play-pause, media-next and media-previous on the media the media\n\
+# widget shows. No other action can be bound. These are the defaults: deleting an entry keeps\n\
 # its default, a later entry for the same widget and button wins, and\n\
 # action = \"none\" removes the binding.\n\
 [[mouse.click]]\n\
@@ -72,6 +73,21 @@ action = \"toggle-monocle\"\n\
 widget = \"paused\"\n\
 button = \"left\"\n\
 action = \"toggle-pause\"\n\
+\n\
+[[mouse.click]]\n\
+widget = \"media\"\n\
+button = \"left\"\n\
+action = \"media-play-pause\"\n\
+\n\
+[[mouse.click]]\n\
+widget = \"media\"\n\
+button = \"right\"\n\
+action = \"media-next\"\n\
+\n\
+[[mouse.click]]\n\
+widget = \"media\"\n\
+button = \"middle\"\n\
+action = \"media-previous\"\n\
 \n\
 # Override individual theme colors (hex or named: blue, green, mauve, etc.).\n\
 # [colors]\n\

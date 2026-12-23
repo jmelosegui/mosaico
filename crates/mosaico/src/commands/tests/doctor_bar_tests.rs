@@ -24,12 +24,12 @@ fn left_out(keys: &str, why: &str) -> String {
 }
 
 #[test]
-fn the_default_bar_has_three_click_bindings() {
+fn the_default_bar_has_six_click_bindings() {
     // Act
     let lines = click_lines(&BarConfig::default());
 
     // Assert
-    assert_eq!(lines, [has(3)]);
+    assert_eq!(lines, [has(6)]);
 }
 
 #[test]
@@ -47,9 +47,9 @@ fn the_count_is_of_the_bindings_the_bar_has_not_of_the_entries() {
     );
 
     // Assert
-    assert_eq!(added, [has(4)]);
-    assert_eq!(empty, [has(3)]);
-    assert_eq!(removed, [has(2)]);
+    assert_eq!(added, [has(7)]);
+    assert_eq!(empty, [has(6)]);
+    assert_eq!(removed, [has(5)]);
 }
 
 #[test]
@@ -89,7 +89,7 @@ fn each_entry_the_bar_leaves_out_is_named_with_why() {
     assert_eq!(
         lines,
         [
-            has(4),
+            has(7),
             left_out(&entry("layout", "left", "close-focused"), focused),
             left_out(&entry("radio", "left", "retile"), "no widget has that type"),
             left_out(
@@ -111,7 +111,7 @@ fn an_entry_with_a_key_left_out_is_named_with_the_keys_it_has() {
 
     // Assert
     let keys = "widget = \"date\" and action = \"retile\"";
-    assert_eq!(lines, [has(3), left_out(keys, "it has no button")]);
+    assert_eq!(lines, [has(6), left_out(keys, "it has no button")]);
 }
 
 #[test]

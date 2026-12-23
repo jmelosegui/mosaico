@@ -4,7 +4,7 @@
 use crate::config::BarWidget;
 use crate::config::bar::WidgetConfig;
 
-use super::{BarState, LocalTime, NowPlaying, SystemReadings, widget_text};
+use super::{BarState, LocalTime, MediaPlayback, NowPlaying, SystemReadings, widget_text};
 
 /// The text `widget` shows, without its icon, on a bar whose hotkeys are
 /// paused, with an update waiting, something playing, the processors 12%
@@ -30,6 +30,8 @@ pub fn sample_text(widget: &BarWidget) -> String {
         now_playing: Some(NowPlaying {
             artist: "Artist".into(),
             title: "Song".into(),
+            playback: MediaPlayback::Playing,
+            ..NowPlaying::default()
         }),
         time: LocalTime {
             year: 2026,

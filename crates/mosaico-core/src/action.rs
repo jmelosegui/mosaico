@@ -3,6 +3,8 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
+use crate::bar::MediaCommand;
+
 #[path = "action_names.rs"]
 mod names;
 #[path = "action_origin.rs"]
@@ -110,10 +112,28 @@ pub enum Action {
     /// Shorten the focused window by one step: a floating one around its
     /// center, a tiled one by moving a split it borders.
     ShrinkHeight,
+    /// Pause what the media widget shows while it plays, play it otherwise.
+    MediaPlayPause,
+    /// Skip to what comes after what the media widget shows.
+    MediaNext,
+    /// Go back to what came before what the media widget shows.
+    MediaPrevious,
 }
 
 /// Maximum number of workspaces per monitor.
 pub const MAX_WORKSPACES: u8 = 8;
+
+impl Action {
+    /// The media command the action asks for, if it is one of the media actions.
+    pub fn media(self) -> Option<MediaCommand> {
+        match self {
+            Self::MediaPlayPause => Some(MediaCommand::PlayPause),
+            Self::MediaNext => Some(MediaCommand::Next),
+            Self::MediaPrevious => Some(MediaCommand::Previous),
+            _ => None,
+        }
+    }
+}
 
 impl TryFrom<String> for Action {
     type Error = String;

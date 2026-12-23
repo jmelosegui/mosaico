@@ -31,7 +31,10 @@ pub fn group(action: Action) -> &'static str {
         | Action::ShrinkHeight
         | Action::CloseFocused
         | Action::MinimizeFocused => GROUPS[3],
-        Action::TogglePause => GROUPS[4],
+        Action::TogglePause
+        | Action::MediaPlayPause
+        | Action::MediaNext
+        | Action::MediaPrevious => GROUPS[4],
     }
 }
 
@@ -61,6 +64,9 @@ pub fn rank(action: Action) -> u8 {
         Action::MinimizeFocused => 9,
         Action::CloseFocused => 10,
         Action::TogglePause => 0,
+        Action::MediaPlayPause => 1,
+        Action::MediaNext => 2,
+        Action::MediaPrevious => 3,
     }
 }
 
@@ -85,6 +91,9 @@ pub fn label(action: Action) -> String {
         Action::CloseFocused => "Close window".into(),
         Action::MinimizeFocused => "Minimize window".into(),
         Action::TogglePause => "Pause mosaico".into(),
+        Action::MediaPlayPause => "Play or pause media".into(),
+        Action::MediaNext => "Next track".into(),
+        Action::MediaPrevious => "Previous track".into(),
     }
 }
 

@@ -258,24 +258,106 @@ The `media` widget shows what is playing as "Artist - Title", or only the
 title when there is no artist. Long titles are truncated to `max_length`
 characters (default 40) with an ellipsis. When nothing is playing, or the
 platform cannot tell, the widget is invisible (same pattern as the Update
-widget). Paused media counts as nothing playing.
+widget). When nothing plays, the current application stays on show while
+it is paused, so a click can play it again.
 
 Platforms list every application that reports media to the system
 (`SystemInfo::media_sessions`), with its artist and title, whether it
-plays, and whether the system takes it as the current one. Core picks
-what the widget shows (`NowPlaying::choose`): the current application
-while it plays, otherwise the first other one that plays. An application
-that plays without a title or an artist is passed over.
+plays, whether the system takes it as the current one, and the commands it
+takes right now (`MediaControls`). Core picks what the widget shows
+(`NowPlaying::choose`): the current application while it plays, otherwise
+the first other one that plays, and when none plays, the current one if it
+is paused. Other paused applications and stopped ones are never shown, and
+an application with neither title nor artist does not count.
+
+Each session has a `MediaSessionId`, made up by the platform: an application
+keeps its id for as long as it goes on reporting media, and an id is never
+given to another application while the daemon runs.
+
+Platforms pass commands on through `MediaControl`, a trait of its own
+because the methods of `SystemInfo` only read. `send` takes a
+`MediaSessionId` and a `MediaCommand` (`PlayPause`, `Next`, `Previous`),
+runs on the daemon's thread, so it returns at once and never waits for the
+application, and drops a command for a session that is gone. `Ok` only
+means the platform took the command to pass it on, from a thread of its own
+if it likes: what the application did shows as a change to the sessions.
+`BarManager::media` picks the application the widget shows
+(`NowPlaying::choose`) and sends the command only if that application takes
+it, whether or not the bar has a media widget. A click on the bar goes only
+to the application the widget drew at the last `update`: when the sessions
+changed since and another one is chosen now, the click does nothing, since
+the widget is about to be redrawn. On a bar without an enabled media widget
+nothing was drawn, so a click, bound to another widget, goes to the one chosen
+now, like a hotkey or the command line. The actions `media-play-pause`,
+`media-next` and `media-previous` (`Action::media()`) name the commands. They
+have no default hotkey, and `run_action` in the daemon loop hands them to
+`BarManager::media` before the tiler sees them, so a hotkey, the CLI, a bar
+click and the tray all end there.
+
+Whether a change to the sessions changes what the widget shows is core's
+decision too: `BarManager::media_changed` compares what `NowPlaying::choose`
+makes of the sessions now with what the last `update` showed, and is false
+without reading anything while no bar shows media. A platform only says that
+something changed.
 
 On Windows, `MediaWatch` (`crates/mosaico-windows/src/media.rs`) reads the
 sessions of the system media transport controls
 (`GlobalSystemMediaTransportControlsSessionManager`) on a thread of its
-own, started the first time a media widget asks. That thread reads them
+own, started with the daemon, so that a hotkey works the first time it is
+pressed, with or without a media widget. That thread reads the sessions
 again each time the system reports that the sessions, the current one, or
-what one of them plays changed, and keeps what it found. The bar only
-reads what was kept, so a refresh never waits for another process, and
-each change sends the daemon loop a `MediaChanged` message that redraws
-the bars at once instead of at the next once-a-second refresh.
+what one of them plays changed, and keeps what it found, with each session's
+id and controls. The bar only reads what was kept, so a refresh never waits
+for another process.
+
+The system gives a session no identity but its application's id, and an
+application can have several sessions, so `Ids` (`media_ids.rs`) numbers a
+session by its application id and its place among the sessions of that
+application in the list. The place says nothing once one of them leaves or
+another comes, so the sessions of an application keep their numbers only
+while there are as many as last time; when the count changes, all of them get
+new ones, so that a command on its way for one that left never reaches the
+one that stayed. The count cannot tell a session that left from one that came
+in its place either, so the thread forgets every session each time the system
+says sessions came or went (`Ids::forget`), and numbers them anew on the next
+read. A session that leaves and comes back gets a new number, and
+numbers are never reused. A
+session whose application id cannot be read counts as one of the sessions of
+the empty id. At most one session is marked current: the system names its
+current session, whose application can have several, so the one with the same
+title and artist is the current one, or the first of the application when
+none has or they cannot be read (`current_of`, `media_current.rs`). The
+controls of a session are the system's: `next` and
+`previous` as it enables them, and `play_pause` when it enables the toggle,
+or pause while it plays, or play while it does not.
+
+`MediaWatch` is also the `MediaControl`. A command goes down the thread's
+channel, and the thread finds the session by its id among those it last
+read and calls `TryTogglePlayPauseAsync` (or `TryPauseAsync` /
+`TryPlayAsync` when the session does not enable the toggle), `TrySkipNextAsync`
+or `TrySkipPreviousAsync`. It never waits for the operation it gets back.
+A command that arrives after the sessions changed is dropped: core chose its
+session from a list that is out of date, and a click then goes to what the
+widget draws next. `send` fails
+ with `Unsupported` when the watch gave up or
+its thread is gone. Dropping the `MediaWatch` sends the thread a stop, and it
+removes its subscriptions and ends.
+
+The watch is out of reach when the system refuses its session manager or its
+change events, its thread cannot be started, or the thread ended for any other
+reason. The widget is hidden then, and commands fail with `Unsupported`. It is
+never retried on a timer. Core asks `MediaControl::recover` when a media action
+finds the applications out of reach, and the daemon asks it when the config
+reloads. `MediaWatch` then starts the thread again if it is gone, without
+waiting, and does nothing while the thread is alive. The action that found
+media out of reach only asks for it to be started again, and the next one
+works if it did.
+
+
+Each change the thread finds sends the daemon loop a `MediaChanged` message,
+run as `Task::MediaChanged`, which asks `BarManager::media_changed` and
+redraws the bars only if it says so, instead of at the next once-a-second
+refresh. The one-second `Tick` is for the clock and the machine readings.
 
 ### Widget Placement
 
@@ -373,7 +455,8 @@ wheel:
 | On the bar, where it takes the pointer | wheel | The workspace before (up, left) or after (down, right) on the bar's monitor, with `scroll = "workspaces"` |
 | The layout widget | left / right click | Cycle the layout / toggle monocle on the bar's monitor (defaults) |
 | The paused widget | left click | Resume the hotkeys (default) |
-| Any widget a `[[mouse.click]]` entry names | that button | The entry's action: on the bar's monitor, or on the whole daemon for `retile` and `toggle-pause` |
+| The media widget | left / right / middle click | Play or pause / next / previous on the application the widget shows (defaults) |
+| Any widget a `[[mouse.click]]` entry names | that button | The entry's action: on the bar's monitor, or on the whole daemon for `retile`, `toggle-pause` and the media actions |
 | A clickable item | hover | The pointer shows a hand; elsewhere on the bar, the arrow |
 
 ### Widget Clicks
@@ -387,6 +470,9 @@ defaults (`ClickBinding::defaults()`), merged by `WidgetClicks`:
 | `layout` | left | `cycle-layout` |
 | `layout` | right | `toggle-monocle` |
 | `paused` | left | `toggle-pause` |
+| `media` | left | `media-play-pause` |
+| `media` | right | `media-next` |
+| `media` | middle | `media-previous` |
 
 - An entry names the widget by its type, as `[[left]]` and `[[right]]` do,
   the button, `left`, `right` or `middle`, and the action, as
@@ -403,7 +489,8 @@ defaults (`ClickBinding::defaults()`), merged by `WidgetClicks`:
 - A bar may only run an action that acts on a monitor, its own
   (`cycle-layout`, `toggle-monocle`, `goto-workspace-N`,
   `goto-workspace-next`, `goto-workspace-prev`), or on the whole daemon
-  (`toggle-pause`, `retile`), as `Action::scope()` says. An action about the
+  (`toggle-pause`, `retile`, `media-play-pause`, `media-next`,
+  `media-previous`), as `Action::scope()` says. An action about the
   focused window (`close-focused`, `minimize-focused`, `send-to-workspace-N`,
   `focus-*`, `move-*`) would act on a window of another monitor when the bar
   of one is clicked. An entry that names one, that has no widget, button or
@@ -478,9 +565,9 @@ defaults (`ClickBinding::defaults()`), merged by `WidgetClicks`:
   workspace or cycling its layout or monocle, moves focus to that monitor
   first, to the window its workspace on screen takes focus back with, or
   parks it there, then behaves the same. The workspace focus left
-  remembers its window, for coming back. `retile` and `toggle-pause` act
-  on the whole daemon, so a click that runs one leaves focus where it is,
-  on whichever monitor's bar it lands.
+  remembers its window, for coming back. `retile`, `toggle-pause` and the
+  media actions act on the whole daemon, so a click that runs one leaves
+  focus where it is, on whichever monitor's bar it lands.
 - In global mode every monitor switches, and focus goes to the clicked
   monitor.
 - Nothing a click or a scroll does moves the pointer, whatever
@@ -582,6 +669,9 @@ accounts for the bar space.
   or fullscreen
 - **System widgets**: a 1-second `DaemonMsg::Tick` triggers clock, RAM,
   CPU, and date refresh
+- **Media**: `DaemonMsg::MediaChanged`, from the media watch, redraws the
+  bars only when `BarManager::media_changed` says the media widget now
+  shows something else
 - **Config reload**: `ConfigReload::Bar` recreates bars, resets work areas
 
 ## Per-Monitor Filtering
@@ -617,6 +707,21 @@ action = "toggle-monocle"
 widget = "paused"
 button = "left"
 action = "toggle-pause"
+
+[[mouse.click]]
+widget = "media"
+button = "left"
+action = "media-play-pause"
+
+[[mouse.click]]
+widget = "media"
+button = "right"
+action = "media-next"
+
+[[mouse.click]]
+widget = "media"
+button = "middle"
+action = "media-previous"
 ```
 
 A `bar.toml` without the section gets a comment block about it at the next

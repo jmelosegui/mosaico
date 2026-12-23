@@ -64,6 +64,9 @@ impl Tiler {
             Action::ShrinkWidth => self.resize_focused(plan, Axis::Width, false),
             Action::GrowHeight => self.resize_focused(plan, Axis::Height, true),
             Action::ShrinkHeight => self.resize_focused(plan, Axis::Height, false),
+            // The daemon passes media actions to the bar, so they never
+            // reach the tiler's state.
+            Action::MediaPlayPause | Action::MediaNext | Action::MediaPrevious => {}
         }
     }
 
