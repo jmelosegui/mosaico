@@ -169,3 +169,120 @@ fn an_unbound_binding_gets_a_key_again() {
     assert_eq!(loaded[0].key.as_deref(), Some("R"));
     assert_eq!(loaded[0].modifiers, [Alt, Shift]);
 }
+
+#[test]
+fn an_added_binding_goes_after_the_others_and_the_rest_stays_byte_for_byte() {
+    // Arrange
+    let store = store_with("kb-doc-add-appended", FILE);
+    let mut doc = store.open_keybindings().unwrap();
+
+    // Act
+    doc.add(Action::CycleLayoutPrev, "n", &[Alt, Shift])
+        .unwrap();
+    doc.save().unwrap();
+
+    // Assert
+    let written = contents(&store.keybindings_path());
+    let added = "\n[[keybinding]]\naction = \"cycle-layout-prev\"\nkey = \"N\"\nmodifiers = [\"alt\", \"shift\"]\n";
+    assert_eq!(written, format!("{FILE}{added}"));
+    let loaded = store.try_load_keybindings().unwrap();
+    assert_eq!(loaded[2].action, Action::CycleLayoutPrev);
+    assert_eq!(doc.bindings().len(), 3);
+}
+
+#[test]
+fn a_binding_added_to_a_file_without_a_final_newline_starts_on_a_line_of_its_own() {
+    let text = FILE.trim_end();
+    let store = store_with("kb-doc-add-no-newline", text);
+    let mut doc = store.open_keybindings().unwrap();
+
+    doc.add(Action::MediaNext, "Right", &[Alt, Ctrl]).unwrap();
+    doc.save().unwrap();
+
+    let written = contents(&store.keybindings_path());
+    assert!(written.starts_with(text), "{written}");
+    let loaded = store.try_load_keybindings().unwrap();
+    assert_eq!(loaded.len(), 3);
+    assert_eq!(loaded[2].action, Action::MediaNext);
+    assert_eq!(loaded[2].key.as_deref(), Some("Right"));
+}
+
+#[test]
+fn a_binding_added_and_removed_before_saving_changes_nothing_in_the_file() {
+    // Arrange
+    let store = store_with("kb-doc-add-undone", FILE);
+    let mut doc = store.open_keybindings().unwrap();
+
+    // Act
+    doc.add(Action::MediaPlayPause, "Space", &[Alt]).unwrap();
+    doc.remove(2).unwrap();
+    doc.save().unwrap();
+
+    // Assert
+    assert_eq!(contents(&store.keybindings_path()), FILE);
+    assert_eq!(doc.bindings().len(), 2);
+}
+
+#[test]
+fn a_binding_added_to_a_file_with_no_bindings_keeps_its_comments() {
+    let text = "# nothing bound yet\n";
+    let store = store_with("kb-doc-add-first", text);
+    let mut doc = store.open_keybindings().unwrap();
+
+    doc.add(Action::MediaNext, "Right", &[Alt]).unwrap();
+    doc.save().unwrap();
+
+    let written = contents(&store.keybindings_path());
+    assert!(written.starts_with(text), "{written}");
+    assert_eq!(store.try_load_keybindings().unwrap().len(), 1);
+}
+
+#[test]
+fn a_comment_after_the_last_binding_stays_before_an_added_one() {
+    let text = format!("{FILE}\n# the rest are mine\n");
+    let store = store_with("kb-doc-add-trailing-comment", &text);
+    let mut doc = store.open_keybindings().unwrap();
+
+    doc.add(Action::MediaNext, "Right", &[Alt]).unwrap();
+    doc.save().unwrap();
+
+    let written = contents(&store.keybindings_path());
+    let added =
+        "\n[[keybinding]]\naction = \"media-next\"\nkey = \"Right\"\nmodifiers = [\"alt\"]\n";
+    assert_eq!(written, format!("{text}{added}"));
+}
+
+#[test]
+fn a_comment_after_the_last_binding_survives_the_binding_added_after_it_being_removed() {
+    // Arrange
+    let text = format!("{FILE}\n# the rest are mine\n");
+    let store = store_with("kb-doc-add-trailing-undone", &text);
+    let mut doc = store.open_keybindings().unwrap();
+
+    // Act
+    doc.add(Action::MediaNext, "Right", &[Alt]).unwrap();
+    doc.add(Action::MediaPrevious, "Left", &[Alt]).unwrap();
+    doc.remove(2).unwrap();
+    doc.remove(2).unwrap();
+    doc.save().unwrap();
+
+    // Assert
+    assert_eq!(contents(&store.keybindings_path()), text);
+}
+
+#[test]
+fn removing_the_first_of_two_added_bindings_keeps_the_closing_comment_before_the_other() {
+    let text = format!("{FILE}\n# the rest are mine\n");
+    let store = store_with("kb-doc-add-trailing-first-out", &text);
+    let mut doc = store.open_keybindings().unwrap();
+
+    doc.add(Action::MediaNext, "Right", &[Alt]).unwrap();
+    doc.add(Action::MediaPrevious, "Left", &[Alt]).unwrap();
+    doc.remove(2).unwrap();
+    doc.save().unwrap();
+
+    let written = contents(&store.keybindings_path());
+    let added =
+        "\n[[keybinding]]\naction = \"media-previous\"\nkey = \"Left\"\nmodifiers = [\"alt\"]\n";
+    assert_eq!(written, format!("{text}{added}"));
+}

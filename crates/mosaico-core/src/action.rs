@@ -155,3 +155,7 @@ impl From<Action> for String {
 #[cfg(test)]
 #[path = "action_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "action_all_tests.rs"]
+mod all_tests;

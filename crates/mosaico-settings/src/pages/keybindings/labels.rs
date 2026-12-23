@@ -116,4 +116,25 @@ mod tests {
         assert_eq!(labels.len(), actions.len());
         assert!(actions.iter().all(|a| GROUPS.contains(&group(*a))));
     }
+
+    #[test]
+    fn every_action_a_key_can_run_has_a_group_a_rank_and_a_distinct_label() {
+        let actions = Action::all();
+        let mut labels: Vec<_> = actions.iter().map(|a| label(*a)).collect();
+        labels.sort();
+        labels.dedup();
+
+        assert_eq!(labels.len(), actions.len());
+        assert!(actions.iter().all(|a| GROUPS.contains(&group(*a))));
+        for group in GROUPS {
+            let mut ranks: Vec<_> = (actions.iter())
+                .filter(|a| self::group(**a) == group)
+                .map(|a| rank(*a))
+                .collect();
+            let all = ranks.len();
+            ranks.sort_unstable();
+            ranks.dedup();
+            assert_eq!(ranks.len(), all, "{group}");
+        }
+    }
 }
