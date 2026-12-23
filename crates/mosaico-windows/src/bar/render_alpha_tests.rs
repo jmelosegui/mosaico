@@ -14,7 +14,7 @@ fn a_bar_that_takes_the_pointer_leaves_no_pixel_of_a_label_fully_transparent() {
     // Act -- the alpha of every pixel of the labels, which take clicks.
     let pixels = canvas.pixels();
     let mut alphas = Vec::new();
-    for rect in regions.iter().filter(|r| r.clickable).map(|r| r.rect) {
+    for rect in regions.iter().filter(|r| r.takes_pointer).map(|r| r.rect) {
         for y in rect.y..rect.y + rect.height {
             let row = (y * width) as usize;
             let line = &pixels[row + rect.x as usize..row + (rect.x + rect.width) as usize];

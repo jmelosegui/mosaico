@@ -1,7 +1,7 @@
 //! Which items of a bar take clicks, and the ones with no region.
 
 use crate::bar::fakes::FakeSystem;
-use crate::bar::{BarContent, BarItem, BarSide, BarState, BarTarget, SystemReadings};
+use crate::bar::{BarContent, BarItem, BarSide, BarState, BarTarget, ItemRegion, SystemReadings};
 use crate::config::BarConfig;
 
 use super::support::{AT, bar, content, widget};
@@ -65,9 +65,14 @@ fn on_the_right_the_workspaces_widget_is_a_pill_with_no_labels() {
 
     // Assert
     assert!(matches!(content.right[0], BarItem::Pill { .. }));
+    // It takes the wheel by default, but no clicks.
+    let region = content.region(BarSide::Right, 0, AT);
     assert_eq!(
-        content.region(BarSide::Right, 0, AT),
-        widget(BarSide::Right, 0)
+        region,
+        widget(BarSide::Right, 0).map(|r| ItemRegion {
+            takes_pointer: true,
+            ..r
+        })
     );
 }
 

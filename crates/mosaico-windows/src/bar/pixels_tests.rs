@@ -77,3 +77,20 @@ fn an_item_or_a_canvas_with_no_area_changes_nothing() {
     // Assert
     assert_eq!(pixels, [0x0000_0000; 4]);
 }
+
+#[test]
+fn an_item_that_takes_only_the_wheel_gets_the_least_alpha() {
+    // Arrange -- not clickable, but a turn of the wheel runs something on it. #322
+    let mut pixels = [0x0000_0000, 0x0000_0000, 0xFF31_3244];
+    let item = ItemRegion {
+        clickable: false,
+        takes_pointer: true,
+        ..label(Rect::new(0, 0, 3, 1), false)
+    };
+
+    // Act
+    leave_no_hole(&mut pixels, 3, &[item]);
+
+    // Assert
+    assert_eq!(pixels, [0x0100_0000, 0x0100_0000, 0xFF31_3244]);
+}

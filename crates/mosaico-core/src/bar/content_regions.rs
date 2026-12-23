@@ -56,3 +56,7 @@ mod click_tests;
 #[cfg(test)]
 #[path = "tests/content_unbind_tests.rs"]
 mod unbind_tests;
+
+#[cfg(test)]
+#[path = "tests/content_pointer_tests.rs"]
+mod pointer_tests;
