@@ -14,6 +14,8 @@ use crate::{Error, Result};
 
 #[path = "document_lists.rs"]
 mod lists;
+#[path = "document_lists_edit.rs"]
+mod lists_edit;
 #[path = "document_widgets.rs"]
 mod widgets;
 
@@ -263,6 +265,9 @@ fn to_value(value: &SettingValue) -> Value {
 #[cfg(test)]
 #[path = "tests/document_bar_tests.rs"]
 mod bar_tests;
+#[cfg(test)]
+#[path = "tests/document_lists_forms_tests.rs"]
+mod lists_forms_tests;
 #[cfg(test)]
 #[path = "tests/document_lists_keep_tests.rs"]
 mod lists_keep_tests;

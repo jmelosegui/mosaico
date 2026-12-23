@@ -22,6 +22,7 @@ All settings have sensible defaults, so configuration files are optional.
 | `crates/mosaico-core/src/config/keybinding.rs` | `Keybinding`, `Modifier`, `defaults()`, `Keybinding::combo()` |
 | `crates/mosaico-core/src/config/bar.rs` | `BarConfig`, `BarColors`, `WidgetConfig` |
 | `crates/mosaico-core/src/config/bar_mouse.rs` | `BarMouseConfig`, `BarScroll`, `ClickBinding`, the `[mouse]` section of `bar.toml` and its `[[mouse.click]]` entries |
+| `crates/mosaico-core/src/config/bar_mouse_binding.rs` | `Binding`, what `ClickBinding` and `WheelBinding` share: the bindings in effect and the entries that give them |
 | `crates/mosaico-core/src/config/widget_kind.rs` | `WidgetKind`, a widget's type by name, and `WidgetConfig::kind()` |
 | `crates/mosaico-core/src/log.rs` | `LogConfig`, the `[logging]` section, and the logger |
 | `crates/mosaico-core/src/config/theme_config.rs` | `ThemeConfig`, the `[theme]` section |
@@ -475,6 +476,16 @@ while the rest of the file applies. An entry with `action = "none"` is no
 mistake: it removes a binding. A value of the wrong type, such as
 `button = 1`, or `[mouse.click]` with single brackets, still makes the file
 invalid.
+
+The settings window's Mouse tab edits the two lists in place (`SettingsDocument::set_clicks`
+and `set_wheels`). Its rows are the bindings the bar takes: the defaults with the entries the bar
+does not leave out, so an entry it leaves out never hides an earlier valid one. Applying the tab
+changes only the entries whose row changed, and only the value that changed, so the comments, the
+keys it does not know and the order of the other entries stay as written; a new binding is added
+at the end of the list, a removed one has its entries removed, or for a default an
+`action = "none"` entry. An entry the bar leaves out is never removed or rewritten by the edit of
+another row, so `mosaico doctor` keeps reporting it. Reading the rows and writing them back
+unchanged leaves the file byte for byte as it was.
 
 ### Partial Files
 

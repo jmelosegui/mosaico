@@ -47,6 +47,13 @@ impl WidgetClicks {
         resolve(mouse).1
     }
 
+    /// Whether the bar takes `binding`: it names a widget, a button and an
+    /// action it can run, or [`ClickBinding::NONE`]. It is what
+    /// [`rejected`](Self::rejected) leaves out that the bar does not take.
+    pub(crate) fn takes(binding: &ClickBinding) -> bool {
+        rejected::check(binding).is_ok()
+    }
+
     /// The actions a click on a widget can run, in the order to offer
     /// them: those that act on a monitor or on the whole daemon, which a
     /// bar may run, see [`rejected`](Self::rejected).

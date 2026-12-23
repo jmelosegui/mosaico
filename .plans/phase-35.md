@@ -631,6 +631,9 @@ or a height of their own, and the owner chose both of these.
       a notch do not carry from one widget to another
 - [x] `bar.toml` store, template and hint, `mosaico doctor` and the Wheel actions
       table of the settings app, which is off unless scrolling acts on widgets
+- [x] The Mouse tab edits the click and wheel lists in place: it keeps the comments,
+      unknown keys and entries the bar leaves out, and its rows are the bindings
+      the bar takes (#320)
 - [x] Tests for the defaults, several notches in one report, fractions, the three
       `scroll` values, untiled bars, entries and rejected entries
 - [x] Documentation: status bar, actions, CLI, configuration, website guide

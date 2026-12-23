@@ -72,6 +72,13 @@ impl WidgetWheel {
         resolve(mouse).1
     }
 
+    /// Whether the bar takes `binding`: it names a widget, a direction and
+    /// an action it can run, or [`WheelBinding::NONE`]. It is what
+    /// [`rejected`](Self::rejected) leaves out that the bar does not take.
+    pub(crate) fn takes(binding: &WheelBinding) -> bool {
+        rejected::check(binding).is_ok()
+    }
+
     /// The actions the wheel can run on a widget, in the order to offer
     /// them: the same as for a click, see [`WidgetClicks::actions`].
     pub fn actions() -> Vec<Action> {
