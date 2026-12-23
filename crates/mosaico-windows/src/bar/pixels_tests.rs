@@ -8,6 +8,7 @@ fn label(rect: Rect, clickable: bool) -> ItemRegion {
     ItemRegion {
         target: BarTarget::Workspace(0),
         clickable,
+        takes_pointer: clickable,
         rect,
     }
 }

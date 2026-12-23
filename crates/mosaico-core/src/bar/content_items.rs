@@ -13,6 +13,8 @@ pub(super) struct Shown {
     pub(super) index: usize,
     /// Whether a click on it runs an action.
     pub(super) clickable: bool,
+    /// Whether a click or a turn of the wheel on it runs an action.
+    pub(super) takes_pointer: bool,
 }
 
 /// The items of one side of the bar, and the widget each one shows,
@@ -41,7 +43,11 @@ pub(super) fn side(
         }
         items.push(item(config, widget, side, state, readings));
         let clickable = clicks.clickable(widget.kind(), side);
-        shown.push(Some(Shown { index, clickable }));
+        shown.push(Some(Shown {
+            index,
+            clickable,
+            takes_pointer: clickable,
+        }));
     }
     (items, shown)
 }

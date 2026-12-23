@@ -11,6 +11,7 @@ pub(super) fn drawn() -> Vec<ItemRegion> {
     let label = |workspace: usize, x: i32| ItemRegion {
         target: BarTarget::Workspace(workspace),
         clickable: true,
+        takes_pointer: true,
         rect: Rect::new(x, 0, 20, 30),
     };
     vec![
@@ -22,6 +23,7 @@ pub(super) fn drawn() -> Vec<ItemRegion> {
                 index: 1,
             }),
             clickable: false,
+            takes_pointer: false,
             rect: Rect::new(60, 0, 100, 30),
         },
     ]

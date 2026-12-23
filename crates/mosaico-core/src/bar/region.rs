@@ -40,6 +40,11 @@ pub struct ItemRegion {
     /// Whether a click on the item does something, so the pointer shows a
     /// hand over it.
     pub clickable: bool,
+    /// Whether the item takes the pointer: a click of some button, or a
+    /// turn of the wheel, runs something on it. Every clickable item takes
+    /// the pointer, and an item the wheel acts on may take it without
+    /// being clickable.
+    pub takes_pointer: bool,
     /// Where it was drawn, in bar coordinates: pixels from the bar's top
     /// left corner.
     pub rect: Rect,

@@ -22,6 +22,7 @@ impl BarContent {
                 index: shown.index,
             }),
             clickable: shown.clickable,
+            takes_pointer: shown.takes_pointer,
             rect,
         })
     }
@@ -34,6 +35,7 @@ impl BarContent {
         ItemRegion {
             target: BarTarget::Workspace(workspace),
             clickable: self.labels_clickable,
+            takes_pointer: self.labels_clickable,
             rect,
         }
     }

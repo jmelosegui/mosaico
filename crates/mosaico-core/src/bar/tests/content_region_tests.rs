@@ -23,6 +23,7 @@ fn each_item_names_the_entry_of_its_widget_in_the_config() {
     );
     let layout = widget(BarSide::Left, 2).map(|r| ItemRegion {
         clickable: true,
+        takes_pointer: true,
         ..r
     });
     assert_eq!(content.region(BarSide::Left, 2, AT), layout);

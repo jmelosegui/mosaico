@@ -87,6 +87,7 @@ fn the_hand_shows_only_over_an_item_that_takes_clicks() {
         ItemRegion {
             target: BarTarget::Workspace(0),
             clickable: true,
+            takes_pointer: true,
             rect: Rect::new(0, 0, 20, 30),
         },
         ItemRegion {
@@ -95,6 +96,7 @@ fn the_hand_shows_only_over_an_item_that_takes_clicks() {
                 index: 1,
             }),
             clickable: false,
+            takes_pointer: false,
             rect: Rect::new(30, 0, 100, 30),
         },
     ];

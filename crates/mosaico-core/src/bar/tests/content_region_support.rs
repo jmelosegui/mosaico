@@ -30,6 +30,7 @@ pub(super) fn widget(side: BarSide, index: usize) -> Option<ItemRegion> {
     Some(ItemRegion {
         target: BarTarget::Widget(WidgetRef { side, index }),
         clickable: false,
+        takes_pointer: false,
         rect: AT,
     })
 }

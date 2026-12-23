@@ -10,6 +10,7 @@ fn region(target: BarTarget, x: i32, width: i32) -> ItemRegion {
     ItemRegion {
         target,
         clickable: matches!(target, BarTarget::Workspace(_)),
+        takes_pointer: matches!(target, BarTarget::Workspace(_)),
         rect: Rect::new(x, 0, width, HEIGHT),
     }
 }
