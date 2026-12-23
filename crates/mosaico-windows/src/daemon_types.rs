@@ -29,6 +29,9 @@ pub(super) enum DaemonMsg {
     Reload(Box<ConfigReload>),
     /// 1-second tick for refreshing bar system widgets.
     Tick,
+    /// What the media applications report changed, so the media widget
+    /// shows it at once.
+    MediaChanged,
     /// The IPC listener died, so the daemon can no longer be controlled.
     IpcFailed,
 }

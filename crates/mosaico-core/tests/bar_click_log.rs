@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use mosaico_core::bar::{
     BarContent, BarId, BarManager, BarRenderer, BarSurface, CpuTimes, ItemRegion, LocalTime,
-    NowPlaying, PointerEvent, PointerSink, SystemInfo,
+    MediaSession, PointerEvent, PointerSink, SystemInfo,
 };
 use mosaico_core::config::{BarConfig, ClickBinding, Theme};
 use mosaico_core::log::{self, LogConfig};
@@ -51,8 +51,8 @@ impl SystemInfo for Idle {
         Ok(0)
     }
 
-    fn now_playing(&self) -> Result<Option<NowPlaying>> {
-        Ok(None)
+    fn media_sessions(&self) -> Result<Vec<MediaSession>> {
+        Ok(Vec::new())
     }
 
     fn local_time(&self) -> LocalTime {

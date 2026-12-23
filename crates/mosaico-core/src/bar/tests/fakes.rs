@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use crate::{Error, Result};
 
-use super::{CpuTimes, LocalTime, NowPlaying, SystemInfo};
+use super::{CpuTimes, LocalTime, MediaSession, SystemInfo};
 
 pub(crate) use bar::NoPointer;
 pub(super) use renderer::BarEvent;
@@ -25,8 +25,8 @@ pub(super) struct Machine {
     pub(super) cpu: Option<CpuTimes>,
     /// Memory in use. `None` makes reading it fail.
     pub(super) memory: Option<u32>,
-    /// What is playing.
-    pub(super) playing: Option<NowPlaying>,
+    /// The applications that report media.
+    pub(super) sessions: Vec<MediaSession>,
     /// Makes reading what is playing fail.
     pub(super) media_fails: bool,
     /// The local time.
@@ -77,13 +77,13 @@ impl SystemInfo for FakeSystem {
         machine.memory.ok_or_else(|| failed("read the memory"))
     }
 
-    fn now_playing(&self) -> Result<Option<NowPlaying>> {
+    fn media_sessions(&self) -> Result<Vec<MediaSession>> {
         let mut machine = self.0.borrow_mut();
         machine.reads.media += 1;
         if machine.media_fails {
             return Err(failed("read what is playing"));
         }
-        Ok(machine.playing.clone())
+        Ok(machine.sessions.clone())
     }
 
     fn local_time(&self) -> LocalTime {

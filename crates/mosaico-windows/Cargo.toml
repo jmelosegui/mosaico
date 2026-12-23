@@ -37,6 +37,9 @@ features = [
     "Win32_System_TaskScheduler",      # ITaskService (the autostart task)
     "Win32_System_Ole",                # Required by ITaskFolder::RegisterTask
     "Win32_System_Variant",            # VARIANT arguments of the Task Scheduler API
+    "Foundation",                      # TypedEventHandler, IAsyncOperation (media sessions)
+    "Foundation_Collections",          # IVectorView of the media sessions
+    "Media_Control",                   # GlobalSystemMediaTransportControlsSessionManager
 ]
 
 [lints]

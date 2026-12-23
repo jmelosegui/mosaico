@@ -1,6 +1,6 @@
 use super::*;
-use crate::bar::CpuTimes;
 use crate::bar::fakes::FakeSystem;
+use crate::bar::{CpuTimes, MediaSession};
 
 /// A bar config written the way `bar.toml` is.
 fn bar(toml: &str) -> BarConfig {
@@ -75,7 +75,14 @@ fn media_is_read_when_a_media_widget_shows() {
         artist: "Artist".into(),
         title: "Title".into(),
     };
-    system.set(|m| m.playing = Some(playing.clone()));
+    system.set(|m| {
+        m.sessions = vec![MediaSession {
+            artist: "Artist".into(),
+            title: "Title".into(),
+            playing: true,
+            current: true,
+        }];
+    });
 
     // Act
     let readings = SystemReadings::read(&system, &right(r#"{ type = "media" }"#), None);
@@ -174,4 +181,24 @@ fn the_local_time_is_not_read_without_an_enabled_clock_or_date() {
 
     // Assert
     assert_eq!(system.reads().time, 0);
+}
+
+#[test]
+fn a_paused_application_shows_as_nothing_playing() {
+    // Arrange -- #314
+    let system = FakeSystem::default();
+    system.set(|m| {
+        m.sessions = vec![MediaSession {
+            artist: "Artist".into(),
+            title: "Title".into(),
+            playing: false,
+            current: true,
+        }];
+    });
+
+    // Act
+    let readings = SystemReadings::read(&system, &right(r#"{ type = "media" }"#), None);
+
+    // Assert
+    assert_eq!(readings.now_playing, None);
 }

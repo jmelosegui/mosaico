@@ -34,7 +34,10 @@ impl SystemReadings {
             0
         };
         let now_playing = if shows(config, |w| matches!(w, WidgetConfig::Media { .. })) {
-            system.now_playing().ok().flatten()
+            system
+                .media_sessions()
+                .ok()
+                .and_then(|sessions| NowPlaying::choose(&sessions))
         } else {
             None
         };

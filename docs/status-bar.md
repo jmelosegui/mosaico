@@ -206,7 +206,7 @@ against the outer and the inset rounded rectangle (`in_rounded_rect`).
 | `ram` | System RAM usage percentage (`GlobalMemoryStatusEx` on Windows) | -- |
 | `cpu` | CPU usage percentage between refreshes (`GetSystemTimes` on Windows) | -- |
 | `update` | Update notification when newer version is available | -- |
-| `media` | Currently playing track (not read on Windows yet, see below) | `max_length` (default 40) |
+| `media` | Currently playing track (see below) | `max_length` (default 40) |
 | `paused` | Indicator shown when mosaico hotkeys are paused | `color` (default `"red"`) |
 
 Each widget can be independently enabled/disabled and assigned a custom icon.
@@ -258,12 +258,24 @@ The `media` widget shows what is playing as "Artist - Title", or only the
 title when there is no artist. Long titles are truncated to `max_length`
 characters (default 40) with an ellipsis. When nothing is playing, or the
 platform cannot tell, the widget is invisible (same pattern as the Update
-widget).
+widget). Paused media counts as nothing playing.
 
-Windows does not read the media session yet. The
-`GlobalSystemMediaTransportControlsSessionManager` (GSMTC) query blocks
-forever on the daemon thread, so `Win32SystemInfo` reports that it cannot
-tell, and the widget stays hidden until a non-blocking query is added.
+Platforms list every application that reports media to the system
+(`SystemInfo::media_sessions`), with its artist and title, whether it
+plays, and whether the system takes it as the current one. Core picks
+what the widget shows (`NowPlaying::choose`): the current application
+while it plays, otherwise the first other one that plays. An application
+that plays without a title or an artist is passed over.
+
+On Windows, `MediaWatch` (`crates/mosaico-windows/src/media.rs`) reads the
+sessions of the system media transport controls
+(`GlobalSystemMediaTransportControlsSessionManager`) on a thread of its
+own, started the first time a media widget asks. That thread reads them
+again each time the system reports that the sessions, the current one, or
+what one of them plays changed, and keeps what it found. The bar only
+reads what was kept, so a refresh never waits for another process, and
+each change sends the daemon loop a `MediaChanged` message that redraws
+the bars at once instead of at the next once-a-second refresh.
 
 ### Widget Placement
 

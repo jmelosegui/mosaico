@@ -31,7 +31,8 @@ pub(super) enum Task {
     Tray(TrayCommand),
     /// A validated config reload from the file watcher.
     Reload(Box<ConfigReload>),
-    /// 1-second tick for refreshing bar system widgets.
+    /// Refreshes the bars' system widgets: once a second, and when what
+    /// the media applications report changes.
     Tick,
     /// The IPC listener died, so the daemon can no longer be controlled.
     IpcFailed,
@@ -51,7 +52,7 @@ pub(super) fn message(msg: DaemonMsg) -> Message<Task> {
         DaemonMsg::Command(command, reply) => Message::Task(Task::Command(command, reply)),
         DaemonMsg::Tray(command) => Message::Task(Task::Tray(command)),
         DaemonMsg::Reload(reload) => Message::Task(Task::Reload(reload)),
-        DaemonMsg::Tick => Message::Task(Task::Tick),
+        DaemonMsg::Tick | DaemonMsg::MediaChanged => Message::Task(Task::Tick),
         DaemonMsg::IpcFailed => Message::Task(Task::IpcFailed),
     }
 }

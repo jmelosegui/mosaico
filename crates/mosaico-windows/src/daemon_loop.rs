@@ -61,7 +61,7 @@ pub(super) fn daemon_loop(pipe_name: &str, store: &ConfigStore) -> Result<()> {
         .collect();
     let mut bar_mgr = BarManager::new(
         Box::new(Win32BarRenderer),
-        Box::new(Win32SystemInfo),
+        Box::new(Win32SystemInfo::new(media_changed(tx.clone()))),
         Rc::new(ChannelSink(tx.clone())),
         bar_config,
         monitor_rects,
@@ -164,6 +164,14 @@ pub(super) fn daemon_loop(pipe_name: &str, store: &ConfigStore) -> Result<()> {
     let _ = ipc_thread.join();
 
     Ok(())
+}
+
+/// Tells the daemon loop, through `tx`, that what the media applications
+/// report changed.
+fn media_changed(tx: mpsc::Sender<DaemonMsg>) -> impl Fn() + Send + Sync + 'static {
+    move || {
+        let _ = tx.send(DaemonMsg::MediaChanged);
+    }
 }
 
 /// Warns, in the log and beside the tray icon, when the user's rules
