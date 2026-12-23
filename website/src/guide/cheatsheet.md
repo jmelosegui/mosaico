@@ -75,7 +75,7 @@ lockstep, like Windows virtual desktops. See
 | -- | Previous workspace | `mosaico action go-to-workspace-prev` |
 
 On the [status bar](status-bar.md#the-mouse), click a workspace number to go
-there on that monitor, or scroll over the bar to step through the
+there on that monitor, or scroll over the workspace numbers to step through the
 workspaces.
 
 ## Layout

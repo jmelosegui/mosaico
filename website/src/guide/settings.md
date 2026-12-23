@@ -184,10 +184,14 @@ same whatever font the bar uses.
 | Appearance | Pill padding, radius, border width, workspace gap, item gap, separator | `pill_padding`, `pill_radius`, `pill_border_width`, `workspace_gap`, `item_gap`, `separator` |
 | Appearance | Background, text, accent and the other bar colors | `colors.*` |
 | Widgets | Which widgets are on each side, their order, whether each is on, and its format, icon and color | `[[left]]` and `[[right]]` |
-| Mouse | Whether the bar takes clicks and the wheel, what the wheel does, and the click actions | `mouse.enabled`, `mouse.scroll`, `[[mouse.click]]` |
+| Mouse | Whether the bar takes clicks and the wheel, what the wheel does, the click actions and the wheel actions | `mouse.enabled`, `mouse.scroll`, `[[mouse.click]]`, `[[mouse.wheel]]` |
 
 The monitors are ticked by default. Unticking one keeps the bar off it, and
 ticking every monitor again removes the list.
+
+The Mouse tab has two tables, Click actions, with a button for each, and Wheel
+actions, with a direction. The Wheel actions table is greyed out unless
+Scrolling is set to act on the widget under the pointer.
 
 On the Widgets tab each side lists its widgets in order. Widgets on the left are
 drawn from the left edge and those on the right from the right edge, so moving

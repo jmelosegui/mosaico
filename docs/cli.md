@@ -188,7 +188,12 @@ Checks performed:
    `[[mouse.click]]` entry the bar leaves out, and why, with the check the
    bar manager logs them with (`WidgetClicks::rejected()`). An entry with
    `action = "none"` removes a binding and is not flagged. Both checks are
-   in `doctor_bar.rs`
+   in `doctor_bar.rs`. It then says the same of the wheel: how many
+   bindings `[[mouse.wheel]]` leaves the bar (`WidgetWheel`), that the wheel
+   switches workspaces anywhere on the bar with `scroll = "workspaces"`, or
+   that it takes none while the bar, `[mouse] enabled` or `scroll = "none"`
+   turns it off, and flags each `[[mouse.wheel]]` entry the bar leaves out
+   (`WidgetWheel::rejected()`)
 8. **Autostart** -- compares what is registered to start at login with what
    `mosaico autostart enable` would register from the running executable
    (`AutostartStatus::read` in `mosaico_core::system`): `[ok]` when they
@@ -277,6 +282,7 @@ mosaico action media-next
 mosaico action media-previous
 mosaico action close-focused
 mosaico action cycle-layout
+mosaico action cycle-layout-prev
 mosaico action go-to-workspace 3
 mosaico action go-to-workspace-next
 mosaico action go-to-workspace-prev
