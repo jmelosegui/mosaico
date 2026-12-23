@@ -46,9 +46,14 @@ monitors = []\n\
 # Whether the bar takes clicks and the wheel. false lets the pointer\n\
 # through to the windows under the bar.\n\
 enabled = true\n\
-# What scrolling over the bar does: \"workspaces\" steps through the\n\
-# workspaces of its monitor, \"none\" does nothing.\n\
-scroll = \"workspaces\"\n\
+# What scrolling over the bar does: \"widgets\" acts on the widget under the\n\
+# pointer, as the [[mouse.wheel]] entries below say: the workspaces widget\n\
+# steps through the workspaces, the media widget skips tracks and the layout\n\
+# widget cycles the layout. \"workspaces\" steps through the workspaces of the\n\
+# bar's monitor wherever the wheel turns over the bar, as bars did before\n\
+# the wheel acted on widgets: a file written from an older template has it.\n\
+# \"none\" does nothing.\n\
+scroll = \"widgets\"\n\
 \n\
 # Each [[mouse.click]] entry, with double brackets, has a click with a button\n\
 # (\"left\", \"right\" or \"middle\") on a widget, named by its type, run an action\n\
@@ -88,6 +93,19 @@ action = \"media-next\"\n\
 widget = \"media\"\n\
 button = \"middle\"\n\
 action = \"media-previous\"\n\
+\n\
+# Each [[mouse.wheel]] entry has a turn of the wheel \"up\" (also left) or\n\
+# \"down\" (also right) over a widget, named by its type, run an action, as for\n\
+# a click. They only apply with scroll = \"widgets\". The defaults are: on\n\
+# workspaces, goto-workspace-prev up and goto-workspace-next down; on media,\n\
+# media-previous up and media-next down; on layout, cycle-layout-prev up and\n\
+# cycle-layout down. A later entry for the same widget and direction wins,\n\
+# and action = \"none\" removes the binding. For example, to retile with the\n\
+# wheel over the clock:\n\
+# [[mouse.wheel]]\n\
+# widget = \"clock\"\n\
+# direction = \"up\"\n\
+# action = \"retile\"\n\
 \n\
 # Override individual theme colors (hex or named: blue, green, mauve, etc.).\n\
 # [colors]\n\

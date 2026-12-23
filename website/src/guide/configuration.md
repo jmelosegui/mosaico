@@ -137,11 +137,16 @@ monitors = []            # 0-based monitor indices; empty for all of them
 
 [mouse]
 enabled = true           # Take clicks and the wheel; false keeps the bar click-through
-scroll = "workspaces"    # What scrolling over the bar does: "workspaces" or "none"
+scroll = "widgets"       # What scrolling over the bar does: "widgets", "workspaces" or "none"
 
 [[mouse.click]]          # What a click on a widget runs, over the defaults
 widget = "clock"         # A widget's type
 button = "middle"        # "left", "right" or "middle"
+action = "retile"        # An action on a monitor or the whole daemon
+
+[[mouse.wheel]]          # What the wheel runs over a widget, with scroll = "widgets"
+widget = "clock"         # A widget's type
+direction = "up"         # "up" (also left) or "down" (also right)
 action = "retile"        # An action on a monitor or the whole daemon
 
 [colors]

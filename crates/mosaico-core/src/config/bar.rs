@@ -6,7 +6,7 @@ use super::theme::Theme;
 #[path = "bar_mouse.rs"]
 mod mouse;
 
-pub use mouse::{BarMouseConfig, BarScroll, ClickBinding};
+pub use mouse::{BarMouseConfig, BarScroll, ClickBinding, WheelBinding};
 
 /// Top-level bar configuration.
 ///

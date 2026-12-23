@@ -21,10 +21,17 @@ pub struct WheelSteps {
 }
 
 impl WheelSteps {
+    /// The most whole steps one turn completes, either way. No wheel turns
+    /// this far in one report, so what a report turns past it is dropped,
+    /// and what a turn asks for stays bounded whatever a platform reports.
+    pub const MOST: i32 = 16;
+
     /// Adds a turn of `notches`, and returns the whole steps it completes:
     /// positive down or right, negative up or left. A turn that is not a
     /// number is left out, and one that goes the other way drops the
-    /// fraction left over.
+    /// fraction left over. It completes [`MOST`](Self::MOST) steps at the
+    /// most: a turn past that drops the rest, the fraction left over
+    /// included.
     pub fn turn(&mut self, notches: f32) -> i32 {
         if !notches.is_finite() {
             return 0;
@@ -35,6 +42,11 @@ impl WheelSteps {
         }
         self.notches += notches;
         let steps = (self.notches + self.notches.signum() * SLACK).trunc();
+        let most = f64::from(Self::MOST);
+        if (self.notches.abs() - most) > SLACK {
+            self.notches = 0.0;
+            return (most * steps.signum()) as i32;
+        }
         self.notches -= steps;
         // What is left of a completed step within the slack is rounding.
         if steps != 0.0 && self.notches.abs() < SLACK {

@@ -92,6 +92,9 @@ pub enum Action {
     MinimizeFocused,
     /// Cycle to the next layout on the focused workspace.
     CycleLayout,
+    /// Cycle to the layout before the current one on the focused workspace,
+    /// the inverse of [`CycleLayout`](Self::CycleLayout).
+    CycleLayoutPrev,
     /// Pause mosaico, or resume it: while paused new windows are not tiled,
     /// nothing is laid out on its own and every hotkey but this one is
     /// released; resuming tiles what opened meanwhile.

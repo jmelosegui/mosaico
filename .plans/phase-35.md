@@ -619,6 +619,25 @@ or a height of their own, and the owner chose both of these.
 - [ ] Manual test: with an app that has a large minimum width or height,
       such as a settings window, drag the edge toward it in BSP and a
       stack, open it next to others, and cycle layouts
+
+### 35.8 Wheel on widgets (#316)
+
+- [x] `cycle-layout-prev`, the inverse of `cycle-layout`, with `LayoutKind::prev`
+- [x] `scroll = "widgets"` as the default, with `"workspaces"` keeping the
+      bar-wide wheel and `"none"` turning it off
+- [x] `[[mouse.wheel]]` bindings (widget, direction, action) over defaults for
+      the workspaces, media and layout widgets, validated as clicks are
+- [x] `BarManager::pointer` returns every action a report asks for; fractions of
+      a notch do not carry from one widget to another
+- [x] `bar.toml` store, template and hint, `mosaico doctor` and the Wheel actions
+      table of the settings app, which is off unless scrolling acts on widgets
+- [x] Tests for the defaults, several notches in one report, fractions, the three
+      `scroll` values, untiled bars, entries and rejected entries
+- [x] Documentation: status bar, actions, CLI, configuration, website guide
+- [ ] Manual test: scroll over the workspaces, media and layout widgets and over
+      a widget with no binding, with `scroll = "widgets"` and `"workspaces"`,
+      and change the table in the settings app
+
 ### Verification
 
 - [x] Manual test: click and scroll the bar on every monitor, in both workspace

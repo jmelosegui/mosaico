@@ -74,11 +74,13 @@ You can also run:
 
 ```
 mosaico action cycle-layout
+mosaico action cycle-layout-prev
 ```
 
 Or click the layout widget on the [status bar](status-bar.md#the-mouse) of
 the monitor you want: a left click cycles its layout, a right click toggles
-monocle there.
+monocle there. Scroll over it to cycle the layout forwards (down) or backwards
+(up), with the default `scroll = "widgets"`.
 
 The layout change takes effect immediately and all windows are retiled.
 

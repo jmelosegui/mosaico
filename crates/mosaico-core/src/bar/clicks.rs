@@ -10,6 +10,7 @@ use super::{BarSide, Button};
 #[path = "clicks_rejected.rs"]
 mod rejected;
 
+pub(in crate::bar) use rejected::and_list;
 pub use rejected::{ClickProblem, RejectedClick};
 
 /// The action each button runs on each kind of widget.
@@ -52,6 +53,7 @@ impl WidgetClicks {
     pub fn actions() -> Vec<Action> {
         [
             Action::CycleLayout,
+            Action::CycleLayoutPrev,
             Action::ToggleMonocle,
             Action::Retile,
             Action::TogglePause,

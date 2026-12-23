@@ -48,7 +48,9 @@ mod workspaces;
 use serde::{Deserialize, Serialize};
 
 pub use animations::AnimationConfig;
-pub use bar::{BarColors, BarConfig, BarMouseConfig, BarScroll, ClickBinding, WidgetConfig};
+pub use bar::{
+    BarColors, BarConfig, BarMouseConfig, BarScroll, ClickBinding, WheelBinding, WidgetConfig,
+};
 pub use bar_widgets::{BarWidget, BarWidgets, BarZone};
 pub use color::Color;
 pub use hiding_behaviour::HidingBehaviour;

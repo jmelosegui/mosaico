@@ -7,7 +7,7 @@ use crate::Rect;
 use crate::config::Theme;
 use crate::config::bar::BarConfig;
 
-use super::super::{BarId, CpuTracker, WidgetClicks};
+use super::super::{BarId, CpuTracker, WidgetClicks, WidgetWheel};
 use super::BarManager;
 use super::slot::Slot;
 
@@ -92,10 +92,14 @@ impl BarManager {
     }
 }
 
-/// Logs each `[[mouse.click]]` entry of `config` the bars leave out, and
-/// why, since nothing else tells the user that a click does not run it.
+/// Logs each `[[mouse.click]]` and `[[mouse.wheel]]` entry of `config` the
+/// bars leave out, and why, since nothing else tells the user that a click
+/// or a turn of the wheel does not run it.
 pub(super) fn report_clicks(config: &BarConfig) {
     for rejected in WidgetClicks::rejected(&config.mouse) {
+        crate::log_warn!("bar.toml: {rejected}");
+    }
+    for rejected in WidgetWheel::rejected(&config.mouse) {
         crate::log_warn!("bar.toml: {rejected}");
     }
 }

@@ -53,7 +53,7 @@ fn a_right_click_on_a_label_asks_for_nothing() {
     let asked = manager.pointer(first, release(Button::Right, label(1)), now);
 
     // Assert
-    assert_eq!(asked, None);
+    assert!(asked.is_empty());
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn a_redraw_between_press_and_release_still_clicks_the_label() {
     let asked = manager.pointer(first, release(Button::Left, label(4)), now);
 
     // Assert
-    assert_eq!(asked, Some((Action::GoToWorkspace(5), Origin::Bar(0))));
+    assert_eq!(asked, [(Action::GoToWorkspace(5), Origin::Bar(0))]);
 }
 
 #[test]

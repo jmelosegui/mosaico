@@ -31,7 +31,7 @@ fn a_release_on_a_bar_made_again_since_the_press_is_dropped() {
 
     // Assert -- the new bar never saw the press.
     assert_ne!(old, new);
-    assert_eq!((stale, fresh), (None, None));
+    assert_eq!((stale, fresh), (vec![], vec![]));
 }
 
 #[test]

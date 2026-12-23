@@ -51,6 +51,7 @@ fn the_other_actions_keep_their_names() {
     assert_eq!(parse(&["focus", "left"]), Action::Focus(Direction::Left));
     assert_eq!(parse(&["move", "down"]), Action::Move(Direction::Down));
     assert_eq!(parse(&["cycle-layout"]), Action::CycleLayout);
+    assert_eq!(parse(&["cycle-layout-prev"]), Action::CycleLayoutPrev);
 }
 
 #[test]

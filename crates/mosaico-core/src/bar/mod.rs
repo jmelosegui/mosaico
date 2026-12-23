@@ -20,7 +20,8 @@
 //! clicked with [`hit`](crate::bar::hit), adds the wheel's turns up with
 //! [`WheelSteps`](crate::bar::WheelSteps), and returns the actions they
 //! ask for. What a click on a widget runs is decided from the bar config
-//! by [`WidgetClicks`](crate::bar::WidgetClicks).
+//! by [`WidgetClicks`](crate::bar::WidgetClicks), and what a turn of the
+//! wheel over one runs by [`WidgetWheel`](crate::bar::WidgetWheel).
 
 mod clicks;
 mod content;
@@ -39,6 +40,7 @@ mod state;
 mod system_info;
 mod time;
 mod wheel;
+mod wheel_bindings;
 mod widget_text;
 
 pub use clicks::{ClickProblem, RejectedClick, WidgetClicks};
@@ -59,7 +61,16 @@ pub use state::BarState;
 pub use system_info::{CpuTimes, NowPlaying, SystemInfo};
 pub use time::LocalTime;
 pub use wheel::WheelSteps;
+pub use wheel_bindings::{RejectedWheel, WheelDirection, WheelProblem, WidgetWheel};
 
 #[cfg(test)]
 #[path = "tests/fakes.rs"]
 pub(crate) mod fakes;
+
+#[cfg(test)]
+#[path = "tests/wheel_bindings_tests.rs"]
+mod wheel_bindings_tests;
+
+#[cfg(test)]
+#[path = "tests/wheel_bindings_rejected_tests.rs"]
+mod wheel_bindings_rejected_tests;

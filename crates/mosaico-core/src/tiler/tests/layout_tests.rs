@@ -158,6 +158,35 @@ fn cycling_the_layout_changes_only_the_focused_workspace() {
 }
 
 #[test]
+fn cycling_the_layout_backwards_undoes_cycling_it_forwards() {
+    // Arrange
+    let mut h = Harness::new(2, &[(1, 0), (2, 1)]);
+    let before = h.workspace(0, 0).layout_kind();
+    h.action(Action::CycleLayout);
+
+    // Act
+    h.action(Action::CycleLayoutPrev);
+
+    // Assert
+    assert_eq!(h.workspace(0, 0).layout_kind(), before);
+    assert_eq!(h.workspace(1, 0).layout_kind(), before);
+}
+
+#[test]
+fn cycling_the_layout_backwards_steps_the_focused_workspace_to_the_one_before() {
+    // Arrange
+    let mut h = Harness::new(2, &[(1, 0), (2, 1)]);
+    let before = h.workspace(1, 0).layout_kind();
+
+    // Act
+    h.action(Action::CycleLayoutPrev);
+
+    // Assert
+    assert_eq!(h.workspace(0, 0).layout_kind(), before.prev());
+    assert_eq!(h.workspace(1, 0).layout_kind(), before);
+}
+
+#[test]
 fn shutdown_reveals_every_window_and_restores_frames() {
     // Arrange
     let mut h = Harness::new(1, &[(1, 0), (2, 0)]);
