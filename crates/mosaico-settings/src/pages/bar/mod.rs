@@ -8,6 +8,7 @@ mod look;
 mod pills;
 mod preview;
 mod state;
+mod wheel;
 
 use eframe::egui::Ui;
 use mosaico_core::config::schema::{self, SettingDescriptor, SettingValue};
@@ -66,6 +67,9 @@ const WIDGETS: Row = Row::new(
 
 /// What a search finds the table of click actions by.
 const CLICKS: Row = Row::new("Click actions", "A click on a widget");
+
+/// What a search finds the table of wheel actions by.
+const WHEEL: Row = Row::new("Wheel actions", "A turn of the wheel over a widget");
 
 /// The single settings of `keys` matching `query`.
 fn found(keys: &[&str], query: &str) -> Vec<&'static SettingDescriptor> {
@@ -223,6 +227,9 @@ impl BarPage {
         if CLICKS.matches(query) {
             self.click_table(ui, c);
         }
+        if WHEEL.matches(query) {
+            self.wheel_table(ui, c);
+        }
     }
 }
 impl FilePage for BarPage {
@@ -239,7 +246,9 @@ impl FilePage for BarPage {
             .iter()
             .map(|(_, keys)| found(keys, query).len())
             .sum();
-        rows + usize::from(self.widgets_match(query)) + usize::from(CLICKS.matches(query))
+        rows + usize::from(self.widgets_match(query))
+            + usize::from(CLICKS.matches(query))
+            + usize::from(WHEEL.matches(query))
     }
 
     fn problem(&self) -> Option<&str> {
