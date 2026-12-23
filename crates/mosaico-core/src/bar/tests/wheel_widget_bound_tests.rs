@@ -67,3 +67,18 @@ fn a_turn_back_past_the_most_is_bounded_the_same_way() {
     // Assert
     assert_eq!(steps, -WheelSteps::MOST);
 }
+
+#[test]
+fn a_fraction_past_the_most_is_dropped_too() {
+    // Arrange
+    let mut wheel = WheelSteps::default();
+    let most = WheelSteps::MOST as f32;
+
+    // Act
+    let first = wheel.turn(most + 0.5);
+    let next = wheel.turn(0.5);
+
+    // Assert
+    assert_eq!(first, WheelSteps::MOST);
+    assert_eq!(next, 0);
+}
