@@ -673,7 +673,7 @@ without an event of its own shows at the next refresh, a second later at
 most.
 
 While a bar takes the pointer, it takes it over the whole column of the bar
-each clickable item stands in, from the top of the strip to the bottom, and
+each item that takes the pointer stands in, from the top of the strip to the bottom, and
 wherever it draws something. Elsewhere, where a pixel stays fully
 transparent, the pointer goes through to the window under it. With the
 default `background_opacity = 0`, a window that only reaches into the
@@ -842,7 +842,7 @@ and names no default.
   reordered items never map to the wrong workspace, and what the pointer did
   on a bar made again since is dropped instead of landing on something else.
 - **The pointer only where the bar draws**: a layered window passes the
-  pointer through fully transparent pixels, so only the clickable items are
+  pointer through fully transparent pixels, so only the items a click or the wheel acts on are
   given the least alpha, which keeps the pointer on them. A bar never takes
   a click under its empty, transparent strip, and the windows there keep
   theirs.
