@@ -57,3 +57,7 @@ fn click_lines(bar: &BarConfig) -> Vec<String> {
 #[cfg(test)]
 #[path = "tests/doctor_bar_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/doctor_wheel_tests.rs"]
+mod wheel_tests;

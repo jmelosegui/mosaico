@@ -1,5 +1,5 @@
 use crate::config::store::test_support::{contents, temp_store};
-use crate::config::{BarWidgets, BarZone, ClickBinding, WidgetKind};
+use crate::config::{BarWidgets, BarZone, ClickBinding, WheelBinding, WidgetKind};
 
 #[test]
 fn the_monitors_of_the_bar_are_written_and_none_removes_the_key() {
@@ -90,4 +90,102 @@ fn a_widgets_format_icon_and_color_are_written_keeping_its_comments() {
     assert!(text.contains("format = \"%H\" # no seconds"), "{text}");
     assert!(text.contains("icon = \"X\""), "{text}");
     assert_eq!(BarWidgets::of(&store.load_bar()), widgets);
+}
+
+#[test]
+fn wheel_bindings_are_written_as_what_differs_from_the_defaults() {
+    // Arrange
+    let store = temp_store("bar-wheel");
+    let mut doc = store.open_bar_settings().unwrap();
+    let rows = vec![
+        WheelBinding::new("workspaces", "up", "goto-workspace-prev"),
+        WheelBinding::new("workspaces", "down", "retile"),
+        WheelBinding::new("layout", "up", "cycle-layout-prev"),
+        WheelBinding::new("layout", "down", "cycle-layout"),
+        WheelBinding::new("clock", "up", "toggle-pause"),
+    ];
+
+    // Act
+    doc.set_wheels(&rows).unwrap();
+    doc.save().unwrap();
+
+    // Assert -- the media defaults are removed, the rest is listed.
+    let text = contents(&store.bar_path());
+    assert!(text.contains("[[mouse.wheel]]"), "{text}");
+    assert!(text.contains("action = \"none\""), "{text}");
+    assert!(!text.contains("[[mouse.click]]"), "{text}");
+    assert_eq!(store.open_bar_settings().unwrap().wheels().unwrap(), rows);
+    let loaded = store.load_bar();
+    assert_eq!(WheelBinding::effective(&loaded.mouse.wheel), rows);
+}
+
+#[test]
+fn the_default_wheel_bindings_leave_no_entries_in_the_file() {
+    // Arrange
+    let store = temp_store("bar-wheel-default");
+    let mut doc = store.open_bar_settings().unwrap();
+    doc.set_wheels(&[WheelBinding::new("clock", "down", "retile")])
+        .unwrap();
+    doc.save().unwrap();
+
+    // Act
+    let mut doc = store.open_bar_settings().unwrap();
+    doc.set_wheels(&WheelBinding::defaults()).unwrap();
+    doc.save().unwrap();
+
+    // Assert
+    assert!(!contents(&store.bar_path()).contains("wheel"));
+}
+
+#[test]
+fn wheel_entries_already_in_the_file_are_read_and_kept_with_its_comments() {
+    // Arrange
+    let store = temp_store("bar-wheel-kept");
+    std::fs::write(
+        store.bar_path(),
+        "# mine\n[mouse]\nscroll = \"widgets\"\n\n[[mouse.wheel]]\nwidget = \"clock\"\n\
+         direction = \"up\"\naction = \"retile\"\n",
+    )
+    .unwrap();
+    let mut doc = store.open_bar_settings().unwrap();
+
+    // Act
+    let read = doc.wheels().unwrap();
+    doc.set_wheels(&read).unwrap();
+    doc.save().unwrap();
+
+    // Assert
+    assert!(read.contains(&WheelBinding::new("clock", "up", "retile")));
+    let text = contents(&store.bar_path());
+    assert!(text.starts_with("# mine\n"), "{text}");
+    assert!(text.contains("action = \"retile\""), "{text}");
+}
+
+#[test]
+fn changing_the_wheel_keeps_the_click_entries() {
+    // Arrange
+    let store = temp_store("bar-wheel-and-clicks");
+    let mut doc = store.open_bar_settings().unwrap();
+    doc.set_clicks(&[ClickBinding::new("clock", "left", "retile")])
+        .unwrap();
+    doc.save().unwrap();
+
+    // Act
+    let mut doc = store.open_bar_settings().unwrap();
+    doc.set_wheels(&[WheelBinding::new("clock", "up", "retile")])
+        .unwrap();
+    doc.save().unwrap();
+
+    // Assert
+    let doc = store.open_bar_settings().unwrap();
+    assert!(
+        doc.clicks()
+            .unwrap()
+            .contains(&ClickBinding::new("clock", "left", "retile"))
+    );
+    assert!(
+        doc.wheels()
+            .unwrap()
+            .contains(&WheelBinding::new("clock", "up", "retile"))
+    );
 }
