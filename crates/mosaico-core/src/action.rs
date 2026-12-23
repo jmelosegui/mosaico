@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::bar::MediaCommand;
 
+#[path = "action_all.rs"]
+mod all;
 #[path = "action_names.rs"]
 mod names;
 #[path = "action_origin.rs"]

@@ -23,7 +23,7 @@ mosaico action send-to-workspace 5
 
 `goto-workspace-next` and `goto-workspace-prev` step to the workspace after
 or before the one on screen. They have no default shortcut; bind them in
-`keybindings.toml` (see [Keybindings](keybindings.md)). A step past the last
+`keybindings.toml` or in the settings app (see [Keybindings](keybindings.md)). A step past the last
 workspace stays there, unless `wrap` is on:
 
 ```toml

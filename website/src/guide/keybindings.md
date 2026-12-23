@@ -76,13 +76,15 @@ modifiers = ["alt", "shift"]
 | `media-next` | Skip to what comes after what the media widget shows |
 | `media-previous` | Go back to what came before what the media widget shows |
 
-The three `media-*` actions have no default shortcut. They control any
+The three `media-*` actions have no default shortcut; give them one in the
+[settings app](settings.md#keybindings) or with an entry like the one below. They control any
 application that reports to the system's media controls, the one the `media`
 widget would show, and nothing else; with nothing playing and nothing paused
 to resume, they do nothing. They work with or without a `media` widget on the
 bar.
 
-`goto-workspace-next` and `goto-workspace-prev` have no default shortcut.
+`goto-workspace-next` and `goto-workspace-prev` have no default shortcut; the
+[settings app](settings.md#keybindings) can give them one.
 Past the last workspace they stop, or go round to the first with
 `[workspaces] wrap = true` in `config.toml`. For example:
 

@@ -213,7 +213,8 @@ Alt+Shift+<number> sends the focused window to workspace N. Alt+N cycles
 through available tiling layouts on the current workspace.
 
 `goto-workspace-next` and `goto-workspace-prev` step to the workspace after or
-before the one on screen. They have no default binding, so a binding of its
+before the one on screen. They have no default binding; the settings app lists
+them on no key, and a binding of its
 own adds them:
 
 ```toml

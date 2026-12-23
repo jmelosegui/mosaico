@@ -6,6 +6,7 @@ use mosaico_core::config::Keybinding;
 
 use super::banner::{self, Choice};
 use super::row::{self, Click, Prompt, RowView};
+use super::unbound::text_matches;
 use super::{KeybindingsPage, Row, combo_text, header, labels};
 use crate::theme::Colors;
 use crate::widgets;
@@ -41,23 +42,34 @@ impl KeybindingsPage {
             let mut shown: Vec<_> = (0..self.current.len())
                 .filter(|&i| labels::group(self.current[i].action) == group)
                 .filter(|&i| self.row_matches(i, query) && self.row_matches(i, filter))
+                .map(Row::Action)
                 .collect();
-            shown.sort_by_key(|&i| labels::rank(self.current[i].action));
+            let unbound = (self.unbound.iter())
+                .filter(|&&a| labels::group(a) == group)
+                .filter(|&&a| text_matches(a, "", query) && text_matches(a, "", filter))
+                .map(|&a| Row::Unbound(a));
+            shown.extend(unbound);
+            // Stable, so the bound rows keep their order and each unbound
+            // row sits among them by its rank.
+            shown.sort_by_key(|&r| self.rank_of(r));
             if shown.is_empty() {
                 continue;
             }
             any = true;
             widgets::section(ui, c, group, |ui| {
-                for (n, &i) in shown.iter().enumerate() {
+                for (n, &row) in shown.iter().enumerate() {
                     if n > 0 {
                         widgets::divider(ui, c);
                     }
-                    let click = self.show_row(ui, c, i);
+                    let click = match row {
+                        Row::Action(i) => self.show_row(ui, c, i),
+                        Row::Unbound(a) => self.show_unbound(ui, c, a),
+                        Row::Launch(_) => Click::Nothing,
+                    };
                     if click != Click::Nothing {
-                        clicked = Some((Row::Action(i), click));
+                        clicked = Some((row, click));
                     }
-                    if let (Some(p), true) = (&self.pending, self.capturing == Some(Row::Action(i)))
-                    {
+                    if let (Some(p), true) = (&self.pending, self.capturing == Some(row)) {
                         *chosen = banner::draw(ui, c, &p.shortcut, &p.owners);
                     }
                 }
@@ -111,7 +123,7 @@ impl KeybindingsPage {
             },
             None => Prompt {
                 text: match row {
-                    Row::Action(_) => ACTION_PROMPT,
+                    Row::Action(_) | Row::Unbound(_) => ACTION_PROMPT,
                     Row::Launch(_) => PROMPT,
                 },
                 refused: false,
@@ -129,8 +141,12 @@ impl KeybindingsPage {
             }
             Click::Cancel => self.stop_capture(),
             Click::Reset => {
-                let Row::Action(index) = row else { return };
-                let default = self.default_of(self.current[index].action).cloned();
+                let action = match row {
+                    Row::Action(index) => self.current[index].action,
+                    Row::Unbound(action) => action,
+                    Row::Launch(_) => return,
+                };
+                let default = self.default_of(action).cloned();
                 if let Some(Keybinding {
                     key: Some(key),
                     modifiers,
@@ -147,12 +163,15 @@ impl KeybindingsPage {
 
     pub(super) fn row_matches(&self, index: usize, query: &str) -> bool {
         let binding = &self.current[index];
-        let query = query.trim().to_lowercase();
-        let texts = [
-            labels::label(binding.action),
-            binding.action.to_string(),
-            combo_text(binding),
-        ];
-        texts.iter().any(|t| t.to_lowercase().contains(&query))
+        text_matches(binding.action, &combo_text(binding), query)
+    }
+
+    /// Where the action of `row` sits among the others of its group.
+    fn rank_of(&self, row: Row) -> u8 {
+        match row {
+            Row::Action(i) => labels::rank(self.current[i].action),
+            Row::Unbound(action) => labels::rank(action),
+            Row::Launch(_) => 0,
+        }
     }
 }

@@ -9,16 +9,20 @@ mod capture;
 mod edits;
 mod header;
 pub(super) mod labels;
+mod load;
 mod row;
 mod rows;
+mod unbound;
 
 use eframe::egui::Ui;
+use mosaico_core::Action;
 use mosaico_core::config::{
     ConfigStore, Keybinding, KeybindingsDocument, LaunchBinding, Modifier, keybinding,
 };
 
 use self::app_editor::Editor;
 use self::banner::Choice;
+use self::load::launches_of;
 use super::{FilePage, Page};
 use crate::theme::Colors;
 use crate::widgets;
@@ -28,11 +32,14 @@ const TABS: [&str; 2] = ["Actions", "Applications"];
 const APPS: usize = 1;
 
 /// A row of the page: a keybinding or a launch binding, by its position
-/// among its kind in the file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// among its kind in the file, or an action the file has no binding for.
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Row {
     Action(usize),
     Launch(usize),
+    /// An action on no key, with no entry in the file until it is given
+    /// one.
+    Unbound(Action),
 }
 
 /// A launch binding as the file holds it, or why it cannot be read.
@@ -60,6 +67,9 @@ pub struct KeybindingsPage {
     saved: Vec<Keybinding>,
     /// The bindings with the edits made so far.
     current: Vec<Keybinding>,
+    /// The actions a key can run that `current` has no binding for, shown
+    /// on no key.
+    unbound: Vec<Action>,
     /// For each binding, what else its combination is bound to.
     clashes: Vec<Option<String>>,
     /// The launch bindings as the file holds them.
@@ -93,6 +103,7 @@ impl KeybindingsPage {
             problem: None,
             saved: Vec::new(),
             current: Vec::new(),
+            unbound: Vec::new(),
             clashes: Vec::new(),
             saved_launches: Vec::new(),
             launches: Vec::new(),
@@ -108,87 +119,6 @@ impl KeybindingsPage {
         page.load();
         page
     }
-
-    fn load(&mut self) {
-        match self.store.open_keybindings() {
-            Ok(doc) => {
-                self.saved = doc.bindings();
-                self.saved_launches = launches_of(&doc);
-                self.doc = Some(doc);
-                self.problem = None;
-            }
-            Err(e) => {
-                self.doc = None;
-                self.saved.clear();
-                self.saved_launches.clear();
-                self.problem = Some(e.to_string());
-            }
-        }
-        self.refresh();
-    }
-
-    /// Reads the bindings and their clashes from the open file.
-    fn refresh(&mut self) {
-        let Some(doc) = &self.doc else {
-            self.current.clear();
-            self.clashes.clear();
-            self.launches.clear();
-            self.launch_clashes.clear();
-            self.capturing = None;
-            self.editing = None;
-            return;
-        };
-        self.current = doc.bindings();
-        self.launches = launches_of(doc);
-        self.clashes = vec![None; self.current.len()];
-        self.launch_clashes = vec![None; self.launches.len()];
-        for conflict in doc.conflicts() {
-            let rows = (conflict.bindings.iter().map(|&i| Row::Action(i)))
-                .chain(conflict.launches.iter().map(|&i| Row::Launch(i)));
-            let rows: Vec<Row> = rows.collect();
-            for &row in &rows {
-                let others: Vec<_> = (rows.iter().filter(|&&o| o != row))
-                    .map(|&o| self.owner(o))
-                    .collect();
-                let clash = Some(format!("Also bound to {}.", others.join(", ")));
-                match row {
-                    Row::Action(i) => self.clashes[i] = clash,
-                    Row::Launch(i) => self.launch_clashes[i] = clash,
-                }
-            }
-        }
-        let gone = |row| match row {
-            Row::Action(i) => i >= self.current.len(),
-            Row::Launch(i) => i >= self.launches.len(),
-        };
-        if self.capturing.is_some_and(gone) {
-            self.capturing = None;
-        }
-        if self
-            .editing
-            .as_ref()
-            .is_some_and(|e| e.index >= self.launches.len())
-        {
-            self.editing = None;
-        }
-    }
-
-    /// What the binding of `row` does, as a clash names it.
-    fn owner(&self, row: Row) -> String {
-        match row {
-            Row::Action(i) => self.current.get(i).map(|b| labels::label(b.action)),
-            Row::Launch(i) => match self.launches.get(i) {
-                Some(Ok(launch)) => Some(apps::label(launch)),
-                _ => Some(format!("launch binding {}", i + 1)),
-            },
-        }
-        .unwrap_or_default()
-    }
-}
-
-fn launches_of(doc: &KeybindingsDocument) -> Vec<Launch> {
-    let launches = doc.launches().into_iter();
-    launches.map(|l| l.map_err(|e| e.to_string())).collect()
 }
 
 /// The combination of `binding` as `Alt+Shift+J`, nothing when it has no
@@ -228,7 +158,7 @@ impl FilePage for KeybindingsPage {
 
     fn matches(&self, query: &str) -> usize {
         let actions = (0..self.current.len()).filter(|&i| self.row_matches(i, query));
-        actions.count() + self.apps_matching(query)
+        actions.count() + self.unbound_matching(query) + self.apps_matching(query)
     }
 
     fn show(&mut self, ui: &mut Ui, c: &Colors, query: &str) {
