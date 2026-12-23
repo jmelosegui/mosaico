@@ -125,6 +125,7 @@ fn the_click_example_of_the_hint_is_an_entry_the_bar_runs() {
         .lines()
         .map(|line| line.trim_start_matches('#').trim())
         .skip_while(|line| *line != "[[mouse.click]]")
+        .take_while(|line| !line.is_empty())
         .collect();
 
     // Act
@@ -152,6 +153,7 @@ fn the_wheel_example_of_the_hint_is_an_entry_the_bar_runs() {
         .lines()
         .map(|line| line.trim_start_matches('#').trim())
         .skip_while(|line| *line != "[[mouse.wheel]]")
+        .take_while(|line| !line.is_empty())
         .collect();
 
     // Act

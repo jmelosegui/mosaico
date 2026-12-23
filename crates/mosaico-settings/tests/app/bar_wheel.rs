@@ -128,6 +128,9 @@ fn the_wheel_table_is_editable_again_when_scrolling_is_switched_back() {
     assert!(is_disabled(&h, Role::Button, "Add wheel action"));
 
     // Act
+    h.get_by_role_and_label(Role::ComboBox, "Scrolling")
+        .scroll_to_me();
+    h.run();
     click(&mut h, Role::ComboBox, "Scrolling");
     h.get_by_label(WIDGETS).click();
     h.run();
