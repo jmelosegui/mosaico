@@ -3,13 +3,13 @@ use crate::config::BarConfig;
 use super::*;
 
 #[test]
-fn the_bar_takes_the_mouse_and_scrolls_through_workspaces_by_default() {
+fn the_bar_takes_the_mouse_and_scrolls_over_the_widgets_by_default() {
     // Act
     let config: BarConfig = toml::from_str("").unwrap();
 
     // Assert
     assert!(config.mouse.enabled);
-    assert_eq!(config.mouse.scroll, BarScroll::Workspaces);
+    assert_eq!(config.mouse.scroll, BarScroll::Widgets);
     assert_eq!(config.mouse, BarMouseConfig::default());
 }
 

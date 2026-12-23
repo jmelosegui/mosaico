@@ -63,3 +63,7 @@ pub use wheel::WheelSteps;
 #[cfg(test)]
 #[path = "tests/fakes.rs"]
 pub(crate) mod fakes;
+
+#[cfg(test)]
+#[path = "tests/wheel_bindings_tests.rs"]
+mod wheel_bindings_tests;

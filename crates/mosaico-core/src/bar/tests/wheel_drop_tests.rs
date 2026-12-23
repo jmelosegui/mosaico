@@ -6,16 +6,15 @@ use crate::Action;
 use crate::action::Origin;
 use crate::bar::Button;
 use crate::bar::fakes::FakeRenderer;
-use crate::config::BarConfig;
 
 use super::super::tests::{MOCHA, left, right};
-use super::support::{bar_on, click, drawn_with, label, press, showing, turn};
+use super::support::{bar_on, click, drawn_with, label, press, showing, turn, workspace_scroll};
 
 #[test]
 fn a_click_on_a_label_drops_the_fraction_left_on_its_bar() {
     // Arrange -- half a notch over monitor 0's bar.
     let renderer = FakeRenderer::default();
-    let mut manager = drawn_with(BarConfig::default(), &showing(&[0, 0]), &renderer);
+    let mut manager = drawn_with(workspace_scroll(), &showing(&[0, 0]), &renderer);
     let first = bar_on(&renderer, 0);
     turn(&mut manager, first, &[0.5]);
 
@@ -34,7 +33,7 @@ fn a_click_on_a_label_drops_the_fraction_left_on_its_bar() {
 fn any_press_on_a_bar_drops_the_fraction_left_there() {
     // Arrange
     let renderer = FakeRenderer::default();
-    let mut manager = drawn_with(BarConfig::default(), &showing(&[0, 0]), &renderer);
+    let mut manager = drawn_with(workspace_scroll(), &showing(&[0, 0]), &renderer);
     let first = bar_on(&renderer, 0);
     turn(&mut manager, first, &[0.5]);
 
@@ -51,7 +50,7 @@ fn any_press_on_a_bar_drops_the_fraction_left_there() {
 fn a_switch_made_some_other_way_drops_the_fraction_left() {
     // Arrange -- half a notch over monitor 0's bar.
     let renderer = FakeRenderer::default();
-    let mut manager = drawn_with(BarConfig::default(), &showing(&[0, 0]), &renderer);
+    let mut manager = drawn_with(workspace_scroll(), &showing(&[0, 0]), &renderer);
     let first = bar_on(&renderer, 0);
     turn(&mut manager, first, &[0.5]);
 
@@ -67,7 +66,7 @@ fn a_switch_made_some_other_way_drops_the_fraction_left() {
 fn turns_after_a_switch_made_some_other_way_step_from_where_it_went() {
     // Arrange -- a key took monitor 0 to 5.
     let renderer = FakeRenderer::default();
-    let mut manager = drawn_with(BarConfig::default(), &showing(&[0, 0]), &renderer);
+    let mut manager = drawn_with(workspace_scroll(), &showing(&[0, 0]), &renderer);
     let first = bar_on(&renderer, 0);
     manager.update(&showing(&[4, 0]));
 
@@ -82,7 +81,7 @@ fn turns_after_a_switch_made_some_other_way_step_from_where_it_went() {
 fn a_fraction_left_over_does_not_outlive_the_bars() {
     // Arrange -- half a notch over monitor 0's bar.
     let renderer = FakeRenderer::default();
-    let mut manager = drawn_with(BarConfig::default(), &showing(&[0, 0]), &renderer);
+    let mut manager = drawn_with(workspace_scroll(), &showing(&[0, 0]), &renderer);
     turn(&mut manager, bar_on(&renderer, 0), &[0.5]);
 
     // Act -- the bars are made again, and the other half turns over the
@@ -99,7 +98,7 @@ fn a_fraction_left_over_does_not_outlive_the_bars() {
 fn turns_on_bars_made_again_since_are_dropped() {
     // Arrange
     let renderer = FakeRenderer::default();
-    let mut manager = drawn_with(BarConfig::default(), &showing(&[0, 0]), &renderer);
+    let mut manager = drawn_with(workspace_scroll(), &showing(&[0, 0]), &renderer);
     let first = bar_on(&renderer, 0);
 
     // Act
@@ -114,7 +113,7 @@ fn turns_on_bars_made_again_since_are_dropped() {
 fn a_switch_away_and_back_made_some_other_way_drops_the_fraction_left() {
     // Arrange -- half a notch over monitor 0's bar.
     let renderer = FakeRenderer::default();
-    let mut manager = drawn_with(BarConfig::default(), &showing(&[0, 0]), &renderer);
+    let mut manager = drawn_with(workspace_scroll(), &showing(&[0, 0]), &renderer);
     let first = bar_on(&renderer, 0);
     turn(&mut manager, first, &[0.5]);
 

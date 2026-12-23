@@ -124,3 +124,19 @@ mod click_through_tests;
 #[cfg(test)]
 #[path = "tests/widget_click_tests.rs"]
 mod widget_tests;
+
+#[cfg(test)]
+#[path = "tests/wheel_widget_support.rs"]
+mod wheel_widget_support;
+
+#[cfg(test)]
+#[path = "tests/wheel_widget_tests.rs"]
+mod wheel_widget_tests;
+
+#[cfg(test)]
+#[path = "tests/wheel_widget_fraction_tests.rs"]
+mod wheel_widget_fraction_tests;
+
+#[cfg(test)]
+#[path = "tests/wheel_widget_scroll_tests.rs"]
+mod wheel_widget_scroll_tests;

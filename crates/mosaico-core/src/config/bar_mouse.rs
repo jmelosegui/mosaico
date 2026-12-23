@@ -151,3 +151,7 @@ impl ClickBinding {
 #[cfg(test)]
 #[path = "bar_mouse_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "bar_wheel_tests.rs"]
+mod wheel_tests;
