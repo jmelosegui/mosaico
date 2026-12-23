@@ -70,6 +70,9 @@ fn a_click_action_can_be_added_and_removed() {
     h.run();
 
     // Act
+    h.get_by_role_and_label(Role::Button, "Add click action")
+        .scroll_to_me();
+    h.run();
     click(&mut h, Role::Button, "Add click action");
     h.get_by_label("1 unsaved change");
     click(&mut h, Role::Button, "Remove click action 1");
