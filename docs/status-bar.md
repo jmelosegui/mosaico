@@ -597,7 +597,8 @@ to on that kind of widget. The bindings are the `[[mouse.wheel]]` entries of
    [Widget Clicks](#widget-clicks)), and on a bar whose monitor the tiler had
    no state for when it was drawn, for nothing.
 5. Wheel turns add up in `WheelSteps`, fractions of a notch from a touchpad
-   or a high-resolution wheel included. `BarManager::pointer` returns the
+   or a high-resolution wheel included. One report completes 16 steps at
+   the most and drops what it turns past that. `BarManager::pointer` returns the
    actions a report asks for, in order. With `scroll = "workspaces"` each
    whole notch asks for a `GoToWorkspace` as the turn that completes it
    comes, to the workspace one step from the one the bar shows, stepping as

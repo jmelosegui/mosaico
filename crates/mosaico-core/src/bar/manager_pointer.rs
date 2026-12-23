@@ -26,7 +26,9 @@ impl BarManager {
     ///
     /// What the wheel does depends on `[mouse] scroll`, and a turn counts
     /// in whole notches as the turn that completes each one comes (see
-    /// [`WheelSteps`](super::super::WheelSteps)):
+    /// [`WheelSteps`](super::super::WheelSteps)), a report completing
+    /// [`WheelSteps::MOST`](super::super::WheelSteps::MOST) at the most,
+    /// whatever it says it turned:
     ///
     /// - `"none"`: nothing.
     /// - `"workspaces"`: each whole notch over the bar, wherever on it,
