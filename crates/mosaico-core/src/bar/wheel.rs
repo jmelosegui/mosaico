@@ -43,7 +43,7 @@ impl WheelSteps {
         self.notches += notches;
         let steps = (self.notches + self.notches.signum() * SLACK).trunc();
         let most = f64::from(Self::MOST);
-        if steps.abs() > most {
+        if (self.notches.abs() - most) > SLACK {
             self.notches = 0.0;
             return (most * steps.signum()) as i32;
         }
