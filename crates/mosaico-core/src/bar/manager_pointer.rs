@@ -242,3 +242,7 @@ mod wheel_widget_fraction_tests;
 #[cfg(test)]
 #[path = "tests/wheel_widget_scroll_tests.rs"]
 mod wheel_widget_scroll_tests;
+
+#[cfg(test)]
+#[path = "tests/wheel_widget_bound_tests.rs"]
+mod wheel_widget_bound_tests;
