@@ -10,6 +10,7 @@ use super::{BarSide, Button};
 #[path = "clicks_rejected.rs"]
 mod rejected;
 
+pub(in crate::bar) use rejected::and_list;
 pub use rejected::{ClickProblem, RejectedClick};
 
 /// The action each button runs on each kind of widget.

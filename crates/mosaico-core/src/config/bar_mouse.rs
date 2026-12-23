@@ -2,6 +2,11 @@
 
 use serde::{Deserialize, Serialize};
 
+#[path = "bar_wheel.rs"]
+mod wheel;
+
+pub use wheel::WheelBinding;
+
 /// What the mouse does on the bar.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -18,6 +23,13 @@ pub struct BarMouseConfig {
     /// the same widget and button the later one wins. A file without any,
     /// or with `click = []`, has the defaults, [`ClickBinding::defaults`].
     pub click: Vec<ClickBinding>,
+    /// What the wheel runs over the widgets, the `[[mouse.wheel]]`
+    /// entries, with `scroll = "widgets"`. Each replaces the binding of its
+    /// widget and direction, a default included, adds one, or with
+    /// [`WheelBinding::NONE`] removes it, and of two for the same widget and
+    /// direction the later one wins. A file without any, or with
+    /// `wheel = []`, has the defaults, [`WheelBinding::defaults`].
+    pub wheel: Vec<WheelBinding>,
 }
 
 impl Default for BarMouseConfig {
@@ -26,6 +38,7 @@ impl Default for BarMouseConfig {
             enabled: true,
             scroll: BarScroll::default(),
             click: ClickBinding::defaults(),
+            wheel: WheelBinding::defaults(),
         }
     }
 }
@@ -34,10 +47,18 @@ impl Default for BarMouseConfig {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BarScroll {
-    /// Steps through the workspaces of the bar's monitor: up or left to
-    /// the one before, down or right to the one after.
-    #[default]
+    /// The wheel steps through the workspaces of the bar's monitor wherever
+    /// it turns over the bar: up or left to the one before, down or right
+    /// to the one after. The bar scrolled this way before the wheel acted on
+    /// widgets, and files written from the old template have it set.
     Workspaces,
+    /// The wheel acts on the widget under the pointer, as the
+    /// `[[mouse.wheel]]` entries over the defaults bind it (see
+    /// [`WheelBinding`]): over the workspaces widget it steps through the
+    /// workspaces, over the media widget it skips tracks, over the layout
+    /// widget it cycles the layout. Over anything else it does nothing.
+    #[default]
+    Widgets,
     /// Nothing.
     None,
 }

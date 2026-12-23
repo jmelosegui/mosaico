@@ -61,7 +61,8 @@ impl BarManager {
     /// Makes a bar on each monitor the config shows one on, with the
     /// colors resolved against `theme`, reporting what the pointer does on
     /// it to `sink`. A monitor whose bar cannot be made goes without one.
-    /// Each `[[mouse.click]]` entry the bars leave out is logged with why.
+    /// Each `[[mouse.click]]` and `[[mouse.wheel]]` entry the bars leave out
+    /// is logged with why.
     pub fn new(
         renderer: Box<dyn BarRenderer>,
         system: Box<dyn SystemInfo>,
