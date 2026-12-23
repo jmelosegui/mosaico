@@ -27,6 +27,7 @@ fn the_layout_monocle_and_workspace_switches_act_on_a_monitor() {
     // Arrange
     let actions = [
         Action::CycleLayout,
+        Action::CycleLayoutPrev,
         Action::ToggleMonocle,
         Action::GoToWorkspace(3),
         Action::GoToWorkspaceNext,

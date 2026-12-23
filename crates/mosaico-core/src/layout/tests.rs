@@ -68,6 +68,25 @@ fn layout_kind_cycles() {
 }
 
 #[test]
+fn layout_kind_steps_back() {
+    assert_eq!(LayoutKind::Bsp.prev(), LayoutKind::ThreeColumn);
+    assert_eq!(LayoutKind::VerticalStack.prev(), LayoutKind::Bsp);
+    assert_eq!(LayoutKind::ThreeColumn.prev(), LayoutKind::VerticalStack);
+}
+
+#[test]
+fn next_then_prev_gives_back_every_layout_kind() {
+    for kind in [
+        LayoutKind::Bsp,
+        LayoutKind::VerticalStack,
+        LayoutKind::ThreeColumn,
+    ] {
+        assert_eq!(kind.next().prev(), kind);
+        assert_eq!(kind.prev().next(), kind);
+    }
+}
+
+#[test]
 fn layout_kind_names() {
     assert_eq!(LayoutKind::Bsp.name(), "BSP");
     assert_eq!(LayoutKind::VerticalStack.name(), "VStack");
