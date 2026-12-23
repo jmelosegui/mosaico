@@ -46,7 +46,7 @@ the pointer does.
 | `crates/mosaico-windows/src/bar/input.rs` | `BarInput` -- what the window procedure reports to the sink, and the pointer's shape |
 | `crates/mosaico-windows/src/bar/input_messages.rs`, `input_os.rs` | What the pointer messages say, and the calls the window makes for the pointer |
 | `crates/mosaico-windows/src/bar/render.rs`, `canvas.rs` | DIB rendering pipeline, on a `Canvas` |
-| `crates/mosaico-windows/src/bar/pixels.rs` | `leave_no_hole()` -- no fully transparent pixel in a clickable item while the bar takes the pointer |
+| `crates/mosaico-windows/src/bar/pixels.rs` | `leave_no_hole()` -- no fully transparent pixel in an item that takes the pointer while the bar takes it |
 | `crates/mosaico-windows/src/bar/text.rs` | `DrawCtx`, text and pill rendering helpers |
 | `crates/mosaico-windows/src/bar/widgets/*.rs` | Draws the items: pills with their line icons, separators, workspaces, window icon, and says where each went |
 | `crates/mosaico-windows/src/daemon_loop_bar.rs` | `ChannelSink` -- puts what the bars report on the daemon's queue -- and the actions it asks for |
@@ -73,8 +73,8 @@ the pointer does.
   notches, or `Leave`, with positions in bar coordinates
 - `ItemRegion` -- where a bar drew an item, its `BarTarget` (a workspace
   label, or a widget by its `WidgetRef`, the side and index of its entry in
-  the config) and whether it is clickable; `hit()` finds the one the pointer
-  is over
+  the config), whether it is clickable and whether it takes the pointer;
+  `hit()` finds the one the pointer is over
 - `Press` -- turns presses and releases into clicks; `WheelSteps` adds wheel
   turns up
 - `BarMouseConfig` -- `enabled`, `scroll`, the `click` and the `wheel` entries from the
@@ -116,12 +116,13 @@ A platform gives the bar two things:
   it (`set_click_through`); and is removed when dropped. A bar never takes
   focus, whatever the pointer does on it, stays out of the taskbar and task
   switcher, and is never reported to the tiler as a window.
-- While a bar takes the pointer, it takes it over each clickable item, whole,
+- While a bar takes the pointer, it takes it over each item that takes the
+  pointer (a click or a turn of the wheel runs something on it), whole,
   and wherever it draws something, and lets it through where it draws
   nothing. It reports presses, releases, wheel turns and the pointer leaving
   to `sink` under `id`, holding the pointer from a press to its release.
   It shows a hand over the items `hit()` finds clickable in the regions it
-  last returned. A platform that cannot take pointer input keeps the
+  last returned, and none over one that takes the pointer only for the wheel. A platform that cannot take pointer input keeps the
   default `set_click_through`, which does nothing: its bars always let the
   pointer through, and report nothing.
 
@@ -172,7 +173,7 @@ still holds.
 5. Calls `widgets::draw()`, which draws the content's left items, then its
    right items, and returns where each went
 6. While the bar takes the pointer, gives every pixel left fully
-   transparent inside a clickable item an alpha of 1 (`leave_no_hole()`),
+   transparent inside an item that takes the pointer an alpha of 1 (`leave_no_hole()`),
    since a layered window lets the pointer through those: there, the
    background of a bar with `background_opacity = 0`, and the edges of
    glyphs that GDI draws a pixel past the text it measures, with no alpha.
@@ -469,7 +470,7 @@ wheel:
 | The paused widget | left click | Resume the hotkeys (default) |
 | The media widget | left / right / middle click | Play or pause / next / previous on the application the widget shows (defaults) |
 | Any widget a `[[mouse.click]]` entry names | that button | The entry's action: on the bar's monitor, or on the whole daemon for `retile`, `toggle-pause` and the media actions |
-| A clickable item | hover | The pointer shows a hand; elsewhere on the bar, the arrow |
+| A clickable item | hover | The pointer shows a hand; elsewhere on the bar, including over an item only the wheel acts on, the arrow |
 
 ### Widget Clicks
 
@@ -517,10 +518,16 @@ defaults (`ClickBinding::defaults()`), merged by `WidgetClicks`:
   clicks run the workspaces widget's bindings, as any click between the
   labels does. The workspaces widget on the right, a plain pill with its
   icon, takes no clicks.
-- A widget with a binding is clickable (`BarContent::region()`), so the
-  pointer shows a hand over it, and the bar takes the pointer over its whole
-  column of the bar, above and below its pill included, where it draws
-  nothing.
+- A widget with a click binding is clickable (`BarContent::region()`), so the
+  pointer shows a hand over it. A widget with a click or a wheel binding
+  takes the pointer (`ItemRegion::takes_pointer`), and the bar takes the
+  pointer over its whole column of the bar, above and below its pill
+  included, where it draws nothing. A widget with only a wheel binding, such
+  as the clock with a custom `[[mouse.wheel]]` entry, or the workspaces
+  widget on the right, takes the pointer without a hand. The wheel counts
+  only with `[mouse] enabled` and `scroll = "widgets"`; with
+  `scroll = "workspaces"` the wheel acts anywhere on the bar and no item
+  takes the pointer for it.
 - `toggle-pause` pauses the hotkeys only, so the paused widget, which shows
   while they are paused, is how the mouse resumes them. A click on the bar
   of a monitor the tiler has no state for runs nothing, not even an action

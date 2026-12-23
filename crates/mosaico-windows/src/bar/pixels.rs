@@ -2,10 +2,11 @@
 
 use mosaico_core::bar::ItemRegion;
 
-/// Gives every pixel left fully transparent inside a clickable item of
-/// `regions` the least alpha there is, which no one can see, so that the
-/// whole item takes the pointer: a layered window lets the pointer through
-/// wherever its pixels are fully transparent. Every other pixel keeps the
+/// Gives every pixel left fully transparent inside an item of `regions`
+/// that takes the pointer, for a click or for the wheel, the least alpha
+/// there is, which no one can see, so that the whole item takes the
+/// pointer: a layered window lets the pointer through wherever its pixels
+/// are fully transparent. Every other pixel keeps the
 /// alpha it was painted with, so the pointer goes through to the window
 /// under the bar where the bar draws nothing.
 ///
@@ -21,7 +22,7 @@ pub(super) fn leave_no_hole(pixels: &mut [u32], width: i32, regions: &[ItemRegio
     };
     for rect in regions
         .iter()
-        .filter(|region| region.clickable)
+        .filter(|region| region.takes_pointer)
         .map(|r| r.rect)
     {
         let (left, right) = span(rect.x, rect.width, width);

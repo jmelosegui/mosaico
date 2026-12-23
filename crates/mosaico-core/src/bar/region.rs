@@ -38,12 +38,17 @@ pub struct ItemRegion {
     /// What the item is.
     pub target: BarTarget,
     /// Whether a click on the item does something, so the pointer shows a
-    /// hand over it.
+    /// hand over it. Not whether it takes the pointer: see
+    /// [`takes_pointer`](Self::takes_pointer).
     pub clickable: bool,
-    /// Whether the item takes the pointer: a click of some button, or a
-    /// turn of the wheel, runs something on it. Every clickable item takes
-    /// the pointer, and an item the wheel acts on may take it without
-    /// being clickable.
+    /// Whether the item takes the pointer, so that none of it lets the
+    /// pointer through: a click of some button, or a turn of the wheel
+    /// with `scroll = "widgets"`, runs something on it. Every clickable
+    /// item takes the pointer, and an item only the wheel acts on takes it
+    /// without being clickable, so it shows no hand. With
+    /// `scroll = "workspaces"` the wheel acts anywhere on the bar and
+    /// makes no item take the pointer; whether the bar as a whole takes it
+    /// is not decided by the items.
     pub takes_pointer: bool,
     /// Where it was drawn, in bar coordinates: pixels from the bar's top
     /// left corner.
