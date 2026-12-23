@@ -52,6 +52,7 @@ impl WidgetClicks {
     pub fn actions() -> Vec<Action> {
         [
             Action::CycleLayout,
+            Action::CycleLayoutPrev,
             Action::ToggleMonocle,
             Action::Retile,
             Action::TogglePause,

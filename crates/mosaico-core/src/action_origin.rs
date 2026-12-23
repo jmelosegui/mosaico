@@ -69,6 +69,7 @@ impl Action {
             | Self::GrowHeight
             | Self::ShrinkHeight => Scope::FocusedWindow,
             Self::CycleLayout
+            | Self::CycleLayoutPrev
             | Self::ToggleMonocle
             | Self::CycleFloat
             | Self::GoToWorkspace(_)

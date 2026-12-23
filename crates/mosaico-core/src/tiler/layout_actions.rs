@@ -15,6 +15,18 @@ impl Tiler {
         self.apply_layout_on(plan, idx);
     }
 
+    /// Steps the layout of the workspace on screen of the focused monitor to
+    /// the one before, the inverse of [`cycle_layout`](Self::cycle_layout).
+    pub(super) fn cycle_layout_prev(&mut self, plan: &mut Plan) {
+        let idx = self.focused_monitor;
+        let Some(mon) = self.monitors.get_mut(idx) else {
+            return;
+        };
+        let ws = mon.active_ws_mut();
+        ws.set_layout_kind(ws.layout_kind().prev());
+        self.apply_layout_on(plan, idx);
+    }
+
     /// Toggles monocle on the workspace on screen of the focused monitor,
     /// hiding its floating windows while it lasts. A floating window that
     /// has focus has nothing to fill the screen with, so it does nothing.

@@ -55,6 +55,16 @@ impl LayoutKind {
         }
     }
 
+    /// Returns the layout before this one in the cycle, the inverse of
+    /// [`next`](Self::next).
+    pub fn prev(self) -> Self {
+        match self {
+            Self::Bsp => Self::ThreeColumn,
+            Self::VerticalStack => Self::Bsp,
+            Self::ThreeColumn => Self::VerticalStack,
+        }
+    }
+
     /// Short display name for the status bar.
     pub fn name(self) -> &'static str {
         match self {
