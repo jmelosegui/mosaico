@@ -319,6 +319,42 @@ what one of them plays changed, and keeps what it found, with each session's
 id and controls. The bar only reads what was kept, so a refresh never waits
 for another process.
 
+The thread never waits for the system either, only for its own channel. The
+session manager, and the title and artist of each session, are asked for
+without waiting, and each answer arrives through the channel like a change
+does (`Signal::Answered`), after it is added to the read in progress. A read
+is put together by `MediaRead` (core, `bar/media_read.rs`): `list` takes the
+sessions with what could be told at once, and says which requests to start;
+`answer` fills in one session at a time, in any order, and `due` says which
+requests to start after that. A session that has not answered is left out, so
+an application that never answers costs the widget its own text and nothing
+else. A session keeps its last text until its new answer arrives, so a change
+does not blank the list.
+
+At most one request is outstanding for each session. Listing the sessions
+again does not ask one whose request has not come back: it is marked as
+changed, and asked again when it answers, so the newest text is reached
+without piling requests up behind an application that never answers, and
+without a quick player starving a slow one. The current session is asked the
+same way, except that an answer that arrives after the current session changed
+describes the one before and is discarded; the system's own events tell that
+apart (`CurrentSessionChanged` is `Signal::Current`, what a session plays is
+`Signal::Session`), so another player's changes alone never discard it, they
+only make it asked once more. When the system says sessions came
+or went, the sessions are numbered anew and every answer to an earlier request
+is dropped (a generation each request carries), so that is the one case where
+a session can have a second request outstanding. A session that leaves while
+asked is neither applied nor asked again. Commands are passed on whatever has
+not answered yet, and dropping the watch ends the thread.
+
+Two limits follow from not waiting. A session that answered once and then never
+answers again keeps showing its last title with its new playback state. And
+while the current session's text has not answered, which session of an
+application with several is current depends on what is kept: when its
+application is the same as before, the text it last answered is kept, so the
+session marked current stays marked; when the application changed, there is no
+text, and the first session of the application is taken as current.
+
 The system gives a session no identity but its application's id, and an
 application can have several sessions, so `Ids` (`media_ids.rs`) numbers a
 session by its application id and its place among the sessions of that
@@ -335,7 +371,7 @@ session whose application id cannot be read counts as one of the sessions of
 the empty id. At most one session is marked current: the system names its
 current session, whose application can have several, so the one with the same
 title and artist is the current one, or the first of the application when
-none has or they cannot be read (`current_of`, `media_current.rs`). The
+none has or they cannot be read (`current_of`, core `bar/media_current.rs`). The
 controls of a session are the system's: `next` and
 `previous` as it enables them, and `play_pause` when it enables the toggle,
 or pause while it plays, or play while it does not.

@@ -29,6 +29,9 @@ mod cpu;
 mod icon;
 mod manager;
 mod media;
+mod media_current;
+mod media_read;
+mod media_request;
 mod now_playing;
 mod pointer;
 mod press;
@@ -51,6 +54,8 @@ pub use manager::BarManager;
 pub use media::{
     MediaCommand, MediaControl, MediaControls, MediaPlayback, MediaSession, MediaSessionId,
 };
+pub use media_read::{MediaListing, MediaRead};
+pub use media_request::{MediaAsked, MediaChange, MediaTicket};
 pub use pointer::{BarId, Button, PointerEvent, PointerSink};
 pub use press::Press;
 pub use readings::SystemReadings;

@@ -3,7 +3,7 @@
 /// A session the system lists, as far as telling it from the others goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Listing {
-    /// The user model id of its application.
+    /// Which application it is, as the platform names it.
     pub(super) app: String,
     /// Its title and artist.
     pub(super) text: (String, String),
@@ -12,7 +12,7 @@ pub(super) struct Listing {
 /// The session the system takes as the current one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Current {
-    /// The user model id of its application.
+    /// Which application it is, as the platform names it.
     pub(super) app: String,
     /// Its title and artist, when they could be read.
     pub(super) text: Option<(String, String)>,
@@ -34,5 +34,5 @@ pub(super) fn current_of(listed: &[Listing], current: Option<&Current>) -> Optio
 }
 
 #[cfg(test)]
-#[path = "media_current_tests.rs"]
+#[path = "tests/media_current_tests.rs"]
 mod tests;
