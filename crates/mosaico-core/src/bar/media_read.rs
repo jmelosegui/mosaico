@@ -74,6 +74,9 @@ pub struct MediaRead {
     current_text: Option<Text>,
     /// Where the request for the text of the current session is.
     current_request: Request,
+    /// Whether the current session changed while its request was
+    /// outstanding, so the answer describes the one before.
+    current_discard: bool,
     /// The requests to start, after an answer.
     due: Vec<MediaTicket>,
 }
@@ -86,6 +89,7 @@ impl Default for MediaRead {
             current_app: None,
             current_text: None,
             current_request: Request::Idle,
+            current_discard: false,
             due: Vec::new(),
         }
     }
@@ -111,6 +115,7 @@ impl MediaRead {
             self.generation += 1;
             self.due.clear();
             self.current_request = Request::Idle;
+            self.current_discard = false;
         }
         let before = std::mem::take(&mut self.slots);
         let mut tickets = Vec::new();
@@ -134,10 +139,14 @@ impl MediaRead {
                 request,
             });
         }
+        let moved = change != MediaChange::Session || self.current_app != current;
         if self.current_app != current {
             self.current_text = None;
         }
         self.current_app = current;
+        if moved && self.current_request != Request::Idle {
+            self.current_discard = true;
+        }
         let starts = self.current_request.changed();
         if starts && self.current_app.is_none() {
             self.current_request = Request::Idle;
@@ -184,7 +193,11 @@ impl MediaRead {
                     Request::Idle => return false,
                     Request::Asked => self.current_text = text,
                     Request::AskedAgain => {
-                        // It describes the current session before.
+                        // It describes the current session before when that
+                        // changed meanwhile, and is about this one otherwise.
+                        if !std::mem::take(&mut self.current_discard) {
+                            self.current_text = text;
+                        }
                         self.current_request = Request::Idle;
                         if self.current_app.is_some() {
                             self.current_request = Request::Asked;

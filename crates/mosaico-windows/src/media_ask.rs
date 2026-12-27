@@ -83,9 +83,13 @@ fn text_of(properties: &Properties) -> Option<(String, String)> {
 }
 
 /// Answers `ticket` as if the application had no text to give, because
-/// its request could not be started.
-pub(super) fn fail(reads: &Reads, ticket: MediaTicket, _tx: &Sender<Signal>) {
-    give(reads, ticket, None);
+/// its request could not be started. That can make a retry due, so the
+/// watch is woken to start it, as the handler does for an answer. A retry
+/// that fails again makes nothing due, so this cannot go round forever.
+pub(super) fn fail(reads: &Reads, ticket: MediaTicket, tx: &Sender<Signal>) {
+    if give(reads, ticket, None) {
+        let _ = tx.send(Signal::Answered);
+    }
 }
 
 #[cfg(test)]

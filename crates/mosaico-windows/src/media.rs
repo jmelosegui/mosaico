@@ -175,7 +175,7 @@ enum Signal {
 
 /// Waits for the system to say something changed, passing on commands as
 /// they come, then takes whatever else it said meanwhile:
-/// [`Signal::Sessions`] when any of it was. A command that comes after the
+/// the strongest of it (see [`strength`]), [`Signal::Sessions`] first. A command that comes after the
 /// sessions changed is dropped: core chose its session from a list that is
 /// out of date, and the ids are numbered anew by the next read.
 /// `None` once the watch is dropped, whatever else is waiting, or nothing
@@ -195,13 +195,27 @@ fn next(
         match more {
             Signal::Command(id, what) if signal != Signal::Sessions => command(id, what),
             Signal::Command(..) => {}
-            Signal::Sessions => signal = Signal::Sessions,
-            Signal::Session if signal == Signal::Answered => signal = Signal::Session,
-            Signal::Session | Signal::Current | Signal::Answered => {}
+            Signal::Sessions | Signal::Current | Signal::Session | Signal::Answered => {
+                if strength(more) > strength(signal) {
+                    signal = more;
+                }
+            }
             Signal::Stop => return None,
         }
     }
     Some(signal)
+}
+
+/// How much of a read a signal asks for, so that of several the strongest
+/// is the one acted on: the sessions listed anew, then the current session
+/// asked about anew, then what each session plays, then only what arrived.
+fn strength(signal: Signal) -> u8 {
+    match signal {
+        Signal::Sessions => 3,
+        Signal::Current => 2,
+        Signal::Session => 1,
+        _ => 0,
+    }
 }
 
 /// Keeps `now` in `found`, and says whether it differs at all from what

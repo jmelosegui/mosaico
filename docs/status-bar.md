@@ -337,7 +337,10 @@ changed, and asked again when it answers, so the newest text is reached
 without piling requests up behind an application that never answers, and
 without a quick player starving a slow one. The current session is asked the
 same way, except that an answer that arrives after the current session changed
-describes the one before and is discarded. When the system says sessions came
+describes the one before and is discarded; the system's own events tell that
+apart (`CurrentSessionChanged` is `Signal::Current`, what a session plays is
+`Signal::Session`), so another player's changes alone never discard it, they
+only make it asked once more. When the system says sessions came
 or went, the sessions are numbered anew and every answer to an earlier request
 is dropped (a generation each request carries), so that is the one case where
 a session can have a second request outstanding. A session that leaves while
@@ -346,8 +349,11 @@ not answered yet, and dropping the watch ends the thread.
 
 Two limits follow from not waiting. A session that answered once and then never
 answers again keeps showing its last title with its new playback state. And
-while the current session's text has not answered, the current session of an
-application with several sessions is taken to be the first of them.
+while the current session's text has not answered, which session of an
+application with several is current depends on what is kept: when its
+application is the same as before, the text it last answered is kept, so the
+session marked current stays marked; when the application changed, there is no
+text, and the first session of the application is taken as current.
 
 The system gives a session no identity but its application's id, and an
 application can have several sessions, so `Ids` (`media_ids.rs`) numbers a
