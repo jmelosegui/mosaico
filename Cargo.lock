@@ -1829,6 +1829,7 @@ dependencies = [
  "mosaico-core",
  "serde_json",
  "windows 0.61.3",
+ "windows-future 0.2.1",
 ]
 
 [[package]]

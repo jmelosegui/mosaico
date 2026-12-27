@@ -17,11 +17,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use mosaico_core::bar::{MediaCommand, MediaControl, MediaSession, MediaSessionId};
 use mosaico_core::{Error, Result};
-use windows::Foundation::TypedEventHandler;
-use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager as Manager;
 
-use ids::Ids;
-use media_sessions::{Watched, read, send, signal};
+use media_loop::watch;
 use media_thread::{Run, Thread, is_gone, start};
 
 /// What the watch found so far.
@@ -174,47 +171,6 @@ enum Signal {
     Stop,
 }
 
-/// Watches the sessions into `found` until the watch is dropped, calling
-/// `changed` each time they change, and passes on the commands that arrive
-/// in `rx`. Fails when the system does not give its sessions or the changes
-/// to them.
-fn watch(
-    found: &Mutex<Found>,
-    changed: &(dyn Fn() + Send + Sync),
-    tx: &Sender<Signal>,
-    rx: &Receiver<Signal>,
-) -> windows::core::Result<()> {
-    let manager = Manager::RequestAsync()?.get()?;
-    let sessions_token =
-        manager.SessionsChanged(&TypedEventHandler::new(signal(tx, Signal::Sessions)))?;
-    let current_token =
-        manager.CurrentSessionChanged(&TypedEventHandler::new(signal(tx, Signal::Session)))?;
-    let mut watched = Watched::default();
-    let mut ids = Ids::default();
-    let mut sessions_changed = true;
-    loop {
-        if sessions_changed {
-            // Which session is which cannot be told any more.
-            ids.forget();
-            watched.replace(&manager, tx);
-        }
-        let (now, listed) = read(&manager, &mut ids);
-        let count = now.len();
-        if store(found, now) {
-            mosaico_core::log_debug!("the media applications changed, {count} report media");
-            changed();
-        }
-        match next(rx, |id, command| send(&listed, id, command)) {
-            Some(signal) => sessions_changed = signal == Signal::Sessions,
-            None => break,
-        }
-    }
-    watched.stop();
-    let _ = manager.RemoveSessionsChanged(sessions_token);
-    let _ = manager.RemoveCurrentSessionChanged(current_token);
-    Ok(())
-}
-
 /// Waits for the system to say something changed, passing on commands as
 /// they come, then takes whatever else it said meanwhile:
 /// [`Signal::Sessions`] when any of it was. A command that comes after the
@@ -238,6 +194,7 @@ fn next(
             Signal::Command(id, what) if signal != Signal::Sessions => command(id, what),
             Signal::Command(..) => {}
             Signal::Sessions => signal = Signal::Sessions,
+            Signal::Session if signal == Signal::Answered => signal = Signal::Session,
             Signal::Session | Signal::Answered => {}
             Signal::Stop => return None,
         }
@@ -257,6 +214,12 @@ fn store(found: &Mutex<Found>, now: Vec<MediaSession>) -> bool {
     *kept = Found::Sessions(now);
     true
 }
+
+#[path = "media_ask.rs"]
+mod ask;
+
+#[path = "media_loop.rs"]
+mod media_loop;
 
 #[path = "media_ids.rs"]
 mod ids;

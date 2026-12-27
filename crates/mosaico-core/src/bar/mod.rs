@@ -53,7 +53,6 @@ pub use manager::BarManager;
 pub use media::{
     MediaCommand, MediaControl, MediaControls, MediaPlayback, MediaSession, MediaSessionId,
 };
-pub use media_current::{Current, Listing, current_of};
 pub use media_read::{MediaAsked, MediaListing, MediaRead, MediaReadId};
 pub use pointer::{BarId, Button, PointerEvent, PointerSink};
 pub use press::Press;

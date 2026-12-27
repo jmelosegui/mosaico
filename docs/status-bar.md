@@ -319,6 +319,19 @@ what one of them plays changed, and keeps what it found, with each session's
 id and controls. The bar only reads what was kept, so a refresh never waits
 for another process.
 
+The thread never waits for the system either, only for its own channel. The
+session manager, and the title and artist of each session, are asked for
+without waiting, and each answer arrives through the channel like a change
+does (`Signal::Answered`), after it is added to the read in progress. A read
+is put together by `MediaRead` (core, `bar/media_read.rs`): `begin` takes the
+sessions with what could be told at once, and `answer` fills in one session
+at a time, in any order. A session that has not answered is left out, so an
+application that never answers costs the widget its own text and nothing
+else. A session keeps the text of the read before until its new answer
+arrives, so a change does not blank the list. An answer to a read that a later
+one replaced is dropped. Commands are passed on whatever has not answered
+yet, and dropping the watch ends the thread.
+
 The system gives a session no identity but its application's id, and an
 application can have several sessions, so `Ids` (`media_ids.rs`) numbers a
 session by its application id and its place among the sessions of that
@@ -335,7 +348,7 @@ session whose application id cannot be read counts as one of the sessions of
 the empty id. At most one session is marked current: the system names its
 current session, whose application can have several, so the one with the same
 title and artist is the current one, or the first of the application when
-none has or they cannot be read (`current_of`, `media_current.rs`). The
+none has or they cannot be read (`current_of`, core `bar/media_current.rs`). The
 controls of a session are the system's: `next` and
 `previous` as it enables them, and `play_pause` when it enables the toggle,
 or pause while it plays, or play while it does not.

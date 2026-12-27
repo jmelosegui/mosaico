@@ -1,11 +1,11 @@
 //! Reading the media sessions of the system, and passing commands on to
 //! them.
 
+use std::sync::PoisonError;
 use std::sync::mpsc::Sender;
 
 use mosaico_core::bar::{
-    Current, Listing, MediaCommand, MediaControls, MediaPlayback, MediaSession, MediaSessionId,
-    current_of,
+    MediaAsked, MediaCommand, MediaControls, MediaListing, MediaPlayback, MediaSessionId,
 };
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
@@ -15,6 +15,7 @@ use windows::Media::Control::{
 };
 
 use super::Signal;
+use super::ask::{Reads, ask};
 use super::ids::Ids;
 
 /// The sessions as last read, each with the id it was given, so a command
@@ -76,80 +77,78 @@ impl Watched {
     }
 }
 
-/// The sessions `manager` has now, as core knows them and as the system
-/// does. A session that cannot be read is left out. At most one is marked
-/// current.
-pub(super) fn read(manager: &Manager, ids: &mut Ids) -> (Vec<MediaSession>, Listed) {
-    let current = current_session(manager);
-    let Ok(sessions) = manager.GetSessions() else {
-        return (Vec::new(), Vec::new());
+/// Starts reading the sessions `manager` has now, and returns them with
+/// the ids they were given, for commands to find them by.
+///
+/// What each session plays is asked for without waiting (see [`ask`]), so
+/// this returns at once, and what arrives is put together in `reads`. A
+/// session whose state cannot be read is left out, as one that does not
+/// answer is until it does.
+pub(super) fn start(
+    manager: &Manager,
+    ids: &mut Ids,
+    reads: &Reads,
+    tx: &Sender<Signal>,
+) -> Listed {
+    let current = manager.GetCurrentSession().ok();
+    let current_app = current.as_ref().and_then(app_of);
+    let sessions: Vec<Session> = match manager.GetSessions() {
+        Ok(sessions) => (&sessions).into_iter().collect(),
+        Err(_) => Vec::new(),
     };
-    let sessions: Vec<Session> = (&sessions).into_iter().collect();
     // A session whose application cannot be told still gets an id, as one
     // of the sessions of no application.
-    let names: Vec<String> = (sessions.iter())
-        .map(|session| {
-            session
-                .SourceAppUserModelId()
-                .unwrap_or_default()
-                .to_string_lossy()
-        })
+    let names: Vec<String> = sessions
+        .iter()
+        .map(|session| app_of(session).unwrap_or_default())
         .collect();
     let given = ids.assign(&names);
-    let mut read = Vec::new();
+    let mut listings = Vec::new();
     let mut listed = Vec::new();
-    let mut texts = Vec::new();
     for ((session, app), id) in sessions.into_iter().zip(names).zip(given) {
-        if let Ok(now) = session_of(&session, id) {
-            let text = (now.title.clone(), now.artist.clone());
-            texts.push(Listing { app, text });
-            read.push(now);
+        if let Ok(listing) = listing_of(&session, id, app) {
+            listings.push(listing);
             listed.push((id, session));
         }
     }
-    if let Some(current) = current_of(&texts, current.as_ref()) {
-        read[current].current = true;
-    }
-    (read, listed)
-}
-
-/// What the system says of its current session, if it has one.
-fn current_session(manager: &Manager) -> Option<Current> {
-    let session = manager.GetCurrentSession().ok()?;
-    let app = session.SourceAppUserModelId().ok()?.to_string_lossy();
-    let text = || -> windows::core::Result<(String, String)> {
-        let properties = session.TryGetMediaPropertiesAsync()?.get()?;
-        Ok((
-            properties.Title()?.to_string_lossy(),
-            properties.Artist()?.to_string_lossy(),
-        ))
+    let read = {
+        let mut reads = reads.lock().unwrap_or_else(PoisonError::into_inner);
+        reads.begin(listings, current_app)
     };
-    Some(Current {
-        app,
-        text: text().ok(),
-    })
+    for (id, session) in &listed {
+        ask(session, read, MediaAsked::Session(*id), reads, tx);
+    }
+    if let Some(current) = &current {
+        ask(current, read, MediaAsked::Current, reads, tx);
+    }
+    listed
 }
 
-/// What `session`, which has `id`, plays and takes. It is not marked
-/// current: the manager hands out a new object for a session each time it
-/// is asked, so sessions cannot be told apart by identity, and which one is
-/// current is worked out from the whole list, by [`current_of`].
-fn session_of(session: &Session, id: MediaSessionId) -> windows::core::Result<MediaSession> {
-    let properties = session.TryGetMediaPropertiesAsync()?.get()?;
+/// The user model id of the application of `session`.
+fn app_of(session: &Session) -> Option<String> {
+    Some(session.SourceAppUserModelId().ok()?.to_string_lossy())
+}
+
+/// What `session`, which has `id` and belongs to `app`, is doing and
+/// takes. Not what it plays: that is asked for apart, as the application
+/// may not answer.
+fn listing_of(
+    session: &Session,
+    id: MediaSessionId,
+    app: String,
+) -> windows::core::Result<MediaListing> {
     let info = session.GetPlaybackInfo()?;
-    let playing = info.PlaybackStatus()? == Status::Playing;
+    let status = info.PlaybackStatus()?;
+    let playing = status == Status::Playing;
     let controls = info.Controls()?;
-    Ok(MediaSession {
+    Ok(MediaListing {
         id,
-        artist: properties.Artist()?.to_string_lossy(),
-        title: properties.Title()?.to_string_lossy(),
-        playback: match info.PlaybackStatus()? {
+        app,
+        playback: match status {
             Status::Playing => MediaPlayback::Playing,
             Status::Paused => MediaPlayback::Paused,
             _ => MediaPlayback::Stopped,
         },
-        current: false,
-
         controls: MediaControls {
             next: controls.IsNextEnabled()?,
             previous: controls.IsPreviousEnabled()?,
