@@ -416,8 +416,8 @@ refresh. The one-second `Tick` is for the clock and the machine readings.
 
 - `active_workspace` -- 0-indexed active workspace on this monitor
 - `workspace_count` -- number of workspaces on the monitor
-- `layout` -- layout of the active workspace, shown as "BSP", "VStack" or
-  "3Col"
+- `layout` -- layout of the active workspace, shown as "BSP", "VStack", "3Col", "Cols" or
+  "Rows"
 - `monocle` -- whether monocle mode is active
 - `focused_window` -- `WindowId` of the focused window (`None` on non-focused monitors)
 - `update_text` -- update notification string (empty if up to date)
@@ -749,8 +749,8 @@ monitor's bar the way the user does, left to right where the pointer shows
 the hand, and presses or turns the wheel only over one of them, with nothing
 in front of the bar there. A click on label 2 goes to workspace 2 and one on
 label 1 comes back, and a notch of the wheel down steps to workspace 2 and
-one up steps back, as `debug state` shows. Three clicks on the layout widget
-go round the three layouts, read from the widget's width, since
+one up steps back, as `debug state` shows. Two clicks on the layout widget
+go to the second and third layouts, read from the widget's width, since
 `debug state` does not show layouts. It checks the setting above before it
 turns the wheel, and once a click or a turn ends, or fails half way, the
 button is up and the pointer is back where it was. Its `bar.toml` has

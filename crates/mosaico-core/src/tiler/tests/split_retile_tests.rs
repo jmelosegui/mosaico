@@ -86,6 +86,8 @@ fn a_retile_puts_back_the_splits_of_the_layouts_off_screen_too() {
     move_splits_on(&mut h, 0, &[0.25]);
     h.action(Action::CycleLayout);
     h.action(Action::CycleLayout);
+    h.action(Action::CycleLayout);
+    h.action(Action::CycleLayout);
 
     // Act
     h.action(Action::Retile);

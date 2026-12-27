@@ -15,7 +15,7 @@
 
 ---@class mosaico.Workspace
 ---@field index integer Counted from 1.
----@field layout "bsp"|"vertical-stack"|"three-column"
+---@field layout "bsp"|"vertical-stack"|"three-column"|"columns"|"rows"
 ---@field monocle boolean
 ---@field windows integer[] Tiled windows, in layout order.
 ---@field floating integer[]
@@ -101,7 +101,7 @@ function mosaico.show(monitor, workspace) end
 
 ---@param monitor integer
 ---@param workspace integer Counted from 1.
----@param layout "bsp"|"vertical-stack"|"three-column"
+---@param layout "bsp"|"vertical-stack"|"three-column"|"columns"|"rows"
 ---@return true? done, string? why
 function mosaico.layout(monitor, workspace, layout) end
 

@@ -142,3 +142,7 @@ mod bar_tests;
 #[cfg(test)]
 #[path = "tests/drag_resize_unknown_tests.rs"]
 mod unknown_tests;
+
+#[cfg(test)]
+#[path = "tests/rows_columns_tests.rs"]
+mod rows_columns_tests;

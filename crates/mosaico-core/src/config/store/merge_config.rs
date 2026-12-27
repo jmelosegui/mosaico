@@ -25,7 +25,7 @@ mode = "per-monitor"
 wrap = false
 
 # Per-workspace layout overrides (workspace number 1-8).
-# Available layouts: "bsp", "vertical-stack", "three-column".
+# Available layouts: "bsp", "vertical-stack", "three-column", "columns", "rows".
 # [workspaces.layouts]
 # 1 = "vertical-stack"
 # 3 = "three-column"

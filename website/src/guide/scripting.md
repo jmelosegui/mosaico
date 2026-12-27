@@ -114,7 +114,7 @@ monocle, windows, floating }`.
 | `mosaico.float(window [, on])` | Floats a window, or tiles it again with `false` |
 | `mosaico.close(window)` | Asks a window to close |
 | `mosaico.show(monitor, workspace)` | Shows a workspace on a monitor |
-| `mosaico.layout(monitor, workspace, layout)` | Sets a workspace's layout: `"bsp"`, `"vertical-stack"` or `"three-column"` |
+| `mosaico.layout(monitor, workspace, layout)` | Sets a workspace's layout: `"bsp"`, `"vertical-stack"`, `"three-column"`, `"columns"` or `"rows"` |
 | `mosaico.monocle(monitor [, on])` | Turns monocle on or off on the workspace a monitor shows |
 
 ### Events and timers

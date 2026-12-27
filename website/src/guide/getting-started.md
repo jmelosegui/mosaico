@@ -44,7 +44,7 @@ The default keybindings use vim-style motions:
 | `Alt + Shift + H/J/K/L` | Move or swap the focused window |
 | `Alt + 1` .. `Alt + 8` | Switch to workspace 1-8 |
 | `Alt + Shift + 1` .. `Alt + Shift + 8` | Send focused window to workspace 1-8 |
-| `Alt + N` | Cycle layout (BSP / VerticalStack / ThreeColumn) |
+| `Alt + N` | Cycle layout (BSP / VerticalStack / ThreeColumn / Columns / Rows) |
 | `Alt + T` | Toggle monocle (full-screen) mode |
 | `Alt + M` | Minimize the focused window |
 | `Alt + Q` | Close the focused window |

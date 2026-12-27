@@ -158,7 +158,7 @@ fn an_order_that_makes_no_sense_is_not_sent() {
     assert_eq!(
         world.out(),
         "nil\texpected a workspace number, counted from 1\n\
-         nil\tunknown layout `spiral`; use bsp, vertical-stack or three-column\n\
+         nil\tunknown layout `spiral`; use bsp, vertical-stack, three-column, columns or rows\n\
          nil\texpected a window id\n"
     );
     assert!(world.sent().is_empty());
@@ -184,4 +184,33 @@ fn a_refusal_or_a_missing_daemon_returns_nil_and_why() {
         world.out(),
         "nil\tno such window\nnil\tmosaico is not running\n"
     );
+}
+
+#[test]
+fn a_script_can_set_a_workspace_to_rows_or_columns() {
+    // Arrange
+    let world = World::new();
+
+    // Act
+    world.run(
+        r#"
+        mosaico.layout(10, 1, "rows")
+        mosaico.layout(10, 2, "columns")
+        "#,
+    );
+
+    // Assert
+    let layouts: Vec<(usize, LayoutKind)> = world
+        .sent()
+        .into_iter()
+        .filter_map(|c| match c {
+            Command::Order {
+                order: Order::Layout {
+                    workspace, layout, ..
+                },
+            } => Some((workspace, layout)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(layouts, [(0, LayoutKind::Rows), (1, LayoutKind::Columns)]);
 }

@@ -49,6 +49,11 @@ pub struct SplitRatios {
     /// The heights of the windows of the left column of the three columns,
     /// and of the right one.
     pub(super) columns: [Heights; 2],
+    /// The heights of the windows of the rows.
+    pub(super) rows: Heights,
+    /// The widths of the windows of the columns, kept as heights are: shares
+    /// of the line without its gaps.
+    pub(super) line: Heights,
 }
 
 impl SplitRatios {
@@ -57,6 +62,7 @@ impl SplitRatios {
     pub fn ratio(&self, kind: LayoutKind, split: usize) -> Option<f64> {
         match kind {
             LayoutKind::Bsp => self.bsp.get(split).copied().flatten(),
+            LayoutKind::Rows | LayoutKind::Columns => None,
             LayoutKind::VerticalStack => self.vertical_stack.filter(|_| split == 0),
             LayoutKind::ThreeColumn => self.three_column.filter(|_| split == 0),
         }
@@ -101,6 +107,8 @@ impl SplitRatios {
         match (kind, window.checked_sub(1)) {
             (LayoutKind::VerticalStack, Some(_)) => Some(&self.stack),
             (LayoutKind::ThreeColumn, Some(side)) => Some(&self.columns[side % 2]),
+            (LayoutKind::Rows, _) => Some(&self.rows),
+            (LayoutKind::Columns, _) => Some(&self.line),
             _ => None,
         }
     }
@@ -110,6 +118,8 @@ impl SplitRatios {
         match (kind, window.checked_sub(1)) {
             (LayoutKind::VerticalStack, Some(_)) => self.stack = heights,
             (LayoutKind::ThreeColumn, Some(side)) => self.columns[side % 2] = heights,
+            (LayoutKind::Rows, _) => self.rows = heights,
+            (LayoutKind::Columns, _) => self.line = heights,
             _ => {}
         }
     }

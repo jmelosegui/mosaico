@@ -147,3 +147,6 @@ impl Config {
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod layout_names_tests;

@@ -84,6 +84,7 @@ pub(super) fn limits(
     len: i32,
 ) -> Option<(i32, i32)> {
     match kind {
+        LayoutKind::Rows | LayoutKind::Columns => None,
         LayoutKind::Bsp => {
             let horizontal = split.is_multiple_of(2);
             let [first, rest @ ..] = mins.get(split..)? else {

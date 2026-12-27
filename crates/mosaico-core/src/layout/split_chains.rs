@@ -26,6 +26,8 @@ pub(crate) struct OwnSplits {
     bsp: Option<f64>,
     stack: Option<f64>,
     column: Option<f64>,
+    row: Option<f64>,
+    across: Option<f64>,
 }
 
 impl SplitRatios {
@@ -38,6 +40,8 @@ impl SplitRatios {
         if count > 0 {
             self.stack.join(index.saturating_sub(1));
         }
+        self.rows.join(index);
+        self.line.join(index);
         match index.checked_sub(1) {
             Some(side) if side + 1 >= count => self.columns[side % 2].join(side / 2),
             None if count < 2 => {}
@@ -53,6 +57,10 @@ impl SplitRatios {
         if count > 1 {
             self.stack.leave(index.saturating_sub(1));
         }
+        if count > 1 {
+            self.rows.leave(index);
+            self.line.leave(index);
+        }
         match index.checked_sub(1) {
             Some(side) if side + 2 >= count => self.columns[side % 2].leave(side / 2),
             _ => self.columns = Default::default(),
@@ -67,6 +75,8 @@ impl SplitRatios {
         self.bsp.fill(None);
         (self.vertical_stack, self.three_column) = (None, None);
         self.stack = Default::default();
+        self.rows = Default::default();
+        self.line = Default::default();
         self.columns = Default::default();
     }
 
@@ -77,6 +87,8 @@ impl SplitRatios {
             bsp: self.bsp.get(index).copied().flatten(),
             stack: side.and_then(|side| self.stack.share(side)),
             column: side.and_then(|side| self.columns[side % 2].share(side / 2)),
+            row: self.rows.share(index),
+            across: self.line.share(index),
         }
     }
 
@@ -100,6 +112,12 @@ impl SplitRatios {
         };
         let shares: Vec<(usize, f64)> = back.iter().filter_map(stack).collect();
         self.stack.restore(&shares, count.saturating_sub(1));
+        let line = |pick: fn(&OwnSplits) -> Option<f64>| -> Vec<(usize, f64)> {
+            let share = |&(index, _, own): &(usize, usize, OwnSplits)| Some((index, pick(&own)?));
+            back.iter().filter_map(share).collect()
+        };
+        self.rows.restore(&line(|own| own.row), count);
+        self.line.restore(&line(|own| own.across), count);
         let side = |window: usize| window.checked_sub(1).map(|at| at % 2);
         if back.iter().any(|&(index, was, _)| side(index) != side(was)) {
             self.columns = Default::default();

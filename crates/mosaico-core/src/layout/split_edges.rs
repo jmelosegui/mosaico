@@ -12,7 +12,9 @@
 //! master stays centered, so both its edges follow either one. Down a stack
 //! or a side column, a window borders the split above it with its top edge,
 //! unless it is the first there, and its own with its bottom edge, unless it
-//! is the last. Every other edge, an outer edge of the area, borders none.
+//! is the last. In the rows and the columns every window
+//! is in one such line: the rows use their top and bottom edges, the columns
+//! their left and right ones. Every other edge, an outer edge of the area, borders none.
 
 use crate::LayoutKind;
 
@@ -62,6 +64,7 @@ pub(super) fn border(
     }
     match kind {
         LayoutKind::Bsp => chain_border(count, index, side),
+        LayoutKind::Rows | LayoutKind::Columns => line_border(kind, count, index, side),
         LayoutKind::ThreeColumn if count > 2 => columns_border(count, index, side),
         LayoutKind::VerticalStack | LayoutKind::ThreeColumn => stack_border(count, index, side),
     }
@@ -116,6 +119,30 @@ fn columns_border(count: usize, index: usize, side: Side) -> Option<(usize, Bord
         _ => return None,
     };
     Some(border)
+}
+
+/// The split the `side` edge of window `index` of `count` borders in the
+/// rows, or in the columns, and how: the one between a window and the next,
+/// whose first window is window `k` for split `k`. The rows border it with
+/// their top and bottom edges, and the columns with their left and right
+/// ones; every other edge is an outer one.
+fn line_border(
+    kind: LayoutKind,
+    count: usize,
+    index: usize,
+    side: Side,
+) -> Option<(usize, Border)> {
+    let (near, far) = match kind {
+        LayoutKind::Rows => (Side::Top, Side::Bottom),
+        _ => (Side::Left, Side::Right),
+    };
+    if side == near && index > 0 {
+        Some((index - 1, Border::Below))
+    } else if side == far && index + 1 < count {
+        Some((index, Border::Above))
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]

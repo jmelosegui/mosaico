@@ -203,3 +203,21 @@ mod bar {
         assert!(find_bar("layout.gap").is_none());
     }
 }
+
+#[test]
+fn the_layout_settings_offer_rows_and_columns() {
+    for key in ["layout.default", "workspaces.layouts.1"] {
+        // Arrange / Act
+        let setting = find(key).unwrap();
+
+        // Assert
+        let SettingKind::Choice(options) = setting.kind else {
+            panic!("{key} is not a choice");
+        };
+        let names: Vec<&str> = options.iter().map(|(name, _)| *name).collect();
+        assert!(
+            names.contains(&"rows") && names.contains(&"columns"),
+            "{key}"
+        );
+    }
+}

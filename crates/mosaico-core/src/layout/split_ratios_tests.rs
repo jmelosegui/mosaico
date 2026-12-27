@@ -51,6 +51,7 @@ fn splits_the_user_never_moved_follow_the_configured_ratio() {
             LayoutKind::ThreeColumn => {
                 ThreeColumnLayout { gap: 8, ratio: 0.6 }.apply(&windows, &AREA)
             }
+            LayoutKind::Rows | LayoutKind::Columns => unreachable!("not one of the three above"),
         };
         assert_eq!(laid_out, expected, "{kind:?}");
     }

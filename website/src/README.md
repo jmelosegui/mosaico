@@ -5,15 +5,16 @@ A cross-platform tiling window manager, written in Rust.
 <img alt="Mosaico screenshot" src="https://github.com/user-attachments/assets/13b02a9c-cbd5-4fc7-9498-f3399556fc7d" />
 
 Mosaico automatically arranges your windows into a non-overlapping tiled
-layout. It ships three tiling algorithms (BSP, VerticalStack, ThreeColumn)
+layout. It ships five tiling algorithms (BSP, VerticalStack, ThreeColumn, Columns,
+Rows)
 that you can cycle per workspace at runtime, runs as a lightweight
 background daemon, and is controlled entirely from the command line or
 via global keyboard shortcuts.
 
 ## Features
 
-- **Automatic tiling with three algorithms** -- BSP (default),
-  VerticalStack, and ThreeColumn. Cycle on the fly with `Alt + N` or
+- **Automatic tiling with five algorithms** -- BSP (default),
+  VerticalStack, ThreeColumn, Columns, and Rows. Cycle on the fly with `Alt + N` or
   pin a layout per workspace.
 - **Vim-style navigation** -- focus and move windows with `Alt + H/J/K/L`.
 - **Workspaces** -- up to 8 workspaces, switching either per-monitor

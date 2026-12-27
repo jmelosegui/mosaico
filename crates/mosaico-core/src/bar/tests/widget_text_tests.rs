@@ -247,3 +247,20 @@ fn a_widget_with_no_text_shows_only_its_icon() {
     // Assert
     assert_eq!(label, "C");
 }
+
+#[test]
+fn the_layout_widget_names_rows_and_columns() {
+    for (layout, name) in [(LayoutKind::Rows, "Rows"), (LayoutKind::Columns, "Cols")] {
+        // Arrange
+        let state = BarState {
+            layout,
+            ..BarState::default()
+        };
+
+        // Act
+        let label = label_of(r#"{ type = "layout" }"#, &state, &FakeSystem::default());
+
+        // Assert
+        assert_eq!(label, name);
+    }
+}

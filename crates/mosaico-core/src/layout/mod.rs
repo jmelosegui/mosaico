@@ -5,6 +5,7 @@ mod min_column;
 mod min_limits;
 mod min_size;
 mod ratio_at;
+mod rows;
 mod split_apply;
 mod split_chains;
 mod split_changes;
@@ -23,6 +24,7 @@ use crate::{Rect, WindowId};
 
 pub use bsp::BspLayout;
 pub use min_size::MinSize;
+pub use rows::{ColumnsLayout, RowsLayout};
 pub(crate) use split_chains::OwnSplits;
 pub(crate) use split_changes::changes;
 pub use split_ratios::{MAX_SPLIT_RATIO, MIN_SPLIT_RATIO, SplitRatios};
@@ -43,6 +45,10 @@ pub enum LayoutKind {
     VerticalStack,
     /// Master pane in the center, stacks on both sides.
     ThreeColumn,
+    /// Windows stacked top to bottom, each the full width of the work area.
+    Rows,
+    /// Windows side by side, each the full height of the work area.
+    Columns,
 }
 
 impl LayoutKind {
@@ -51,7 +57,9 @@ impl LayoutKind {
         match self {
             Self::Bsp => Self::VerticalStack,
             Self::VerticalStack => Self::ThreeColumn,
-            Self::ThreeColumn => Self::Bsp,
+            Self::ThreeColumn => Self::Columns,
+            Self::Columns => Self::Rows,
+            Self::Rows => Self::Bsp,
         }
     }
 
@@ -59,9 +67,11 @@ impl LayoutKind {
     /// [`next`](Self::next).
     pub fn prev(self) -> Self {
         match self {
-            Self::Bsp => Self::ThreeColumn,
+            Self::Bsp => Self::Rows,
             Self::VerticalStack => Self::Bsp,
             Self::ThreeColumn => Self::VerticalStack,
+            Self::Columns => Self::ThreeColumn,
+            Self::Rows => Self::Columns,
         }
     }
 
@@ -71,6 +81,8 @@ impl LayoutKind {
             Self::Bsp => "BSP",
             Self::VerticalStack => "VStack",
             Self::ThreeColumn => "3Col",
+            Self::Rows => "Rows",
+            Self::Columns => "Cols",
         }
     }
 
@@ -120,3 +132,9 @@ mod stack_reference;
 #[cfg(test)]
 #[path = "stack_layout_tests.rs"]
 mod stack_layout_tests;
+
+#[cfg(test)]
+mod rows_columns_tests;
+
+#[cfg(test)]
+mod rows_columns_resize_tests;

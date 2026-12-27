@@ -45,6 +45,8 @@ fn cycling_layouts_finds_each_layouts_own_splits_again() {
     h.action(Action::CycleLayout);
     let columns = h.rect_of(1).width;
     h.action(Action::CycleLayout);
+    h.action(Action::CycleLayout);
+    h.action(Action::CycleLayout);
     let bsp = h.rect_of(1).width;
     h.action(Action::CycleLayout);
     let stack = h.rect_of(1).width;

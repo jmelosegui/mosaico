@@ -1,5 +1,6 @@
 //! The heights of the windows of a column the user resized: the stack of
-//! the vertical stack, or a side column of the three columns.
+//! the vertical stack, a side column of the three columns, or the windows of
+//! the rows or, as widths along the other axis, of the columns.
 //!
 //! A column nobody resized keeps none, and its windows share it equally,
 //! as columns always did. A resized one gives each of its windows a share

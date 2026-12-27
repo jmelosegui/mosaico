@@ -25,7 +25,7 @@ ratio = 0.5
 # "hide": fully hidden, removes its taskbar icon.
 # "minimize": minimized, keeps its taskbar icon.
 hiding = "cloak"
-# Default layout algorithm: "bsp", "vertical-stack", or "three-column".
+# Default layout algorithm: "bsp", "vertical-stack", "three-column", "columns", or "rows".
 default = "bsp"
 
 [workspaces]
@@ -39,7 +39,7 @@ mode = "per-monitor"
 wrap = false
 
 # Per-workspace layout overrides (workspace number 1-8).
-# Available layouts: "bsp", "vertical-stack", "three-column".
+# Available layouts: "bsp", "vertical-stack", "three-column", "columns", "rows".
 # Workspaces without an entry use the [layout] default above.
 # [workspaces.layouts]
 # 1 = "vertical-stack"

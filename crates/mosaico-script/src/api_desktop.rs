@@ -151,8 +151,9 @@ fn layout(value: &Value) -> Result<LayoutKind, String> {
         .as_string()
         .map(|s| s.to_string_lossy())
         .ok_or("expected a layout name")?;
-    serde_json::from_value(serde_json::Value::String(name.clone()))
-        .map_err(|_| format!("unknown layout `{name}`; use bsp, vertical-stack or three-column"))
+    serde_json::from_value(serde_json::Value::String(name.clone())).map_err(|_| {
+        format!("unknown layout `{name}`; use bsp, vertical-stack, three-column, columns or rows")
+    })
 }
 
 /// Whether `window` passes `filter`: equal `class`, `monitor`,

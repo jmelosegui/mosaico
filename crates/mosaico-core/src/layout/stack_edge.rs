@@ -9,16 +9,18 @@
 //! than [`MIN_SPLIT_RATIO`] of an equal share of the column, which every
 //! window always keeps, so the edge never moves against the drag.
 
-use crate::LayoutKind;
+use crate::{LayoutKind, Rect};
 
 use super::Tiles;
 use super::heights::Heights;
+use super::rows::transposed;
 
 /// The windows, top down, of the column window `index` of `count` is in: the
 /// stack of the vertical stack, or the side column of the three columns.
 pub(super) fn column_of(kind: LayoutKind, count: usize, index: usize) -> Vec<usize> {
     match kind {
         LayoutKind::ThreeColumn if count > 2 => (2 - index % 2..count).step_by(2).collect(),
+        LayoutKind::Rows | LayoutKind::Columns => (0..count).collect(),
         _ => (1..count).collect(),
     }
 }
@@ -34,6 +36,15 @@ pub(super) fn stack_edge(tiles: Tiles<'_>, first: usize, bottom: i32) -> Option<
         splits,
         mins,
     } = tiles;
+    // The columns are the rows turned a quarter, and are worked out so.
+    let sideways = kind == LayoutKind::Columns;
+    let turned: Vec<Rect>;
+    let slots = if sideways {
+        turned = slots.iter().map(|&slot| transposed(slot)).collect();
+        &turned[..]
+    } else {
+        slots
+    };
     let column = column_of(kind, slots.len(), first);
     let place = column.iter().position(|&i| i == first)?;
     let last = *column.last().filter(|&&last| last != first)?;
@@ -59,7 +70,7 @@ pub(super) fn stack_edge(tiles: Tiles<'_>, first: usize, bottom: i32) -> Option<
     };
     let dropped = share(bottom - top - gaps(place));
     // The two windows beside the edge keep their minimum heights.
-    let least = |i: usize| share(mins.get(column[i]).map_or(0, |m| m.along(false)));
+    let least = |i: usize| share(mins.get(column[i]).map_or(0, |m| m.along(sideways)));
     let above = place.checked_sub(1).map_or(0.0, |i| ends[i]);
     let below = ends.get(place + 1).copied().unwrap_or(1.0);
     let (from, to) = (above + least(place), below - least(place + 1));
