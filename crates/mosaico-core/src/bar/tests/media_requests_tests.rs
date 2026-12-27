@@ -96,7 +96,7 @@ fn a_late_answer_for_the_current_session_after_it_changed_is_discarded_and_asked
     let first = read.list(listed(), Some("browser".into()), MediaChange::Sessions);
     reply(&mut read, &first, session(1), "Tab one", "A");
     reply(&mut read, &first, session(2), "Tab two", "B");
-    let again = read.list(listed(), Some("browser".into()), MediaChange::Session);
+    let again = read.list(listed(), Some("browser".into()), MediaChange::Current);
     assert!(!asked(&again).contains(&MediaAsked::Current));
 
     // Act

@@ -39,9 +39,7 @@ pub(super) fn ask_all(
         };
         match session {
             Some(session) => ask(&session, ticket, reads, tx),
-            None => {
-                give(reads, ticket, None);
-            }
+            None => fail(reads, ticket, tx),
         }
     }
 }
@@ -66,7 +64,7 @@ fn ask(session: &Session, ticket: MediaTicket, reads: &Reads, tx: &Sender<Signal
         .and_then(|operation| operation.SetCompleted(&handler));
     if let Err(e) = started {
         mosaico_core::log_debug!("the media session would not say what it plays: {e}");
-        give(reads, ticket, None);
+        fail(reads, ticket, tx);
     }
 }
 
@@ -83,3 +81,13 @@ fn text_of(properties: &Properties) -> Option<(String, String)> {
         properties.Artist().ok()?.to_string_lossy(),
     ))
 }
+
+/// Answers `ticket` as if the application had no text to give, because
+/// its request could not be started.
+pub(super) fn fail(reads: &Reads, ticket: MediaTicket, _tx: &Sender<Signal>) {
+    give(reads, ticket, None);
+}
+
+#[cfg(test)]
+#[path = "media_ask_tests.rs"]
+mod tests;

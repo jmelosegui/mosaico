@@ -34,7 +34,7 @@ impl Active {
         let sessions_token =
             manager.SessionsChanged(&TypedEventHandler::new(signal(tx, Signal::Sessions)))?;
         let current_token =
-            manager.CurrentSessionChanged(&TypedEventHandler::new(signal(tx, Signal::Session)))?;
+            manager.CurrentSessionChanged(&TypedEventHandler::new(signal(tx, Signal::Current)))?;
         Ok(Self {
             manager,
             sessions_token,
@@ -94,10 +94,10 @@ pub(super) fn watch(
                 let due = reads.lock().unwrap_or_else(PoisonError::into_inner).due();
                 ask_all(due, &active.manager, &active.listed, &reads, tx);
             } else {
-                let change = if signal == Signal::Sessions {
-                    MediaChange::Sessions
-                } else {
-                    MediaChange::Session
+                let change = match signal {
+                    Signal::Sessions => MediaChange::Sessions,
+                    Signal::Current => MediaChange::Current,
+                    _ => MediaChange::Session,
                 };
                 active.listed = start(&active.manager, &mut ids, change, &reads, tx);
             }

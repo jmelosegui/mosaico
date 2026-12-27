@@ -163,7 +163,9 @@ enum Signal {
     /// A request the thread started was answered, so what was found may
     /// have more to say.
     Answered,
-    /// The current session, or what a session plays, changed.
+    /// The system takes another session as the current one.
+    Current,
+    /// What a session plays, or how, changed.
     Session,
     /// A command for a session.
     Command(MediaSessionId, MediaCommand),
@@ -195,7 +197,7 @@ fn next(
             Signal::Command(..) => {}
             Signal::Sessions => signal = Signal::Sessions,
             Signal::Session if signal == Signal::Answered => signal = Signal::Session,
-            Signal::Session | Signal::Answered => {}
+            Signal::Session | Signal::Current | Signal::Answered => {}
             Signal::Stop => return None,
         }
     }
@@ -241,3 +243,7 @@ mod watch_tests;
 #[cfg(test)]
 #[path = "media_answered_tests.rs"]
 mod answered_tests;
+
+#[cfg(test)]
+#[path = "media_signal_tests.rs"]
+mod signal_tests;

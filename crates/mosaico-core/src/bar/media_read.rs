@@ -247,3 +247,7 @@ mod tests;
 #[cfg(test)]
 #[path = "tests/media_requests_tests.rs"]
 mod requests_tests;
+
+#[cfg(test)]
+#[path = "tests/media_current_request_tests.rs"]
+mod current_request_tests;

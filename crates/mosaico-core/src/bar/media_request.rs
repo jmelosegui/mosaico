@@ -8,7 +8,9 @@ pub enum MediaChange {
     /// Sessions came or went, so every session is numbered anew. The
     /// current session may have changed too.
     Sessions,
-    /// The current session, or what a session plays, changed.
+    /// The platform takes another session as the current one.
+    Current,
+    /// What a session plays, or how, changed.
     Session,
 }
 
