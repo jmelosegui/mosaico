@@ -84,7 +84,8 @@ Directions parse from and serialize to lowercase strings: `"left"`, `"right"`,
 focused monitor, every monitor in global mode, the way `workspace_after()`
 says: past the last workspace a step goes back to the first, and before the
 first to the last, with `[workspaces] wrap = true`; without it, a step at
-either end does nothing. They have no default hotkey; bind them in
+either end does nothing. They have no default hotkey; bind them in the settings
+app (its Keybindings page lists every action, bound or not) or in
 `keybindings.toml`.
 
 ### Horizontal vs Vertical Behavior

@@ -318,6 +318,8 @@ Each task is one pull request, stacked on the one before.
 - [x] Actions and Applications as tabs of the Keybindings page
 - [x] `keybindings.toml` hot-reloaded, so a saved shortcut works at once
 - [x] Application editor: shortcut line, Set shortcut, help, path only when focusing
+- [x] Every action a key can run has a row on the Actions tab, on no key until
+      given one, which adds its entry to the file on Apply (#321)
 
 ### 38.7 Documentation and verification
 

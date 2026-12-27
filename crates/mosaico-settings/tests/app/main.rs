@@ -15,6 +15,7 @@ mod general;
 mod keybindings;
 mod keybindings_apps;
 mod keybindings_taken;
+mod keybindings_unbound;
 mod layout;
 mod mouse;
 mod prefs;

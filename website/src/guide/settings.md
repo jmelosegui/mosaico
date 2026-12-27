@@ -221,7 +221,12 @@ Edits `keybindings.toml`, in two tabs: **Actions** for the actions of mosaico
 and **Applications** for the programs a shortcut starts.
 
 On **Actions**, the hotkeys are grouped as Focus, Move, Workspaces, Windows and
-layout, and Mosaico. The actions are fixed; only their shortcuts change. Each
+layout, and Mosaico. The actions are fixed; only their shortcuts change, and every
+action a key can run has a row, including the ones that ship with no shortcut
+(`cycle-layout-prev`, `goto-workspace-next`, the `media-*` actions) and any the
+file has no entry for: they show on no key, with **Set shortcut**. (One with a
+default shortcut that the file lost gets it back the next time the daemon
+starts, unless you give it another.) Each
 row shows the action, its id in `keybindings.toml` and its shortcut as keycaps.
 **Filter by action or key** narrows the list, and **Restore defaults** puts
 every action back on its default shortcut, adding the ones the file lost.
@@ -244,7 +249,10 @@ action, the command and the keys, so `alt+j` or `float` narrows the list.
 
 Applying changes only the keys you edited: comments, blank lines, the order
 and the line endings of `keybindings.toml` are kept. The daemon picks the new
-keys up at once, as it does when you edit the file by hand.
+keys up at once, as it does when you edit the file by hand. Giving a key to an
+action the file has no entry for adds a `[[keybinding]]` entry at the end of
+the file on **Apply**; leaving it on no key again before then, or **Revert**,
+writes nothing.
 
 The **Applications** tab lists the shortcuts that start a program
 (see [Launching Applications](keybindings.md#launching-applications)).

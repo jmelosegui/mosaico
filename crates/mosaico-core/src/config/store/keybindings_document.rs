@@ -29,6 +29,9 @@ pub struct KeybindingsDocument {
     original: String,
     doc: DocumentMut,
     dirty: bool,
+    /// The text that closed the file when a binding was added after it:
+    /// the position of the binding it now stands before, and the text.
+    closing: Option<(usize, String)>,
 }
 
 impl ConfigStore {
@@ -62,6 +65,7 @@ impl KeybindingsDocument {
             original,
             doc,
             dirty: false,
+            closing: None,
         })
     }
 
@@ -120,7 +124,13 @@ impl KeybindingsDocument {
     }
 
     /// Adds a binding of `action` to `key` with `modifiers`, after the
-    /// others.
+    /// others and after any comment that closes the file, so what the
+    /// user wrote stays where it was, byte for byte, and the new entry is
+    /// set apart by a blank line. Nothing is written until
+    /// [`save`](Self::save), and [`remove`](Self::remove) with the index
+    /// it was added at takes it out again, leaving the text as it was.
+    /// Another binding of the same action is not looked for: the caller
+    /// decides whether an action has more than one key.
     ///
     /// # Errors
     ///
@@ -128,15 +138,22 @@ impl KeybindingsDocument {
     /// bindings are not written as tables. The file is left as it was.
     pub fn add(&mut self, action: Action, key: &str, modifiers: &[Modifier]) -> Result<()> {
         let combo = combo(key, modifiers)?;
+        // What closes the file belongs before the new entry.
+        let closing = self.doc.trailing().as_str().unwrap_or_default().to_owned();
         let bindings = self.bindings_mut()?;
         let mut table = Table::new();
         table.insert("action", Item::Value(action.to_string().into()));
         table.insert("key", Item::Value(combo.key.to_string().into()));
         table.insert("modifiers", Item::Value(modifier_list(modifiers).into()));
-        if !bindings.is_empty() {
-            table.decor_mut().set_prefix("\n");
+        if !bindings.is_empty() || !closing.is_empty() {
+            table.decor_mut().set_prefix(format!("{closing}\n"));
         }
+        let at = bindings.len();
         bindings.push(table);
+        if !closing.is_empty() {
+            self.closing = Some((at, closing));
+        }
+        self.doc.set_trailing("");
         self.dirty = true;
         Ok(())
     }
@@ -149,11 +166,32 @@ impl KeybindingsDocument {
     /// bindings are not written as tables.
     pub fn remove(&mut self, index: usize) -> Result<()> {
         let path = self.path.clone();
+        let mut handed = None;
+        if let Some((at, text)) = self.closing.take() {
+            match index.cmp(&at) {
+                std::cmp::Ordering::Less => self.closing = Some((at - 1, text)),
+                std::cmp::Ordering::Equal => handed = Some(text),
+                std::cmp::Ordering::Greater => self.closing = Some((at, text)),
+            }
+        }
         let bindings = self.bindings_mut()?;
         if index >= bindings.len() {
+            self.closing = self.closing.take().or(handed.map(|t| (index, t)));
             return Err(file_error(&path, format_args!("no binding {index}")));
         }
         bindings.remove(index);
+        if let Some(text) = handed {
+            // The text that closed the file goes back where it was.
+            match bindings.get_mut(index) {
+                Some(next) => {
+                    next.decor_mut().set_prefix(format!("{text}\n"));
+                    self.closing = Some((index, text));
+                }
+                None => {
+                    self.doc.set_trailing(text);
+                }
+            }
+        }
         self.dirty = true;
         Ok(())
     }
@@ -190,6 +228,7 @@ impl KeybindingsDocument {
             .map_err(|e| file_error(&self.path, e))?;
         self.original = written;
         self.dirty = false;
+        self.closing = None;
         Ok(())
     }
 

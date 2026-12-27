@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::bar::MediaCommand;
 
+#[path = "action_all.rs"]
+mod all;
 #[path = "action_names.rs"]
 mod names;
 #[path = "action_origin.rs"]
@@ -155,3 +157,7 @@ impl From<Action> for String {
 #[cfg(test)]
 #[path = "action_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "action_all_tests.rs"]
+mod all_tests;
