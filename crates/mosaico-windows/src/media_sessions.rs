@@ -5,7 +5,7 @@ use std::sync::PoisonError;
 use std::sync::mpsc::Sender;
 
 use mosaico_core::bar::{
-    MediaAsked, MediaCommand, MediaControls, MediaListing, MediaPlayback, MediaSessionId,
+    MediaChange, MediaCommand, MediaControls, MediaListing, MediaPlayback, MediaSessionId,
 };
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
@@ -15,7 +15,7 @@ use windows::Media::Control::{
 };
 
 use super::Signal;
-use super::ask::{Reads, ask};
+use super::ask::{Reads, ask_all};
 use super::ids::Ids;
 
 /// The sessions as last read, each with the id it was given, so a command
@@ -87,11 +87,11 @@ impl Watched {
 pub(super) fn start(
     manager: &Manager,
     ids: &mut Ids,
+    change: MediaChange,
     reads: &Reads,
     tx: &Sender<Signal>,
 ) -> Listed {
-    let current = manager.GetCurrentSession().ok();
-    let current_app = current.as_ref().and_then(app_of);
+    let current_app = manager.GetCurrentSession().ok().as_ref().and_then(app_of);
     let sessions: Vec<Session> = match manager.GetSessions() {
         Ok(sessions) => (&sessions).into_iter().collect(),
         Err(_) => Vec::new(),
@@ -111,16 +111,11 @@ pub(super) fn start(
             listed.push((id, session));
         }
     }
-    let read = {
+    let tickets = {
         let mut reads = reads.lock().unwrap_or_else(PoisonError::into_inner);
-        reads.begin(listings, current_app)
+        reads.list(listings, current_app, change)
     };
-    for (id, session) in &listed {
-        ask(session, read, MediaAsked::Session(*id), reads, tx);
-    }
-    if let Some(current) = &current {
-        ask(current, read, MediaAsked::Current, reads, tx);
-    }
+    ask_all(tickets, manager, &listed, reads, tx);
     listed
 }
 

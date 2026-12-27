@@ -25,9 +25,28 @@ pub struct MediaListing {
     pub controls: MediaControls,
 }
 
-/// Which read an answer belongs to.
+/// What made the platform list the sessions again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MediaReadId(u64);
+pub enum MediaChange {
+    /// Sessions came or went, so every session is numbered anew.
+    Sessions,
+    /// The current session, or what a session plays, changed.
+    Session,
+}
+
+/// A request that was started, which its answer is given back with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MediaTicket {
+    generation: u64,
+    asked: MediaAsked,
+}
+
+impl MediaTicket {
+    /// What the request is about.
+    pub fn asked(self) -> MediaAsked {
+        self.asked
+    }
+}
 
 /// What a request was about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,14 +92,17 @@ pub struct MediaRead {
 }
 
 impl MediaRead {
-    /// Starts a read of `listed`, whose current session belongs to the
-    /// application `current` if there is one, replacing the read before.
+    /// Lists `listed`, whose current session belongs to the application
+    /// `current` if there is one, and returns the requests to start.
     ///
-    /// A session that was answered in the read before keeps its text
-    /// until its new answer arrives, so a change that makes the platform
-    /// read again does not blank the list. The same goes for the text of
-    /// the current session of the same application.
-    pub fn begin(&mut self, listed: Vec<MediaListing>, current: Option<String>) -> MediaReadId {
+    /// A session that was answered before keeps its text until its new
+    /// answer arrives, so listing again does not blank the list.
+    pub fn list(
+        &mut self,
+        listed: Vec<MediaListing>,
+        current: Option<String>,
+        _change: MediaChange,
+    ) -> Vec<MediaTicket> {
         self.latest += 1;
         let before = std::mem::take(&mut self.slots);
         self.slots = listed
@@ -98,17 +120,31 @@ impl MediaRead {
             self.current_text = None;
         }
         self.current_app = current;
-        MediaReadId(self.latest)
+        let ticket = |asked| MediaTicket {
+            generation: self.latest,
+            asked,
+        };
+        let mut tickets: Vec<MediaTicket> = (self.slots.iter())
+            .map(|slot| ticket(MediaAsked::Session(slot.listing.id)))
+            .collect();
+        if self.current_app.is_some() {
+            tickets.push(ticket(MediaAsked::Current));
+        }
+        tickets
     }
 
-    /// Takes the answer to `asked` of `read`, `None` when the application
-    /// could not give its text, and says whether it counts. It does not
-    /// when `read` was replaced, or when the read did not ask.
-    pub fn answer(&mut self, read: MediaReadId, asked: MediaAsked, text: Option<Text>) -> bool {
-        if read.0 != self.latest {
+    /// The requests to start now that answers arrived.
+    pub fn due(&mut self) -> Vec<MediaTicket> {
+        Vec::new()
+    }
+
+    /// Takes the answer to a request, `None` when the application could
+    /// not give its text, and says whether it counts.
+    pub fn answer(&mut self, ticket: MediaTicket, text: Option<Text>) -> bool {
+        if ticket.generation != self.latest {
             return false;
         }
-        match asked {
+        match ticket.asked {
             MediaAsked::Session(id) => {
                 let Some(slot) = self.slots.iter_mut().find(|slot| slot.listing.id == id) else {
                     return false;
@@ -162,3 +198,7 @@ impl MediaRead {
 #[cfg(test)]
 #[path = "tests/media_read_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/media_requests_tests.rs"]
+mod requests_tests;

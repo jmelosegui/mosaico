@@ -4,12 +4,13 @@
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use mosaico_core::bar::MediaRead;
+use mosaico_core::bar::{MediaChange, MediaRead};
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager as Manager;
 use windows::core::Ref;
 use windows_future::{AsyncOperationCompletedHandler, IAsyncOperation};
 
+use super::ask::ask_all;
 use super::ids::Ids;
 use super::media_sessions::{Listed, Watched, send, signal, start};
 use super::{Found, Signal, next, store};
@@ -89,8 +90,16 @@ pub(super) fn watch(
                 ids.forget();
                 active.watched.replace(&active.manager, tx);
             }
-            if signal != Signal::Answered {
-                active.listed = start(&active.manager, &mut ids, &reads, tx);
+            if signal == Signal::Answered {
+                let due = reads.lock().unwrap_or_else(PoisonError::into_inner).due();
+                ask_all(due, &active.manager, &active.listed, &reads, tx);
+            } else {
+                let change = if signal == Signal::Sessions {
+                    MediaChange::Sessions
+                } else {
+                    MediaChange::Session
+                };
+                active.listed = start(&active.manager, &mut ids, change, &reads, tx);
             }
         }
         let now = reads
