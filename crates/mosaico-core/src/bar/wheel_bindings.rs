@@ -105,6 +105,14 @@ impl WidgetWheel {
             .map(|&(_, _, action)| action)
     }
 
+    /// Whether a turn of the wheel in some direction runs an action on a
+    /// widget of `kind`, on either side of the bar.
+    pub fn turns(&self, kind: WidgetKind) -> bool {
+        [WheelDirection::Up, WheelDirection::Down]
+            .into_iter()
+            .any(|direction| self.action(kind, direction).is_some())
+    }
+
     /// Has a turn in `direction` over `kind` run `action`, in place of what
     /// it ran, or nothing for `None`.
     fn set(&mut self, kind: WidgetKind, direction: WheelDirection, action: Option<Action>) {

@@ -3,7 +3,7 @@
 use crate::config::bar::{BarConfig, WidgetConfig};
 
 use super::super::widget_text::{icon, is_shown, label};
-use super::super::{BarSide, BarState, SystemReadings, WidgetClicks};
+use super::super::{BarSide, BarState, SystemReadings, WidgetClicks, WidgetWheel};
 use super::BarItem;
 
 /// The widget an item of a bar shows.
@@ -13,17 +13,22 @@ pub(super) struct Shown {
     pub(super) index: usize,
     /// Whether a click on it runs an action.
     pub(super) clickable: bool,
+    /// Whether a click of some button or a turn of the wheel on it runs an
+    /// action.
+    pub(super) takes_pointer: bool,
 }
 
 /// The items of one side of the bar, and the widget each one shows,
 /// `None` for a separator. A widget is clickable when `clicks` has a
-/// button run an action on it.
+/// button run an action on it, and takes the pointer when that holds or
+/// `wheel` has a direction of the wheel run one.
 pub(super) fn side(
     config: &BarConfig,
     side: BarSide,
     state: &BarState,
     readings: &SystemReadings,
     clicks: &WidgetClicks,
+    wheel: &WidgetWheel,
 ) -> (Vec<BarItem>, Vec<Option<Shown>>) {
     let widgets = match side {
         BarSide::Left => &config.left,
@@ -40,8 +45,13 @@ pub(super) fn side(
             shown.push(None);
         }
         items.push(item(config, widget, side, state, readings));
-        let clickable = clicks.clickable(widget.kind(), side);
-        shown.push(Some(Shown { index, clickable }));
+        let kind = widget.kind();
+        let clickable = clicks.clickable(kind, side);
+        shown.push(Some(Shown {
+            index,
+            clickable,
+            takes_pointer: clickable || wheel.turns(kind),
+        }));
     }
     (items, shown)
 }

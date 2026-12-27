@@ -177,8 +177,9 @@ while the hotkeys are paused, which is how the **PAUSED** mark resumes them.
 
 The bar never takes focus. Over a maximized or fullscreen window, managed or
 not, it lets the pointer through, so the window's own title bar and tabs
-work as before. Elsewhere it takes clicks only over what you can click, each
-over its whole column of the bar, and where it draws something: with the
+work as before. Elsewhere it takes clicks and the wheel only over what you can
+click or scroll, each over its whole column of the bar, and where it draws
+something: with the
 default transparent background, a window that reaches under the bar, such as
 a Snap half, still gets its clicks there between the bar's labels and pills.
 With any `background_opacity` above 0, the bar takes clicks over all of its

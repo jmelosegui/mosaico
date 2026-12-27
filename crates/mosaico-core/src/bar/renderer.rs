@@ -24,16 +24,18 @@ use super::{BarContent, BarId, ItemRegion, PointerSink};
 ///   the task switcher, and is never reported to the tiler as a window to
 ///   manage.
 /// - While a bar takes the pointer (see
-///   [`BarSurface::set_click_through`]), it takes it over every item a
-///   click does something on and wherever it draws something, and lets it
-///   through to the windows under it where it draws nothing. It reports to
+///   [`BarSurface::set_click_through`]), it takes it over every item that
+///   takes the pointer (a click or a turn of the wheel does something on
+///   it) and wherever it draws something, and lets it through to the
+///   windows under it where it draws nothing. It reports to
 ///   `sink`, under `id`, each press and release of a button, each turn of
 ///   the wheel over it and the pointer leaving it. A button pressed over
 ///   the bar keeps the pointer's input on the bar until it is released, so
 ///   the release is reported wherever it happens. Moves are not reported.
 /// - Over an item that [`hit`](super::hit) finds clickable in the regions
 ///   the bar's last draw returned, the pointer shows a hand, and the usual
-///   arrow elsewhere on the bar.
+///   arrow elsewhere on the bar, including over an item that takes the
+///   pointer without being clickable.
 /// - A platform that cannot take pointer input leaves every bar letting
 ///   the pointer through, and reports nothing.
 /// - Every bar is dropped before the renderer that made it, so a
@@ -70,8 +72,8 @@ pub trait BarRenderer {
 /// - [`hide`](Self::hide) takes the bar off screen. The next `draw` shows
 ///   it again.
 /// - While the bar takes the pointer, `draw` leaves no part of an item
-///   that [`hit`](super::hit) finds clickable fully transparent: where the
-///   background shows through, it paints the least opacity there is, which
+///   that [`hit`](super::hit) finds taking the pointer fully transparent:
+///   where the background shows through, it paints the least opacity there is, which
 ///   no one can see, so that the whole item takes the pointer. Every other
 ///   part keeps the opacity it is drawn with, so the pointer goes through
 ///   wherever the bar is fully transparent there.

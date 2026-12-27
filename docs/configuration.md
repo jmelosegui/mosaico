@@ -297,8 +297,8 @@ mouse, and `scroll = "none"` leaves the wheel alone. Files written from the
 old template have `scroll = "workspaces"`, which keeps the bar wide wheel, so
 they need `scroll = "widgets"` for the wheel over widgets. Even with the mouse on,
 the bar lets the pointer through over a maximized or fullscreen window, and
-elsewhere takes it only over the whole column of the bar each clickable item
-stands in, and where it draws something. See
+elsewhere takes it only over the whole column of the bar each item with a
+click or a wheel binding stands in, and where it draws something. See
 [status-bar.md](status-bar.md#pointer-input).
 
 Clicks on widgets run actions too. By default the layout widget's left and

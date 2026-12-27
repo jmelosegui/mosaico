@@ -5,7 +5,8 @@
 //! `MA_NOACTIVATE` for `WM_MOUSEACTIVATE`. A press holds the pointer with
 //! `SetCapture` until the last button is released. `WM_SETCURSOR` shows
 //! the hand over a clickable item, found with core's `hit` on the regions
-//! the bar drew last, and `TrackMouseEvent` reports the pointer leaving.
+//! the bar drew last, and none over an item that takes the pointer only for
+//! the wheel. `TrackMouseEvent` reports the pointer leaving.
 //! Moves are not reported: hovering is not input.
 
 use std::cell::{Cell, RefCell};

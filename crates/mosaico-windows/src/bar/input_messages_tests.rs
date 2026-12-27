@@ -87,6 +87,7 @@ fn the_hand_shows_only_over_an_item_that_takes_clicks() {
         ItemRegion {
             target: BarTarget::Workspace(0),
             clickable: true,
+            takes_pointer: true,
             rect: Rect::new(0, 0, 20, 30),
         },
         ItemRegion {
@@ -95,6 +96,7 @@ fn the_hand_shows_only_over_an_item_that_takes_clicks() {
                 index: 1,
             }),
             clickable: false,
+            takes_pointer: false,
             rect: Rect::new(30, 0, 100, 30),
         },
     ];
@@ -103,4 +105,22 @@ fn the_hand_shows_only_over_an_item_that_takes_clicks() {
     assert!(over_clickable(&regions, 10, 5));
     assert!(!over_clickable(&regions, 40, 5));
     assert!(!over_clickable(&regions, 25, 5));
+}
+
+#[test]
+fn no_hand_shows_over_an_item_that_takes_only_the_wheel() {
+    // Arrange -- #322
+    let regions = [ItemRegion {
+        target: BarTarget::Widget(WidgetRef {
+            side: BarSide::Right,
+            index: 0,
+        }),
+        clickable: false,
+        takes_pointer: true,
+        rect: Rect::new(30, 0, 100, 30),
+    }];
+
+    // Act / Assert -- the item is there for the wheel, with no hand.
+    assert!(hit(&regions, 40, 5).is_some_and(|region| region.takes_pointer));
+    assert!(!over_clickable(&regions, 40, 5));
 }

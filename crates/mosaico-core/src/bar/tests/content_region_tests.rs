@@ -16,13 +16,16 @@ fn each_item_names_the_entry_of_its_widget_in_the_config() {
     // Act
     let content = content(&config);
 
-    // Assert -- the layout widget takes clicks, as it does by default.
-    assert_eq!(
-        content.region(BarSide::Left, 0, AT),
-        widget(BarSide::Left, 0)
-    );
+    // Assert -- the workspaces container takes the wheel and the layout
+    // widget takes clicks and the wheel, as they do by default.
+    let workspaces = widget(BarSide::Left, 0).map(|r| ItemRegion {
+        takes_pointer: true,
+        ..r
+    });
+    assert_eq!(content.region(BarSide::Left, 0, AT), workspaces);
     let layout = widget(BarSide::Left, 2).map(|r| ItemRegion {
         clickable: true,
+        takes_pointer: true,
         ..r
     });
     assert_eq!(content.region(BarSide::Left, 2, AT), layout);

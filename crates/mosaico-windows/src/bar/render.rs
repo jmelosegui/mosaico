@@ -24,8 +24,8 @@ use crate::error::OrPlatform;
 
 /// Renders the full bar content, applies it to the layered window over
 /// `area` of the screen, and returns where each item went. A bar that
-/// `takes_input` leaves no pixel of a clickable item fully transparent, so
-/// the whole item takes the pointer.
+/// `takes_input` leaves no pixel of an item that takes the pointer fully
+/// transparent, so the whole item takes the pointer.
 ///
 /// A bar with no area has nothing to draw, which is not an error.
 pub fn render_bar(
@@ -46,7 +46,8 @@ pub fn render_bar(
 
 /// Fills `canvas` with the background, draws the items of `content` on
 /// it in the configured font, and returns where each item went. When the
-/// bar `takes_input`, clickable items keep no fully transparent pixel.
+/// bar `takes_input`, items that take the pointer keep no fully transparent
+/// pixel.
 pub(super) fn paint(
     canvas: &mut Canvas,
     config: &BarConfig,

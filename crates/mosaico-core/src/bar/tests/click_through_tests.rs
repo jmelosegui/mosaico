@@ -2,7 +2,7 @@
 
 use crate::bar::fakes::{FakeRenderer, FakeSystem};
 use crate::bar::{BarManager, BarState};
-use crate::config::BarConfig;
+use crate::config::{BarConfig, ClickBinding};
 
 use super::super::tests::{bar, left, right, start};
 
@@ -119,6 +119,34 @@ fn bars_made_again_take_the_pointer_from_their_first_refresh() {
 
     // Act
     manager.reload(BarConfig::default());
+    manager.update(&states(false));
+
+    // Assert
+    assert_eq!(
+        renderer.take_switches(),
+        [(left(), false), (right(), false)]
+    );
+}
+
+#[test]
+fn a_bar_with_only_wheel_bindings_takes_the_pointer() {
+    // Arrange -- every click is removed and the wheel is left as it is, so
+    // nothing on the bar is clickable but the widgets take the wheel. #322
+    let mut config = BarConfig::default();
+    config.mouse.click = ClickBinding::defaults()
+        .iter()
+        .filter_map(|b| {
+            Some(ClickBinding::new(
+                b.widget.as_deref()?,
+                b.button.as_deref()?,
+                ClickBinding::NONE,
+            ))
+        })
+        .collect();
+    let renderer = FakeRenderer::default();
+    let mut manager = manager(config, &renderer);
+
+    // Act
     manager.update(&states(false));
 
     // Assert

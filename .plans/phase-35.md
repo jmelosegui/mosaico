@@ -631,6 +631,8 @@ or a height of their own, and the owner chose both of these.
       a notch do not carry from one widget to another
 - [x] `bar.toml` store, template and hint, `mosaico doctor` and the Wheel actions
       table of the settings app, which is off unless scrolling acts on widgets
+- [x] A widget only the wheel acts on takes the pointer over the whole of it, with
+      no hand cursor (#322)
 - [x] The Mouse tab edits the click and wheel lists in place: it keeps the comments,
       unknown keys and entries the bar leaves out, and its rows are the bindings
       the bar takes (#320)

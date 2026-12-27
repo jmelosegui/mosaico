@@ -4,7 +4,7 @@
 use crate::WindowId;
 use crate::config::bar::BarConfig;
 
-use super::{BarIcon, BarSide, BarState, SystemReadings, WidgetClicks};
+use super::{BarIcon, BarSide, BarState, SystemReadings, WidgetClicks, WidgetWheel};
 
 #[path = "content_items.rs"]
 mod items;
@@ -33,7 +33,9 @@ pub struct BarContent {
     left_widgets: Vec<Option<items::Shown>>,
     /// The same for `right`.
     right_widgets: Vec<Option<items::Shown>>,
-    /// Whether a click on a workspace label goes to that workspace.
+    /// Whether a click on a workspace label goes to that workspace. The
+    /// labels take the pointer when it holds: the wheel over them acts as
+    /// it does over the workspaces widget, on which it is bound by default.
     labels_clickable: bool,
 }
 
@@ -75,11 +77,16 @@ impl BarContent {
     /// Each side lists its shown widgets in config order, with the
     /// separator between them when one is configured. The workspace labels
     /// take clicks while `[mouse] enabled` is on, and so does each widget
-    /// a button runs an action on (see [`WidgetClicks`]).
+    /// a button runs an action on (see [`WidgetClicks`]). A widget takes
+    /// the pointer too when a turn of the wheel runs an action on it, with
+    /// `scroll = "widgets"` (see [`WidgetWheel`]).
     pub fn build(config: &BarConfig, state: &BarState, readings: &SystemReadings) -> Self {
         let clicks = WidgetClicks::new(&config.mouse);
-        let (left, left_widgets) = items::side(config, BarSide::Left, state, readings, &clicks);
-        let (right, right_widgets) = items::side(config, BarSide::Right, state, readings, &clicks);
+        let wheel = WidgetWheel::new(&config.mouse);
+        let (left, left_widgets) =
+            items::side(config, BarSide::Left, state, readings, &clicks, &wheel);
+        let (right, right_widgets) =
+            items::side(config, BarSide::Right, state, readings, &clicks, &wheel);
         Self {
             left,
             right,

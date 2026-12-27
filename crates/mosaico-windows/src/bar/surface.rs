@@ -54,7 +54,7 @@ impl BarSurface for Bar {
     }
 
     /// Adds or removes `WS_EX_TRANSPARENT`. The next draw paints the
-    /// clickable items for the new setting.
+    /// items that take the pointer for the new setting.
     fn set_click_through(&mut self, click_through: bool) -> Result<()> {
         let_through(self.hwnd, click_through)?;
         self.input.set_click_through(click_through);
