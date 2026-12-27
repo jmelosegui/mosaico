@@ -12,10 +12,13 @@ contracts the manager runs on.
 
 | File | Purpose |
 |------|---------|
-| `crates/mosaico-core/src/layout/mod.rs` | `Layout` trait, `LayoutKind` enum, re-exports |
+| `crates/mosaico-core/src/layout/mod.rs` | `LayoutKind` enum, with `LayoutKind::layout`, the one place that maps a kind to its layout, and re-exports |
+| `crates/mosaico-core/src/layout/layout_trait.rs` | `Layout` trait -- what every layout answers: where its windows go, which split an edge borders, which windows share a line, and how its resize state follows the windows |
+| `crates/mosaico-core/src/layout/resized.rs` | `Resized` -- what the user resized in one layout, in the shape every layout keeps it; `Own` -- what one window owns of it |
 | `crates/mosaico-core/src/layout/bsp.rs` | `BspLayout` -- recursive binary space partitioning |
 | `crates/mosaico-core/src/layout/vertical_stack.rs` | `VerticalStackLayout` -- master/stack layout |
 | `crates/mosaico-core/src/layout/three_column.rs` | `ThreeColumnLayout` -- center master with side stacks |
+| `crates/mosaico-core/src/layout/rows.rs`, `columns.rs`, `line.rs` | `RowsLayout` and `ColumnsLayout` -- one line of windows, top to bottom or side by side; what the two share |
 | `crates/mosaico-core/src/layout/tests.rs` | Unit tests for the layouts and `LayoutKind` |
 | `crates/mosaico-core/src/layout/split_ratios.rs` | `SplitRatios` -- the ratio of each split of a workspace's layouts that the user moved, and the heights of each stack the user resized, one set per layout, and the layouts laid out with them |
 | `crates/mosaico-core/src/layout/min_size.rs`, `min_limits.rs`, `min_column.rs`, `split_apply.rs`, `ratio_at.rs` | `MinSize`; where a split may go so both sides keep their minimums; a column fitted to its minimum heights; the layouts laid out with them; a dragged edge's ratio within the limits |
@@ -1374,7 +1377,7 @@ and showing windows cause are kept from undoing a switch as described in
   the config allows, master ratios and up to nine windows, against the code
   they had before their stacks had heights (`stack_layout_tests.rs`,
   `stack_reference.rs`); a column shared equally and at its heights, to the
-  nearest pixel and a whole gap apart (`column_tests.rs`); the heights of a
+  nearest pixel and a whole gap apart (`stack_slots_tests.rs`); the heights of a
   column, scaled to sum to 1 and raised to the floor, as windows join and
   leave, as an edge moves and as windows come back, and kept sound through
   random changes (`heights_tests.rs`); the heights of the stack and of the
