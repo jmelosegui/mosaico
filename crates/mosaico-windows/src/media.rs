@@ -163,6 +163,9 @@ const CONTROLLING: &str = "controlling media";
 enum Signal {
     /// Sessions came or went, so each must be watched again.
     Sessions,
+    /// A request the thread started was answered, so what was found may
+    /// have more to say.
+    Answered,
     /// The current session, or what a session plays, changed.
     Session,
     /// A command for a session.
@@ -235,7 +238,7 @@ fn next(
             Signal::Command(id, what) if signal != Signal::Sessions => command(id, what),
             Signal::Command(..) => {}
             Signal::Sessions => signal = Signal::Sessions,
-            Signal::Session => {}
+            Signal::Session | Signal::Answered => {}
             Signal::Stop => return None,
         }
     }
@@ -271,3 +274,7 @@ mod tests;
 #[cfg(test)]
 #[path = "media_watch_tests.rs"]
 mod watch_tests;
+
+#[cfg(test)]
+#[path = "media_answered_tests.rs"]
+mod answered_tests;

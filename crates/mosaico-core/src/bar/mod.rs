@@ -30,6 +30,7 @@ mod icon;
 mod manager;
 mod media;
 mod media_current;
+mod media_read;
 mod now_playing;
 mod pointer;
 mod press;
@@ -53,6 +54,7 @@ pub use media::{
     MediaCommand, MediaControl, MediaControls, MediaPlayback, MediaSession, MediaSessionId,
 };
 pub use media_current::{Current, Listing, current_of};
+pub use media_read::{MediaAsked, MediaListing, MediaRead, MediaReadId};
 pub use pointer::{BarId, Button, PointerEvent, PointerSink};
 pub use press::Press;
 pub use readings::SystemReadings;
