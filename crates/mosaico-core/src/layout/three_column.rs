@@ -1,12 +1,12 @@
 use crate::{Rect, WindowId};
 
-use super::column::column_slots;
 use super::heights::Heights;
 use super::min_column::fit_column;
 use super::min_limits::{centered, fit, widest};
 use super::min_size::MinSize;
 use super::resized::{Own, Resized};
 use super::split_edges::{Border, Side as Edge};
+use super::stack_slots::column_slots;
 use super::vertical_stack::{after_master, master_limits, stack_border};
 use super::{Layout, Side};
 

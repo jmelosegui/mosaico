@@ -1,5 +1,4 @@
 mod bsp;
-mod column;
 mod columns;
 mod heights;
 mod layout_trait;
@@ -18,6 +17,7 @@ mod split_ratios;
 mod split_resize;
 mod split_step;
 mod stack_edge;
+mod stack_slots;
 mod three_column;
 mod tiles;
 mod vertical_stack;

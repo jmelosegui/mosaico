@@ -21,7 +21,7 @@ contracts the manager runs on.
 | `crates/mosaico-core/src/layout/min_size.rs`, `min_limits.rs`, `min_column.rs`, `split_apply.rs`, `ratio_at.rs` | `MinSize`; where a split may go so both sides keep their minimums; a column fitted to its minimum heights; the layouts laid out with them; a dragged edge's ratio within the limits |
 | `crates/mosaico-core/src/tiler/min_sizes.rs`, `plan_min_size.rs` | The minimum sizes read once per window and kept, and the plan's `min_size` read of the desktop |
 | `crates/mosaico-windows/src/tiling/min_size.rs` | `Desktop::min_size` on Windows: the application's answer to the minimum size query, within a short timeout, less its invisible frame |
-| `crates/mosaico-core/src/layout/column.rs`, `heights.rs`, `split_chains.rs` | A column of windows, shared equally or at its heights; `Heights` -- the heights of a stack the user resized; the splits and the heights kept in step with the windows as they come and go |
+| `crates/mosaico-core/src/layout/stack_slots.rs`, `heights.rs`, `split_chains.rs` | A column of windows, shared equally or at its heights; `Heights` -- the heights of a stack the user resized; the splits and the heights kept in step with the windows as they come and go |
 | `crates/mosaico-core/src/layout/split_edges.rs`, `split_resize.rs`, `stack_edge.rs` | Which split each edge of a tile borders; `resized_splits()` -- where the edges of a tile the user resized put those splits, and the heights of a stack an edge between two of its windows trades |
 | `crates/mosaico-core/src/workspace.rs` | `Workspace` -- ordered collection of window handles per monitor, tracks `LayoutKind` |
 | `crates/mosaico-core/src/workspace/monocle.rs` | Monocle state of a `Workspace`, with the windows a display change brought onto it that wait behind the monocle window |
@@ -177,7 +177,7 @@ resized stack, and the slot the preview shows for it counts both.
 The stack of VerticalStack, and each side column of ThreeColumn, where the
 windows after the master alternate between the left column and the right
 one, is a column of windows one above the other, a full gap apart
-(`layout/column.rs`). A column nobody resized is shared equally, and its
+(`layout/stack_slots.rs`). A column nobody resized is shared equally, and its
 last window takes what rounding leaves, so it is laid out to the pixel as
 stacks always were. Once the user drags an edge between two of its windows,
 it gets heights (`layout/heights.rs`): each window has a share of the
@@ -342,7 +342,7 @@ room for every minimum.
 ```
 
 Columns are the rows turned a quarter: both are one line of windows, and share
-the code that sizes a stack (`rows.rs`, `column.rs`, `heights.rs`,
+the code that sizes a stack (`line.rs`, `stack_slots.rs`, `heights.rs`,
 `stack_edge.rs`), with the axes swapped for the columns. A window goes against
 the left edge by going first, and against the right one by going last.
 

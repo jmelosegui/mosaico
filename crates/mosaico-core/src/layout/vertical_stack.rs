@@ -1,12 +1,12 @@
 use crate::{Rect, WindowId};
 
 use super::Layout;
-use super::column::column_slots;
 use super::min_column::fit_column;
 use super::min_limits::{bounds, fit, widest};
 use super::min_size::MinSize;
 use super::resized::{Own, Resized};
 use super::split_edges::{Border, Side as Edge};
+use super::stack_slots::column_slots;
 
 /// Master/stack layout with one master pane on the left and remaining
 /// windows stacked vertically on the right.

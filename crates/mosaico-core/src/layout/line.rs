@@ -3,10 +3,10 @@
 
 use crate::{Rect, WindowId};
 
-use super::column::column_slots;
 use super::min_column::fit_column;
 use super::min_size::MinSize;
 use super::split_edges::{Border, Side as Edge};
+use super::stack_slots::column_slots;
 
 /// The split the `side` edge of window `index` of `count` borders in the
 /// rows, or in the columns, and how: the one between a window and the next,
