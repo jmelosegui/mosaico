@@ -116,7 +116,8 @@ fn many_windows_share_the_length_to_within_a_pixel_each() {
         // Assert
         let sizes: Vec<i32> = slots.iter().map(|s| along(kind, s).1).collect();
         let spread = sizes.iter().max().unwrap_or(&0) - sizes.iter().min().unwrap_or(&0);
-        assert!(spread <= 7, "{sizes:?}");
+        // The last takes what rounding leaves, which is under a pixel each.
+        assert!(spread < 7, "{sizes:?}");
         assert_eq!(sizes.iter().sum::<i32>(), total);
     }
 }
