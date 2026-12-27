@@ -15,6 +15,7 @@ fn a_slow_sessions_answer_counts_after_other_sessions_caused_several_reads() {
         None,
         MediaChange::Sessions,
     );
+    reply(&mut read, &first, session(2), "Fast", "F");
     for n in 0..3 {
         let again = read.list(
             vec![listing(1, "slow"), listing(2, "fast")],
