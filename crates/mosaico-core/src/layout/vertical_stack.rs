@@ -1,10 +1,12 @@
-use crate::{LayoutKind, Rect, WindowId};
+use crate::{Rect, WindowId};
 
 use super::Layout;
 use super::column::column_slots;
 use super::min_column::fit_column;
-use super::min_limits::{fit, limits};
+use super::min_limits::{bounds, fit, widest};
 use super::min_size::MinSize;
+use super::resized::{Own, Resized};
+use super::split_edges::{Border, Side as Edge};
 
 /// Master/stack layout with one master pane on the left and remaining
 /// windows stacked vertically on the right.
@@ -33,6 +35,104 @@ impl Default for VerticalStackLayout {
 impl Layout for VerticalStackLayout {
     fn apply(&self, windows: &[WindowId], work_area: &Rect) -> Vec<(WindowId, Rect)> {
         self.apply_heights(windows, work_area, None)
+    }
+
+    fn name(&self) -> &'static str {
+        "VStack"
+    }
+
+    fn apply_resized(
+        &self,
+        windows: &[WindowId],
+        area: &Rect,
+        resized: &Resized,
+        mins: &[MinSize],
+    ) -> Vec<(WindowId, Rect)> {
+        let ratio = resized.master(0).unwrap_or(self.ratio);
+        let layout = Self {
+            gap: self.gap,
+            ratio,
+        };
+        layout.apply_fitted(windows, area, resized.lines[0].ends(), mins)
+    }
+
+    fn border(&self, count: usize, index: usize, side: Edge) -> Option<(usize, Border)> {
+        stack_border(count, index, side)
+    }
+
+    /// The master is in no line; every other window is in the stack.
+    fn line(&self, index: usize) -> Option<usize> {
+        (index >= 1).then_some(0)
+    }
+
+    fn line_windows(&self, count: usize, _index: usize) -> Vec<usize> {
+        after_master(count)
+    }
+
+    fn limits(&self, mins: &[MinSize], _split: usize, len: i32) -> Option<(i32, i32)> {
+        master_limits(mins, self.gap, len)
+    }
+
+    fn ratio(&self, resized: &Resized, split: usize) -> Option<f64> {
+        resized.master(split)
+    }
+
+    fn set_ratio(&self, resized: &mut Resized, split: usize, ratio: f64) {
+        resized.set_master(split, ratio);
+    }
+
+    fn insert(&self, resized: &mut Resized, index: usize, count: usize) {
+        if count > 0 {
+            resized.lines[0].join(index.saturating_sub(1));
+        }
+    }
+
+    fn remove(&self, resized: &mut Resized, index: usize, count: usize) {
+        if count > 1 {
+            resized.lines[0].leave(index.saturating_sub(1));
+        }
+    }
+
+    fn own(&self, resized: &Resized, index: usize) -> Own {
+        let share = index
+            .checked_sub(1)
+            .and_then(|side| resized.lines[0].share(side));
+        Own { ratio: None, share }
+    }
+
+    /// A window back keeps its share of the stack unless it is now the
+    /// master.
+    fn give(&self, resized: &mut Resized, back: &[(usize, usize, Own)], count: usize) {
+        let share =
+            |&(index, _, own): &(usize, usize, Own)| Some((index.checked_sub(1)?, own.share?));
+        let shares: Vec<(usize, f64)> = back.iter().filter_map(share).collect();
+        resized.lines[0].restore(&shares, count.saturating_sub(1));
+    }
+}
+
+/// The windows after the master, top down: the stack.
+pub(super) fn after_master(count: usize) -> Vec<usize> {
+    (1..count).collect()
+}
+
+/// The limits of the master's width, `len` wide with a `gap` between it and
+/// the stack, that leaves it `mins[0]` and the stack its widest window.
+pub(super) fn master_limits(mins: &[MinSize], gap: i32, len: i32) -> Option<(i32, i32)> {
+    let (master, stack) = mins.split_first()?;
+    bounds(master.along(true), widest(stack), gap, len)
+}
+
+/// The split the `side` edge of window `index` of `count` borders in the
+/// vertical stack, or in two windows of the three columns, and how: the
+/// master's, or one down the stack, whose first window is window `k` for
+/// split `k`.
+pub(super) fn stack_border(count: usize, index: usize, side: Edge) -> Option<(usize, Border)> {
+    match (index, side) {
+        (0, Edge::Right) => Some((0, Border::First)),
+        (1.., Edge::Left) => Some((0, Border::Rest)),
+        (2.., Edge::Top) => Some((index - 1, Border::Below)),
+        (1.., Edge::Bottom) if index + 1 < count => Some((index, Border::Above)),
+        _ => None,
     }
 }
 
@@ -84,7 +184,7 @@ impl VerticalStackLayout {
         } else {
             &[]
         };
-        let limits = limits(LayoutKind::VerticalStack, mins, self.gap, 0, padded.width);
+        let limits = master_limits(mins, self.gap, padded.width);
         let master_w = fit((padded.width as f64 * self.ratio) as i32, limits);
 
         let master = Rect::new(padded.x, padded.y, (master_w - half).max(1), padded.height);

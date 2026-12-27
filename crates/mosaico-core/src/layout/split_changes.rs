@@ -7,6 +7,7 @@ use std::fmt;
 use crate::LayoutKind;
 
 use super::SplitRatios;
+use super::heights::Heights;
 
 /// The splits and the stacks of a layout that a resize changed.
 #[derive(Debug, Clone, PartialEq)]
@@ -28,19 +29,18 @@ pub(crate) fn changes(
         let ratio = after.ratio(kind, k)?;
         (before.ratio(kind, k) != Some(ratio)).then_some((k, ratio))
     };
-    let columns: &[usize] = match kind {
-        LayoutKind::ThreeColumn => &[1, 2],
-        LayoutKind::Rows | LayoutKind::Columns => &[0],
-        _ => &[1],
-    };
-    let ends = |&window: &usize| {
-        let ends = after.column(kind, window)?.ends()?;
-        let was = before.column(kind, window).and_then(|column| column.ends());
-        (was != Some(ends)).then(|| ends.to_vec())
+    // A line a layout does not use stays unresized, and shows nothing.
+    let lines = after.state(kind).lines.iter();
+    let ends = |(after, before): (&Heights, &Heights)| {
+        let ends = after.ends()?;
+        (before.ends() != Some(ends)).then(|| ends.to_vec())
     };
     Changes {
         splits: (0..count).filter_map(moved).collect(),
-        ends: columns.iter().filter_map(ends).collect(),
+        ends: lines
+            .zip(&before.state(kind).lines)
+            .filter_map(ends)
+            .collect(),
     }
 }
 

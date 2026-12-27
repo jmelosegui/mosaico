@@ -18,11 +18,7 @@ use super::rows::transposed;
 /// The windows, top down, of the column window `index` of `count` is in: the
 /// stack of the vertical stack, or the side column of the three columns.
 pub(super) fn column_of(kind: LayoutKind, count: usize, index: usize) -> Vec<usize> {
-    match kind {
-        LayoutKind::ThreeColumn if count > 2 => (2 - index % 2..count).step_by(2).collect(),
-        LayoutKind::Rows | LayoutKind::Columns => (0..count).collect(),
-        _ => (1..count).collect(),
-    }
+    kind.shape().line_windows(count, index)
 }
 
 /// The heights of the column of window `first` of `tiles`, which is above
@@ -37,7 +33,8 @@ pub(super) fn stack_edge(tiles: Tiles<'_>, first: usize, bottom: i32) -> Option<
         mins,
     } = tiles;
     // The columns are the rows turned a quarter, and are worked out so.
-    let sideways = kind == LayoutKind::Columns;
+    let layout = kind.shape();
+    let sideways = layout.sideways();
     let turned: Vec<Rect>;
     let slots = if sideways {
         turned = slots.iter().map(|&slot| transposed(slot)).collect();

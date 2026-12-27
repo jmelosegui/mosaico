@@ -4,6 +4,8 @@ use super::Layout;
 use super::column::column_slots;
 use super::min_column::fit_column;
 use super::min_size::MinSize;
+use super::resized::Resized;
+use super::split_edges::{Border, Side as Edge};
 
 /// Rows: the windows stacked top to bottom, each the full width of the
 /// work area.
@@ -55,11 +57,72 @@ impl Layout for RowsLayout {
     fn apply(&self, windows: &[WindowId], work_area: &Rect) -> Vec<(WindowId, Rect)> {
         self.apply_fitted(windows, work_area, None, &[])
     }
+
+    fn name(&self) -> &'static str {
+        "Rows"
+    }
+
+    fn apply_resized(
+        &self,
+        windows: &[WindowId],
+        area: &Rect,
+        resized: &Resized,
+        mins: &[MinSize],
+    ) -> Vec<(WindowId, Rect)> {
+        self.apply_fitted(windows, area, resized.lines[0].ends(), mins)
+    }
+
+    fn border(&self, count: usize, index: usize, side: Edge) -> Option<(usize, Border)> {
+        line_border((Edge::Top, Edge::Bottom), count, index, side)
+    }
 }
 
 impl Layout for ColumnsLayout {
     fn apply(&self, windows: &[WindowId], work_area: &Rect) -> Vec<(WindowId, Rect)> {
         self.apply_fitted(windows, work_area, None, &[])
+    }
+
+    fn name(&self) -> &'static str {
+        "Cols"
+    }
+
+    fn apply_resized(
+        &self,
+        windows: &[WindowId],
+        area: &Rect,
+        resized: &Resized,
+        mins: &[MinSize],
+    ) -> Vec<(WindowId, Rect)> {
+        self.apply_fitted(windows, area, resized.lines[0].ends(), mins)
+    }
+
+    fn border(&self, count: usize, index: usize, side: Edge) -> Option<(usize, Border)> {
+        line_border((Edge::Left, Edge::Right), count, index, side)
+    }
+
+    fn sideways(&self) -> bool {
+        true
+    }
+}
+
+/// The split the `side` edge of window `index` of `count` borders in the
+/// rows, or in the columns, and how: the one between a window and the next,
+/// whose first window is window `k` for split `k`. A window borders it with
+/// its `near` and `far` edges, which are its top and bottom edges for the
+/// rows and its left and right ones for the columns; every other edge is an
+/// outer one.
+fn line_border(
+    (near, far): (Edge, Edge),
+    count: usize,
+    index: usize,
+    side: Edge,
+) -> Option<(usize, Border)> {
+    if side == near && index > 0 {
+        Some((index - 1, Border::Below))
+    } else if side == far && index + 1 < count {
+        Some((index, Border::Above))
+    } else {
+        None
     }
 }
 

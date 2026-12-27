@@ -12,8 +12,6 @@
 //! keep their sizes and the windows trade places. Changing the layout and
 //! monocle leave them alone, and the user's retile forgets them all.
 
-#[cfg(test)]
-use crate::layout::LayoutKind;
 use crate::layout::{OwnSplits, SplitRatios};
 use crate::{Rect, WindowId};
 
@@ -46,15 +44,13 @@ impl Workspace {
     /// another number of windows than the column has are left out.
     #[cfg(test)]
     pub(crate) fn set_heights(&mut self, window: usize, shares: &[f64]) {
-        let sides = self.windows.len().saturating_sub(1);
-        let windows = match (self.layout_kind, window.checked_sub(1)) {
-            (LayoutKind::VerticalStack, Some(_)) => sides,
-            (LayoutKind::ThreeColumn, Some(side)) => sides.saturating_sub(side % 2).div_ceil(2),
-            (LayoutKind::Rows | LayoutKind::Columns, _) => self.windows.len(),
-            _ => 0,
-        };
+        let (kind, count) = (self.layout_kind, self.windows.len());
+        let layout = kind.shape();
+        let windows = layout
+            .line(window)
+            .map_or(0, |_| layout.line_windows(count, window).len());
         if shares.len() == windows {
-            self.splits.set_heights(self.layout_kind, window, shares);
+            self.splits.set_heights(kind, window, shares);
         }
     }
 
