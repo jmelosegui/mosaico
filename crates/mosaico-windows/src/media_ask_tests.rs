@@ -53,9 +53,9 @@ fn a_retry_that_cannot_start_either_wakes_the_watch_once_and_ends_there() {
 
     // Act
     fail(&reads, retry, &tx);
-    while rx.try_recv().is_ok() {}
 
     // Assert
+    assert_eq!(rx.try_recv(), Ok(Signal::Answered));
     assert!(reads.lock().unwrap().due().is_empty());
     assert_eq!(rx.try_recv(), Err(TryRecvError::Empty));
 }
