@@ -3,7 +3,10 @@
 
 use std::sync::mpsc::Sender;
 
-use mosaico_core::bar::{MediaCommand, MediaControls, MediaPlayback, MediaSession, MediaSessionId};
+use mosaico_core::bar::{
+    Current, Listing, MediaCommand, MediaControls, MediaPlayback, MediaSession, MediaSessionId,
+    current_of,
+};
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session,
@@ -12,7 +15,6 @@ use windows::Media::Control::{
 };
 
 use super::Signal;
-use super::current::{Current, Listing, current_of};
 use super::ids::Ids;
 
 /// The sessions as last read, each with the id it was given, so a command

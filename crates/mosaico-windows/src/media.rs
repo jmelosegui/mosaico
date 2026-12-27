@@ -255,9 +255,6 @@ fn store(found: &Mutex<Found>, now: Vec<MediaSession>) -> bool {
     true
 }
 
-#[path = "media_current.rs"]
-mod current;
-
 #[path = "media_ids.rs"]
 mod ids;
 

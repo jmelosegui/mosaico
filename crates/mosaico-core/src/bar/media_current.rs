@@ -2,20 +2,20 @@
 
 /// A session the system lists, as far as telling it from the others goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Listing {
-    /// The user model id of its application.
-    pub(super) app: String,
+pub struct Listing {
+    /// Which application it is, as the platform names it.
+    pub app: String,
     /// Its title and artist.
-    pub(super) text: (String, String),
+    pub text: (String, String),
 }
 
 /// The session the system takes as the current one.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Current {
-    /// The user model id of its application.
-    pub(super) app: String,
+pub struct Current {
+    /// Which application it is, as the platform names it.
+    pub app: String,
     /// Its title and artist, when they could be read.
-    pub(super) text: Option<(String, String)>,
+    pub text: Option<(String, String)>,
 }
 
 /// The index in `listed` of the session that is the current one, if any.
@@ -25,7 +25,7 @@ pub(super) struct Current {
 /// with the title and artist of the current session is the one, and when
 /// none has, or they could not be read, the first of the application is.
 /// So at most one session is current.
-pub(super) fn current_of(listed: &[Listing], current: Option<&Current>) -> Option<usize> {
+pub fn current_of(listed: &[Listing], current: Option<&Current>) -> Option<usize> {
     let current = current?;
     let mut of_app = (listed.iter().enumerate()).filter(|(_, session)| session.app == current.app);
     let first = of_app.clone().next()?;
@@ -34,5 +34,5 @@ pub(super) fn current_of(listed: &[Listing], current: Option<&Current>) -> Optio
 }
 
 #[cfg(test)]
-#[path = "media_current_tests.rs"]
+#[path = "tests/media_current_tests.rs"]
 mod tests;
