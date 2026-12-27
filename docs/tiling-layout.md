@@ -32,7 +32,7 @@ contracts the manager runs on.
 | `crates/mosaico-core/src/tiler/placement.rs` | `Timing` and `Transition` -- when a placement reaches the screen, and whether it may animate |
 | `crates/mosaico-core/src/tiler/plan_transitions.rs` | `Plan::place()` and the step decision that marks the placements that may animate |
 | `crates/mosaico-core/src/tiler/navigation.rs` | `focus_direction()`, `move_direction()` -- spatial navigation and cross-monitor moves |
-| `crates/mosaico-core/src/tiler/layout.rs`, `layout_actions.rs` | `apply_layout_on()`, `retile_all()`, `toggle_monocle()`, `cycle_layout()` -- layout application |
+| `crates/mosaico-core/src/tiler/layout.rs`, `layout_actions.rs` | `apply_layout_on()`, `retile_all()`, `toggle_monocle()`, `cycle_layout()`, `cycle_layout_prev()` -- layout application |
 | `crates/mosaico-core/src/tiler/workspace.rs` | `goto_workspace()`, `send_to_workspace()` -- workspace switching |
 | `crates/mosaico-core/src/tiler/drag.rs`, `drag_mouse.rs` | The drag the tiler follows, keyed on the window the user drags; `Mouse`, what the mouse does |
 | `crates/mosaico-core/src/tiler/drag_border.rs`, `drag_end.rs` | The dragged window's focus, taken as its drag starts, and its border, drawn where each report has it; what interrupts a drag, and what ends one before its `Moved` |
@@ -427,6 +427,7 @@ moves no pointer (see [actions.md](actions.md#origins)):
   monocle mode
 - `CycleLayout` -> `cycle_layout()` (in `layout_actions.rs`) -- advances the
   active workspace's layout to the next variant and retiles
+- `CycleLayoutPrev` -> `cycle_layout_prev()` -- the same, to the variant before it
 - `CloseFocused` -> asks the platform to close the focused window, which on
   Windows posts `WM_CLOSE`
 - `MinimizeFocused` -> asks the platform to minimize the focused window

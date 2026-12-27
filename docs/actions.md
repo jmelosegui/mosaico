@@ -121,13 +121,17 @@ mosaico action focus left -> Command::Action { action } -> named pipe
 ```
 Click or wheel on a bar -> bar window procedure -> PointerSink
   -> DaemonMsg::BarPointer -> BarManager::pointer()
-  -> (Action, Origin::Bar(monitor)) -> TilingManager::handle_action_from()
+  -> [(Action, Origin::Bar(monitor))] -> TilingManager::handle_action_from()
 ```
 
-The bar manager turns a left click on a workspace label, and each notch of
-the wheel, into `GoToWorkspace(n)` from the bar's monitor, and a click on
-a widget into the action its button is bound to there by `[[mouse.click]]`,
-which may only be a `Monitor` or a `Daemon` action; see
+The bar manager turns a left click on a workspace label into
+`GoToWorkspace(n)` from the bar's monitor, and a click on a widget into the
+action its button is bound to there by `[[mouse.click]]`. The wheel is turned
+into `GoToWorkspace(n)` for each notch with `scroll = "workspaces"`, and with
+`scroll = "widgets"` into the action its direction is bound to on the widget
+under the pointer by `[[mouse.wheel]]`, once for each notch. A report can ask
+for several actions, and they are carried out in order. Each action may only
+be a `Monitor` or a `Daemon` action; see
 [status-bar.md](status-bar.md#pointer-input).
 
 Every path goes through `carry_out()` in `daemon_loop_commands.rs`, so an
@@ -200,6 +204,7 @@ Actions use custom `FromStr`/`Display` implementations for serde:
 - `GrowWidth` / `ShrinkWidth` -> `"grow-width"` / `"shrink-width"`
 - `GrowHeight` / `ShrinkHeight` -> `"grow-height"` / `"shrink-height"`
 - `CycleLayout` -> `"cycle-layout"`
+- `CycleLayoutPrev` -> `"cycle-layout-prev"`
 - `CloseFocused` -> `"close-focused"`
 - `GoToWorkspace(3)` -> `"goto-workspace-3"`
 - `GoToWorkspaceNext` -> `"goto-workspace-next"`

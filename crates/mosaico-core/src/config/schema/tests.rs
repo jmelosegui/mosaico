@@ -118,7 +118,7 @@ mod bar {
     use crate::config::BarConfig;
 
     /// Lists, which the settings window edits on their own.
-    const LISTS: [&str; 4] = ["monitors", "mouse.click", "left", "right"];
+    const LISTS: [&str; 5] = ["monitors", "mouse.click", "mouse.wheel", "left", "right"];
 
     #[test]
     fn every_setting_of_the_default_bar_is_described_once() {
@@ -135,6 +135,26 @@ mod bar {
 
         // Assert
         assert_eq!(described, keys);
+    }
+
+    #[test]
+    fn scrolling_offers_widgets_workspaces_and_nothing_and_defaults_to_widgets() {
+        // Act
+        let setting = find_bar("mouse.scroll").unwrap();
+
+        // Assert
+        let SettingKind::Choice(options) = setting.kind else {
+            panic!("scrolling is a choice");
+        };
+        let names: Vec<&str> = options.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, ["widgets", "workspaces", "none"]);
+        assert_eq!(
+            bar_default("mouse.scroll"),
+            Some(SettingValue::Text("widgets".into()))
+        );
+        for name in names {
+            assert_eq!(setting.check(&SettingValue::Text(name.into())), Ok(()));
+        }
     }
 
     #[test]

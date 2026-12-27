@@ -160,6 +160,7 @@ mosaico action grow-width|shrink-width|grow-height|shrink-height
 mosaico action media-play-pause|media-next|media-previous
 mosaico action close-focused
 mosaico action cycle-layout
+mosaico action cycle-layout-prev
 mosaico action go-to-workspace <1-8>
 mosaico action go-to-workspace-next
 mosaico action go-to-workspace-prev

@@ -3,9 +3,11 @@
 Mosaico displays a configurable status bar at the top of each monitor. The
 bar shows workspace indicators, layout mode, and system information using
 per-pixel alpha rendering for a polished, translucent appearance. A click on
-a workspace number goes to that workspace and the wheel over the bar steps
-through the workspaces, on the bar's own monitor, and a click on the layout
-or paused widget, or on any widget a binding names, runs an action (see
+a workspace number goes to that workspace and the wheel acts on the widget
+under it, on the bar's own monitor: over the workspaces widget it steps
+through the workspaces, over the media widget it skips tracks, over the
+layout widget it cycles the layout. A click on the layout or paused widget,
+or on any widget a binding names, runs an action (see
 [Pointer Input](#pointer-input)).
 
 ## Architecture
@@ -20,7 +22,7 @@ the pointer does.
 | File | Purpose |
 |------|---------|
 | `crates/mosaico-core/src/config/bar.rs` | `BarConfig`, `BarColors`, `WidgetConfig` |
-| `crates/mosaico-core/src/config/bar_mouse.rs` | `BarMouseConfig`, `BarScroll`, `ClickBinding` -- the `[mouse]` section and its `[[mouse.click]]` entries |
+| `crates/mosaico-core/src/config/bar_mouse.rs` | `BarMouseConfig`, `BarScroll`, `ClickBinding` -- the `[mouse]` section and its `[[mouse.click]]` entries; `bar_wheel.rs` has `WheelBinding`, the `[[mouse.wheel]]` entries |
 | `crates/mosaico-core/src/config/widget_kind.rs` | `WidgetKind` -- a widget's type, named as `type` names it |
 | `crates/mosaico-core/src/bar/clicks.rs` | `WidgetClicks` -- what a click on each kind of widget runs; how each entry is checked, and the entries it leaves out, `RejectedClick` and `ClickProblem` (`clicks_rejected.rs`) |
 | `crates/mosaico-core/src/bar/manager.rs` | `BarManager` -- which monitors get a bar, and refreshing them; making them (`manager_bars.rs`), what it keeps of each (`manager_slot.rs`) and the pointer on them (`manager_pointer.rs`) |
@@ -29,6 +31,7 @@ the pointer does.
 | `crates/mosaico-core/src/bar/region.rs` | `ItemRegion`, `BarTarget`, `WidgetRef`, `BarSide`, `hit()` -- where a bar drew its items, and which one the pointer is over |
 | `crates/mosaico-core/src/bar/press.rs` | `Press` -- a press and a release on the same item is a click |
 | `crates/mosaico-core/src/bar/wheel.rs` | `WheelSteps` -- wheel turns added up into whole notches |
+| `crates/mosaico-core/src/bar/wheel_bindings.rs` | `WidgetWheel`, `WheelDirection` -- what a turn of the wheel on each kind of widget runs; the entries it leaves out, `RejectedWheel` and `WheelProblem` (`wheel_rejected.rs`) |
 | `crates/mosaico-core/src/bar/widget_text.rs` | Each widget's text, and when it shows |
 | `crates/mosaico-core/src/bar/state.rs` | `BarState` -- what a monitor's bar shows of the tiler and daemon |
 | `crates/mosaico-core/src/bar/readings.rs` | `SystemReadings` -- CPU, memory, media and time for one refresh |
@@ -74,7 +77,7 @@ the pointer does.
   is over
 - `Press` -- turns presses and releases into clicks; `WheelSteps` adds wheel
   turns up
-- `BarMouseConfig` -- `enabled`, `scroll` and the `click` entries from the
+- `BarMouseConfig` -- `enabled`, `scroll`, the `click` and the `wheel` entries from the
   `[mouse]` section
 - `ClickBinding` -- a `[[mouse.click]]` entry as the file writes it: its
   `widget`, `button` and `action`, kept as text, with `None` for a key it
@@ -83,6 +86,11 @@ the pointer does.
   `action(kind, side, button)`, `clickable(kind, side)` and `len()`;
   `rejected()` lists the entries it leaves out, as `RejectedClick`s with a
   `ClickProblem`
+- `WheelBinding` -- a `[[mouse.wheel]]` entry as the file writes it: its
+  `widget`, `direction` and `action`, kept as text
+- `WidgetWheel` -- the wheel bindings over the defaults, empty unless
+  `scroll = "widgets"` with the mouse on: `action(kind, direction)` and
+  `len()`; `rejected()` lists the entries it leaves out
 - `BarConfig` -- full bar configuration from `bar.toml`
 - `BarColors` -- 9 color fields for all bar UI elements
 - `WidgetConfig` -- tagged enum for widget type and settings; `kind()` gives
@@ -452,7 +460,11 @@ wheel:
 | Where | What | Result |
 |-------|------|--------|
 | A workspace number (left side) | left click | Go to that workspace on the bar's monitor, every monitor in global mode |
-| On the bar, where it takes the pointer | wheel | The workspace before (up, left) or after (down, right) on the bar's monitor, with `scroll = "workspaces"` |
+| The workspaces widget | wheel | The workspace before (up, left) or after (down, right) on the bar's monitor (default, `scroll = "widgets"`) |
+| The media widget | wheel | The previous (up, left) or next (down, right) track (default, `scroll = "widgets"`) |
+| The layout widget | wheel | Cycle the layout backwards (up, left) or forwards (down, right) on the bar's monitor (default, `scroll = "widgets"`) |
+| Any widget a `[[mouse.wheel]]` entry names | wheel | The entry's action for the direction, with `scroll = "widgets"` |
+| On the bar, where it takes the pointer | wheel | The workspace before (up, left) or after (down, right) on the bar's monitor, with `scroll = "workspaces"` only |
 | The layout widget | left / right click | Cycle the layout / toggle monocle on the bar's monitor (defaults) |
 | The paused widget | left click | Resume the hotkeys (default) |
 | The media widget | left / right / middle click | Play or pause / next / previous on the application the widget shows (defaults) |
@@ -514,6 +526,52 @@ defaults (`ClickBinding::defaults()`), merged by `WidgetClicks`:
   of a monitor the tiler has no state for runs nothing, not even an action
   on the whole daemon.
 
+### Widget Wheel
+
+`[mouse] scroll` says what the wheel does over the bar: `"widgets"`, the
+default, acts on the widget under the pointer, `"workspaces"` steps through
+the workspaces wherever the wheel turns over the bar, and `"none"` turns the
+wheel off. `scroll = "workspaces"` is how the bar scrolled before the wheel
+acted on widgets, and it keeps that behaviour exactly. A `bar.toml` written
+from the old template has `scroll = "workspaces"` in it, so it keeps the bar
+wide wheel until the value is changed to `"widgets"`.
+
+With `scroll = "widgets"` a turn of the wheel runs what its direction is bound
+to on that kind of widget. The bindings are the `[[mouse.wheel]]` entries of
+`bar.toml` over the defaults (`WheelBinding::defaults()`), merged by
+`WidgetWheel`:
+
+| Widget | Direction | Action |
+|--------|-----------|--------|
+| `workspaces` | up | `goto-workspace-prev` |
+| `workspaces` | down | `goto-workspace-next` |
+| `media` | up | `media-previous` |
+| `media` | down | `media-next` |
+| `layout` | up | `cycle-layout-prev` |
+| `layout` | down | `cycle-layout` |
+
+- An entry names the widget by its type, the direction, `up` or `down`, and
+  the action, as `keybindings.toml` names them. Up also means left and down
+  also means right. Entries are merged, removed with `action = "none"` and
+  checked like click entries, with the same actions allowed (see
+  [Widget Clicks](#widget-clicks)); `WidgetWheel::rejected()` says which are
+  left out, and `mosaico doctor` lists them. Unlike a click, the workspaces
+  widget takes the wheel on either side of the bar, and a workspace label is
+  part of it.
+- Each whole notch runs the bound action once, so a report of several
+  notches runs it several times, one after the other. The exception is
+  `goto-workspace-next` and `goto-workspace-prev`: a report becomes one
+  `GoToWorkspace(n)` that many steps from the workspace the bar shows, with
+  `wrap` as the bar's state says, as the bar wide wheel does.
+- Over no widget, or over a widget with no binding for the direction, the
+  wheel does nothing. A fraction of a notch does not carry from one widget to
+  another: it is dropped when the wheel goes over another widget (two widgets
+  of one type are two widgets, the labels and the workspaces widget around
+  them are one), over nothing, when the pointer leaves the bar and on a press.
+- The bar of a monitor the tiler has no state for runs nothing, and the
+  `[[mouse.wheel]]` entries do nothing with `scroll = "workspaces"` or
+  `"none"`.
+
 ### From a Click to an Action
 
 1. The bar reports to its `PointerSink`, which in the daemon is a
@@ -539,18 +597,22 @@ defaults (`ClickBinding::defaults()`), merged by `WidgetClicks`:
    [Widget Clicks](#widget-clicks)), and on a bar whose monitor the tiler had
    no state for when it was drawn, for nothing.
 5. Wheel turns add up in `WheelSteps`, fractions of a notch from a touchpad
-   or a high-resolution wheel included. Each whole notch asks for a
-   `GoToWorkspace` as the turn that completes it comes, to the workspace one
-   step from the one the bar shows, stepping as `goto-workspace-next` does
-   with the `wrap` of its `BarState`; nothing waits for the wheel to stop. The
-   daemon carries each switch out and refreshes the bars before it reads the
-   next turn, so a flick of three notches switches three times, one workspace
-   at a time. A fraction of a notch left over adds up with the next turns,
-   however slowly they come, unless they go the other way, a press lands on
-   the bar, the bar shows a workspace the wheel did not take it to (its
-   monitor was switched some other way, such as with a key, even if it came
-   back), or the bars are made again. With `scroll = "none"` the wheel does
-   nothing.
+   or a high-resolution wheel included. One report completes 16 steps at
+   the most and drops what it turns past that. `BarManager::pointer` returns the
+   actions a report asks for, in order. With `scroll = "workspaces"` each
+   whole notch asks for a `GoToWorkspace` as the turn that completes it
+   comes, to the workspace one step from the one the bar shows, stepping as
+   `goto-workspace-next` does with the `wrap` of its `BarState`; nothing
+   waits for the wheel to stop. The daemon carries each switch out and
+   refreshes the bars before it reads the next turn, so a flick of three
+   notches switches three times, one workspace at a time. A fraction of a
+   notch left over adds up with the next turns, however slowly they come,
+   unless they go the other way, a press lands on the bar, the bar shows a
+   workspace the wheel did not take it to (its monitor was switched some
+   other way, such as with a key, even if it came back), or the bars are made
+   again. With `scroll = "widgets"` the wheel over a widget asks for its
+   bound action once for each notch (see [Widget Wheel](#widget-wheel)). With
+   `scroll = "none"` the wheel does nothing.
 6. The daemon carries the action out with `carry_out()`, the way it carries
    out a hotkey's, with its origin, so it honours the workspace mode.
    `toggle-pause` is handled there, whichever bar asks. Pausing pauses the
@@ -648,7 +710,9 @@ one up steps back, as `debug state` shows. Three clicks on the layout widget
 go round the three layouts, read from the widget's width, since
 `debug state` does not show layouts. It checks the setting above before it
 turns the wheel, and once a click or a turn ends, or fails half way, the
-button is up and the pointer is back where it was.
+button is up and the pointer is back where it was. Its `bar.toml` has
+`scroll = "workspaces"`, so the wheel is the bar wide one; the wheel over a
+widget is covered by the tests of core and checked by hand.
 
 ## Work Area Reservation
 
@@ -688,7 +752,7 @@ What the mouse does is the `[mouse]` section:
 ```toml
 [mouse]
 enabled = true           # false keeps the bar click-through, as before
-scroll = "workspaces"    # what scrolling over the bar does: "workspaces" or "none"
+scroll = "widgets"       # what scrolling over the bar does: "widgets", "workspaces" or "none"
 
 # Clicks on widgets run actions, named as in keybindings. These are the
 # defaults: deleting an entry keeps its default, a later entry for the same
@@ -722,12 +786,22 @@ action = "media-next"
 widget = "media"
 button = "middle"
 action = "media-previous"
+
+# The wheel over a widget runs actions too, with scroll = "widgets". This is
+# one of the defaults, written out as an example: up also means left, down also
+# means right. A later entry for the same widget and direction wins, and
+# action = "none" removes the binding.
+# [[mouse.wheel]]
+# widget = "workspaces"    # also: media, layout, or any widget type
+# direction = "down"       # up or down
+# action = "goto-workspace-next"
 ```
 
 A `bar.toml` without the section gets a comment block about it at the next
 start, which changes nothing it says (see
 [configuration.md](configuration.md#files-a-newer-version-updates)). The
-block tells of `enabled`, `scroll`, `[[mouse.click]]` and `action = "none"`,
+block tells of `enabled`, `scroll`, `[[mouse.click]]`, `[[mouse.wheel]]` and
+`action = "none"`,
 and names no default.
 
 ## Design Decisions

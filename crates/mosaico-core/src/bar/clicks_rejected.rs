@@ -84,7 +84,7 @@ fn filled<'a>(key: &'static str, value: &'a str) -> Result<&'a str, ClickProblem
 }
 
 /// `items` as a sentence lists them: "a", "a and b", "a, b and c".
-fn and_list(items: &[String]) -> String {
+pub(in crate::bar) fn and_list(items: &[String]) -> String {
     match items {
         [] => String::new(),
         [only] => only.clone(),

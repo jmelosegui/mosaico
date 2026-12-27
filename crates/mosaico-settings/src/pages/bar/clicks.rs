@@ -16,7 +16,7 @@ const BUTTONS: [(&str, &str); 3] = [("left", "Left"), ("right", "Right"), ("midd
 
 /// How wide the drop-downs of a click are: the widget, the button and
 /// the action.
-const WIDTHS: [f32; 3] = [170.0, 120.0, 200.0];
+pub(super) const WIDTHS: [f32; 3] = [170.0, 120.0, 200.0];
 
 const HELP: &str = "A click on a workspace number always goes to that workspace. Workspace and layout actions act on the bar's own monitor.";
 
@@ -29,6 +29,7 @@ impl BarPage {
             &[("Pointer", &["mouse.enabled", "mouse.scroll"])],
         );
         self.click_table(ui, c);
+        self.wheel_table(ui, c);
     }
 
     pub(super) fn click_table(&mut self, ui: &mut Ui, c: &Colors) {
@@ -42,7 +43,7 @@ impl BarPage {
         let mut removed = None;
         let saved = self.saved.clicks.clone();
         widgets::card(ui, c, |ui| {
-            header(ui, c);
+            header(ui, c, ["Widget", "Button", "Action"]);
             for (i, click) in self.edit.clicks.iter_mut().enumerate() {
                 widgets::divider(ui, c);
                 let unsaved = !saved.contains(click);
@@ -73,7 +74,8 @@ fn new_click(clicks: &[ClickBinding]) -> ClickBinding {
     ClickBinding::new("workspaces", button.unwrap_or("middle"), "retile")
 }
 
-fn header(ui: &mut Ui, c: &Colors) {
+/// The header of a table whose columns are `titles`, as wide as `WIDTHS`.
+pub(super) fn header(ui: &mut Ui, c: &Colors, titles: [&str; 3]) {
     Frame::new()
         .fill(c.control)
         .corner_radius(CornerRadius {
@@ -87,7 +89,7 @@ fn header(ui: &mut Ui, c: &Colors) {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;
-                for (title, width) in ["Widget", "Button", "Action"].iter().zip(WIDTHS) {
+                for (title, width) in titles.iter().zip(WIDTHS) {
                     let size = vec2(width, 16.0);
                     ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
                         ui.set_min_width(width);
@@ -155,9 +157,9 @@ fn row(ui: &mut Ui, c: &Colors, index: usize, click: &mut ClickBinding, unsaved:
     remove
 }
 
-/// A drop-down over `options` for a key of a click, which also offers
+/// A drop-down over `options` for a key of a binding, which also offers
 /// the value the file has when it is none of them.
-fn choose(
+pub(super) fn choose(
     ui: &mut Ui,
     c: &Colors,
     label: &str,

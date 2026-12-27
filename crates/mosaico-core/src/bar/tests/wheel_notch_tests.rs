@@ -8,9 +8,8 @@ use crate::Action;
 use crate::action::Origin;
 use crate::bar::PointerEvent;
 use crate::bar::fakes::FakeRenderer;
-use crate::config::BarConfig;
 
-use super::support::{bar_on, drawn_with, showing};
+use super::support::{bar_on, drawn_with, showing, workspace_scroll};
 
 fn wheel(notches: f32) -> PointerEvent {
     PointerEvent::Wheel {
@@ -24,21 +23,21 @@ fn wheel(notches: f32) -> PointerEvent {
 fn a_notch_switches_on_the_turn_that_completes_it() {
     // Arrange
     let renderer = FakeRenderer::default();
-    let mut manager = drawn_with(BarConfig::default(), &showing(&[0, 0]), &renderer);
+    let mut manager = drawn_with(workspace_scroll(), &showing(&[0, 0]), &renderer);
     let first = bar_on(&renderer, 0);
 
     // Act
     let switch = manager.pointer(first, wheel(1.0), Instant::now());
 
     // Assert
-    assert_eq!(switch, Some((Action::GoToWorkspace(2), Origin::Bar(0))));
+    assert_eq!(switch, [(Action::GoToWorkspace(2), Origin::Bar(0))]);
 }
 
 #[test]
 fn a_flick_switches_once_for_each_notch_as_it_comes() {
     // Arrange
     let renderer = FakeRenderer::default();
-    let mut manager = drawn_with(BarConfig::default(), &showing(&[0, 0]), &renderer);
+    let mut manager = drawn_with(workspace_scroll(), &showing(&[0, 0]), &renderer);
     let first = bar_on(&renderer, 0);
     let now = Instant::now();
 
@@ -52,7 +51,7 @@ fn a_flick_switches_once_for_each_notch_as_it_comes() {
     }
 
     // Assert
-    let to = |n| Some((Action::GoToWorkspace(n), Origin::Bar(0)));
+    let to = |n| vec![(Action::GoToWorkspace(n), Origin::Bar(0))];
     assert_eq!(switches, [to(2), to(3), to(4)]);
 }
 
@@ -60,7 +59,7 @@ fn a_flick_switches_once_for_each_notch_as_it_comes() {
 fn fractions_of_a_notch_add_up_however_slowly_they_come() {
     // Arrange -- half a notch.
     let renderer = FakeRenderer::default();
-    let mut manager = drawn_with(BarConfig::default(), &showing(&[0, 0]), &renderer);
+    let mut manager = drawn_with(workspace_scroll(), &showing(&[0, 0]), &renderer);
     let first = bar_on(&renderer, 0);
     let now = Instant::now();
     let half = manager.pointer(first, wheel(0.5), now);
@@ -69,6 +68,6 @@ fn fractions_of_a_notch_add_up_however_slowly_they_come() {
     let switch = manager.pointer(first, wheel(0.5), now + Duration::from_secs(5));
 
     // Assert
-    assert_eq!(half, None);
-    assert_eq!(switch, Some((Action::GoToWorkspace(2), Origin::Bar(0))));
+    assert!(half.is_empty());
+    assert_eq!(switch, [(Action::GoToWorkspace(2), Origin::Bar(0))]);
 }

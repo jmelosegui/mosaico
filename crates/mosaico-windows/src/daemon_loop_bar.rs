@@ -24,8 +24,8 @@ impl PointerSink for ChannelSink {
     }
 }
 
-/// Carries out the action a click on a bar, or a turn of the wheel over it,
-/// asks for, the way a hotkey's is carried out, on the bar's monitor.
+/// Carries out the actions a click on a bar, or a turn of the wheel over it,
+/// asks for, in order, the way a hotkey's is carried out, on the bar's monitor.
 /// The bar keeps working while mosaico is paused, as the CLI does.
 pub(super) fn handle_pointer(
     bar: BarId,
@@ -35,7 +35,7 @@ pub(super) fn handle_pointer(
     inputs: &mut Inputs,
     get_update: &dyn Fn() -> String,
 ) {
-    if let Some((action, origin)) = bar_mgr.pointer(bar, event, Instant::now()) {
+    for (action, origin) in bar_mgr.pointer(bar, event, Instant::now()) {
         let _ = carry_out(action, origin, manager, bar_mgr, inputs, get_update);
     }
 }

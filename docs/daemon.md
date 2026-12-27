@@ -259,7 +259,7 @@ Tasks are dispatched like this:
   with the time; the action a click asks for, a label's or the one a
   widget's button is bound to, from `Origin::Bar(monitor)`, is carried out
   by `carry_out()` the same way, `toggle-pause` included, and so is the
-  workspace switch a turn of the wheel completes. The bars keep working
+  action a turn of the wheel completes, one after the other. The bars keep working
   while mosaico is paused
 - `DaemonMsg::Command(cmd, reply)` -- handles `Stop` (breaks loop),
   `Status` (replies with window count), `Action` (carried out the same way,

@@ -153,7 +153,9 @@ on the bar's own monitor:
 | Where | What | Result |
 |-------|------|--------|
 | A workspace number | left click | Go to that workspace (every monitor in global mode) |
-| On the bar | wheel | The workspace before (up, left) or after (down, right) |
+| The workspaces widget | wheel | The workspace before (up, left) or after (down, right) |
+| The media widget | wheel | The previous track (up, left) or the next one (down, right) |
+| The layout widget | wheel | Cycle the layout backwards (up, left) or forwards (down, right) |
 | The layout widget | left click | Cycle the layout |
 | The layout widget | right click | Toggle monocle |
 | The **PAUSED** mark | left click | Resume the hotkeys |
@@ -166,13 +168,12 @@ A click on another monitor's bar that changes its workspace, layout or
 monocle moves focus to that monitor, as if you had gone there. One that runs
 `retile`, `toggle-pause` or a media action, such as a click on **PAUSED** or on
 the media widget, leaves focus where it is. Either way the pointer stays
-where you left it. The turns of a
-burst of the wheel, or of a touchpad's swipe, add up, and once the wheel
-goes quiet the bar switches as many workspaces on as they come to. A slow
-high-resolution wheel gets there too, a fraction at a time. Stepping past
-the last workspace stops there, or goes round to the first with
-`[workspaces] wrap = true` in `config.toml`. Clicks keep working while the
-hotkeys are paused, which is how the **PAUSED** mark resumes them.
+where you left it. The turns of a burst of the wheel, or of a touchpad's
+swipe, add up: each whole notch does its action as it comes, and a slow
+high-resolution wheel gets there too, a fraction at a time, over the same
+widget. Stepping past the last workspace stops there, or goes round to the
+first with `[workspaces] wrap = true` in `config.toml`. Clicks keep working
+while the hotkeys are paused, which is how the **PAUSED** mark resumes them.
 
 The bar never takes focus. Over a maximized or fullscreen window, managed or
 not, it lets the pointer through, so the window's own title bar and tabs
@@ -186,7 +187,7 @@ strip.
 ```toml
 [mouse]
 enabled = true           # false keeps the bar click-through
-scroll = "workspaces"    # "workspaces" or "none"
+scroll = "widgets"       # "widgets", "workspaces" or "none"
 ```
 
 What a click on a widget does is up to you. Each `[[mouse.click]]` entry
@@ -226,6 +227,49 @@ one with a typo or a key left out, is ignored, and `mosaico doctor` says
 which and why; the rest of `bar.toml` still applies. The right-click of a
 workspace number runs what you bind on the `workspaces` widget, and its left
 click always goes to that workspace.
+
+## The Wheel
+
+`scroll` says what the wheel does over the bar:
+
+- `"widgets"`, the default, acts on the widget under the pointer.
+- `"workspaces"` steps through the workspaces of the bar's monitor wherever
+  the wheel turns over the bar, as bars did before the wheel acted on
+  widgets. A `bar.toml` written by an older version has this value, so it
+  keeps that behaviour until you set `scroll = "widgets"`.
+- `"none"` turns the wheel off.
+
+With `scroll = "widgets"`, each `[[mouse.wheel]]` entry binds a direction,
+`up` (also left) or `down` (also right), over a widget, named by its type, to
+an action, named as in `keybindings.toml`. A later entry for the same widget
+and direction wins, and `action = "none"` removes a binding. These are the
+defaults:
+
+| Widget | Up | Down |
+|--------|----|------|
+| `workspaces` | `goto-workspace-prev` | `goto-workspace-next` |
+| `media` | `media-previous` | `media-next` |
+| `layout` | `cycle-layout-prev` | `cycle-layout` |
+
+```toml
+[[mouse.wheel]]
+widget = "clock"
+direction = "up"
+action = "retile"
+
+[[mouse.wheel]]
+widget = "layout"
+direction = "down"
+action = "none"                  # the wheel no longer cycles forwards
+```
+
+Over a widget with no binding for the direction, or over the empty bar, the
+wheel does nothing. The same actions as for a click can be bound, with the
+same rules, and `mosaico doctor` lists the entries the bar ignores. The
+workspaces widget takes the wheel on either side of the bar, a workspace
+number included. A flick of several notches runs the action once for each
+notch, except `goto-workspace-next` and `goto-workspace-prev`, which go that
+many workspaces on in one switch.
 
 The wheel needs "Scroll inactive windows when I hover over them" on in the
 Windows mouse settings, as it is by default: with it off, Windows sends the

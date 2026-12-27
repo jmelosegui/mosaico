@@ -99,8 +99,9 @@ pub const BAR_SETTINGS: &[SettingDescriptor] = &[
     setting(
         "mouse.scroll",
         "Scrolling",
-        "What the wheel does over the bar.",
+        "What the wheel does over the bar. Acting on the widgets binds it per widget, in the wheel actions.",
         SettingKind::Choice(&[
+            ("widgets", "Act on the widget under the pointer"),
             ("workspaces", "Step through workspaces"),
             ("none", "Do nothing"),
         ]),

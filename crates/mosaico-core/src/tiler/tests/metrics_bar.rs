@@ -61,7 +61,8 @@ pub(super) fn click_on_another_monitor() -> Measured {
 pub(super) fn scroll_burst() -> Measured {
     on(fourth_workspaces(), |m| {
         let renderer = FakeRenderer::default();
-        let mut bars = drawn_bars(m, &renderer, BarConfig::default());
+        let bar_wide = toml::from_str("[mouse]\nscroll = \"workspaces\"").unwrap();
+        let mut bars = drawn_bars(m, &renderer, bar_wide);
         let first = renderer.ids()[0];
         let turn = PointerEvent::Wheel {
             notches: 1.0,
@@ -69,7 +70,7 @@ pub(super) fn scroll_burst() -> Measured {
             y: 5,
         };
         for _ in 0..3 {
-            if let Some((action, origin)) = bars.pointer(first, turn, Instant::now()) {
+            for (action, origin) in bars.pointer(first, turn, Instant::now()) {
                 m.handle_action_from(&action, origin);
                 bars.update(&m.bar_states("", false));
             }
@@ -94,7 +95,8 @@ pub(super) fn click_on_a_widget() -> Measured {
         bars.pointer(second, PointerEvent::Press { button, x, y }, now);
         let release = PointerEvent::Release { button, x, y };
         let asked = bars.pointer(second, release, now);
-        let (action, origin) = asked.expect("a click on the layout widget runs an action");
+        let (action, origin) =
+            (asked.into_iter().next()).expect("a click on the layout widget runs an action");
         m.handle_action_from(&action, origin);
     })
 }

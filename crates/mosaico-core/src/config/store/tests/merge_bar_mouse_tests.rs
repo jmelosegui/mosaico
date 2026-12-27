@@ -125,6 +125,7 @@ fn the_click_example_of_the_hint_is_an_entry_the_bar_runs() {
         .lines()
         .map(|line| line.trim_start_matches('#').trim())
         .skip_while(|line| *line != "[[mouse.click]]")
+        .take_while(|line| !line.is_empty())
         .collect();
 
     // Act
@@ -143,4 +144,30 @@ fn the_hint_says_that_none_removes_a_binding_and_a_deleted_entry_keeps_it() {
     // Assert
     assert!(says("action = \"none\" removes what the click does"));
     assert!(says("deleting an entry keeps the default"));
+}
+
+#[test]
+fn the_wheel_example_of_the_hint_is_an_entry_the_bar_runs() {
+    // Arrange -- the example's lines, from its header on, uncommented.
+    let lines: Vec<&str> = BAR_MOUSE_HINT_SNIPPET
+        .lines()
+        .map(|line| line.trim_start_matches('#').trim())
+        .skip_while(|line| *line != "[[mouse.wheel]]")
+        .take_while(|line| !line.is_empty())
+        .collect();
+
+    // Act
+    let config: BarConfig = toml::from_str(&lines.join("\n")).unwrap();
+
+    // Assert
+    assert_eq!(config.mouse.wheel.len(), 1);
+    assert!(crate::bar::WidgetWheel::rejected(&config.mouse).is_empty());
+}
+
+#[test]
+fn the_hint_names_the_three_values_of_scroll() {
+    // Act / Assert
+    for value in ["\"widgets\"", "\"workspaces\"", "\"none\""] {
+        assert!(BAR_MOUSE_HINT_SNIPPET.contains(value), "{value}");
+    }
 }

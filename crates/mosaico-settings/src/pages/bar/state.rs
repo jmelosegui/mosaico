@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use mosaico_core::Error;
 use mosaico_core::config::schema::{BAR_SETTINGS, SettingValue, bar_default};
-use mosaico_core::config::{BarWidgets, ClickBinding, ConfigStore, SettingsDocument};
+use mosaico_core::config::{BarWidgets, ClickBinding, ConfigStore, SettingsDocument, WheelBinding};
 
 use crate::model::reason;
 
@@ -20,6 +20,8 @@ pub struct BarState {
     pub monitors: Vec<usize>,
     /// The click bindings in effect.
     pub clicks: Vec<ClickBinding>,
+    /// The wheel bindings in effect.
+    pub wheel: Vec<WheelBinding>,
 }
 
 impl BarState {
@@ -33,6 +35,7 @@ impl BarState {
             widgets: BarWidgets::default(),
             monitors: Vec::new(),
             clicks: ClickBinding::defaults(),
+            wheel: WheelBinding::defaults(),
         }
     }
 
@@ -52,6 +55,7 @@ impl BarState {
         state.widgets = doc.widgets()?;
         state.monitors = doc.monitors()?;
         state.clicks = doc.clicks()?;
+        state.wheel = doc.wheels()?;
         Ok(state)
     }
 
@@ -76,13 +80,14 @@ impl BarState {
     }
 
     /// How many edits there are from `other`: the settings that differ,
-    /// and one for each of the widgets, the monitors and the clicks when
+    /// and one for each of the widgets, the monitors, the clicks and the wheel when
     /// they do.
     pub fn changes_from(&self, other: &Self) -> usize {
         self.changed_keys(other).count()
             + usize::from(self.widgets != other.widgets)
             + usize::from(self.monitors != other.monitors)
             + usize::from(self.clicks != other.clicks)
+            + usize::from(self.wheel != other.wheel)
     }
 }
 
@@ -119,6 +124,9 @@ pub fn save(store: &ConfigStore, saved: &BarState, edit: &BarState) -> Result<()
     }
     if edit.clicks != saved.clicks {
         doc.set_clicks(&edit.clicks).map_err(reason)?;
+    }
+    if edit.wheel != saved.wheel {
+        doc.set_wheels(&edit.wheel).map_err(reason)?;
     }
     if doc.is_dirty() {
         doc.save().map_err(reason)?;

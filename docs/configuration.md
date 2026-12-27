@@ -80,15 +80,23 @@ All settings have sensible defaults, so configuration files are optional.
   `left/right: Vec<WidgetConfig>`, `colors: BarColors`, and the font,
   padding and pill settings
 - `BarMouseConfig` -- `enabled: bool` (default true: the bar takes clicks
-  and the wheel), `scroll: BarScroll` (default `workspaces`, or `none`),
+  and the wheel), `scroll: BarScroll` (default `widgets`, or `workspaces`, or
+  `none`),
   `click: Vec<ClickBinding>` (default `ClickBinding::defaults()`: the layout
   widget's left and right buttons cycle the layout and toggle monocle, and
-  the paused widget's left one toggles the pause)
+  the paused widget's left one toggles the pause), `wheel:
+  Vec<WheelBinding>` (default `WheelBinding::defaults()`: the wheel steps
+  through the workspaces over the workspaces widget, skips tracks over the
+  media widget and cycles the layout over the layout widget)
 - `ClickBinding` -- `widget`, `button` and `action: Option<String>`, a
   `[[mouse.click]]` entry as written, `None` for a key it leaves out, kept as
   text and checked by `WidgetClicks` (in `mosaico_core::bar`) as the bar
   takes the config; `action = "none"` (`ClickBinding::NONE`) removes a
   binding
+- `WheelBinding` -- `widget`, `direction` and `action: Option<String>`, a
+  `[[mouse.wheel]]` entry as written, kept as text and checked by
+  `WidgetWheel` (in `mosaico_core::bar`); `action = "none"`
+  (`WheelBinding::NONE`) removes a binding
 - `BarColors` -- `background`, `foreground`, `accent`, the workspace,
   separator, widget and pill colors (support named colors)
 - `KeybindingsFile` -- wrapper for TOML deserialization of `[[keybinding]]`
@@ -247,13 +255,19 @@ monitors = []        # 0-based monitor indices; empty for all of them
 
 [mouse]
 enabled = true          # false keeps the bar click-through, as before
-scroll = "workspaces"   # What scrolling over the bar does: "workspaces" or "none"
+scroll = "widgets"      # What scrolling over the bar does: "widgets", "workspaces" or "none"
 
 # Over the defaults; a later entry for the same widget and button wins
 [[mouse.click]]
 widget = "clock"        # A widget's type
 button = "middle"       # "left", "right" or "middle"
 action = "retile"       # An action on a monitor or the whole daemon, or "none"
+
+# The wheel over a widget, with scroll = "widgets"
+[[mouse.wheel]]
+widget = "clock"        # A widget's type
+direction = "up"        # "up" (also left) or "down" (also right)
+action = "retile"       # As for a click, or "none"
 
 [colors]
 background = "#1e1e2e"   # Hex, or empty for the theme's own
@@ -273,10 +287,14 @@ type = "cpu"
 
 The `[mouse]` section says what the mouse does on the bar. A left click on a
 workspace number goes to that workspace on the bar's own monitor, and the
-wheel steps through that monitor's workspaces the way `goto-workspace-next`
+wheel acts on the widget under the pointer (see below) or, with
+`scroll = "workspaces"`, steps through that monitor's workspaces wherever it
+turns over the bar, the way `goto-workspace-next`
 and `goto-workspace-prev` do, with `[workspaces] wrap` from `config.toml`.
 `enabled = false` keeps the bar click-through, as it was before it took the
-mouse, and `scroll = "none"` leaves the wheel alone. Even with the mouse on,
+mouse, and `scroll = "none"` leaves the wheel alone. Files written from the
+old template have `scroll = "workspaces"`, which keeps the bar wide wheel, so
+they need `scroll = "widgets"` for the wheel over widgets. Even with the mouse on,
 the bar lets the pointer through over a maximized or fullscreen window, and
 elsewhere takes it only over the whole column of the bar each clickable item
 stands in, and where it draws something. See
@@ -297,6 +315,20 @@ monitor or on the whole daemon can be bound: `cycle-layout`,
 action, or one that does not exist, is left out, logged and listed by
 `mosaico doctor`, and the rest of the file applies. See
 [status-bar.md](status-bar.md#widget-clicks).
+
+With `scroll = "widgets"`, the default, the wheel runs actions too, on the
+widget it is over. Over the workspaces widget, up and down go to the
+workspace before and after (`goto-workspace-prev`, `goto-workspace-next`),
+over the media widget they go to the previous and next track, and over the
+layout widget they cycle the layout backwards and forwards
+(`cycle-layout-prev`, `cycle-layout`). Each `[[mouse.wheel]]` entry binds a
+direction, `"up"` (also left) or `"down"` (also right), on a kind of widget
+to an action, with the same rules as a click entry: a later entry wins,
+`action = "none"` removes a binding, and an entry the bar cannot run is left
+out, logged and listed by `mosaico doctor`. The entries only apply with
+`scroll = "widgets"`. `scroll = "workspaces"` keeps the wheel as it was
+before: anywhere on the bar it steps through the workspaces. See
+[status-bar.md](status-bar.md#widget-wheel).
 
 ### `rules.toml`
 
@@ -411,7 +443,8 @@ A missing file is never created. Files that exist change in two ways:
     appends a comment block about the bar's `[mouse]` section, unless
     `bar.toml` has a `mouse` table or a `[mouse]` header line commented out,
     the way the animations block is added to `config.toml`. The block tells
-    of `enabled`, `scroll` and the `[[mouse.click]]` entries, with the
+    of `enabled`, `scroll` and the `[[mouse.click]]` and `[[mouse.wheel]]`
+    entries, with the
     actions a click may run and `action = "none"`, and names no default. A
     `bar.toml` that is TOML but holds a value the bar cannot take gets the
     block too, and the bar falls back to the defaults; one that is not TOML
@@ -432,8 +465,10 @@ A missing file is never created. Files that exist change in two ways:
   names the file, the line and the easing
 
 In `bar.toml`, an unknown `scroll` makes the file invalid the same way, but a
-`[[mouse.click]]` entry is checked on its own as the bar takes the config
-(`WidgetClicks`): one with no widget, button or action, one whose widget,
+`[[mouse.click]]` or `[[mouse.wheel]]` entry is checked on its own as the bar
+takes the config
+(`WidgetClicks`, `WidgetWheel`): one with no widget, button (direction for
+the wheel) or action, one whose widget,
 button or action does not exist, or one whose action is about the focused
 window, is left out and logged with why, and `mosaico doctor` flags it,
 while the rest of the file applies. An entry with `action = "none"` is no

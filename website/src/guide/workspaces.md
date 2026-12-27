@@ -32,7 +32,7 @@ wrap = true   # past the last workspace, go back to the first
 ```
 
 You can also click a workspace number on the [status bar](status-bar.md#the-mouse),
-or scroll over the bar, to switch the workspaces of that bar's monitor.
+or scroll over the workspace numbers, to switch the workspaces of that bar's monitor.
 
 ## Behavior
 
@@ -130,4 +130,4 @@ you clicked.
 If the status bar is enabled with a `workspaces` widget, it displays
 pill-shaped indicators showing which workspace is active and which
 workspaces contain windows. Click one to go to that workspace on that
-monitor, or scroll over the bar to step through them.
+monitor, or scroll over the workspace numbers to step through them.

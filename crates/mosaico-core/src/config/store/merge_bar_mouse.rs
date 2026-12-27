@@ -13,14 +13,17 @@ use super::{append_to_file, file_error, read_file};
 pub(super) const BAR_MOUSE_HINT_SNIPPET: &str = r##"
 # Added automatically -- new in this version of mosaico
 # The [mouse] section says what the mouse does on the bar: a click on a
-# workspace number goes to that workspace and the wheel steps through the
-# workspaces, on the bar's own monitor, and clicks on widgets run actions.
+# workspace number goes to that workspace and the wheel acts on the widget
+# under it, on the bar's own monitor, and clicks on widgets run actions.
 # Recognized keys:
 #   enabled  whether the bar takes clicks and the wheel: true or false.
 #            With false the bar lets the pointer through to the windows
 #            under it.
-#   scroll   what scrolling over the bar does: "workspaces" steps through
-#            the workspaces of the bar's monitor, "none" does nothing.
+#   scroll   what scrolling over the bar does: "widgets" acts on the widget
+#            under the pointer, as the [[mouse.wheel]] entries say,
+#            "workspaces" steps through the workspaces of the bar's
+#            monitor wherever the wheel turns over the bar, and "none"
+#            does nothing.
 # Each [[mouse.click]] entry has a click with the "left", "right" or
 # "middle" button on a widget, named by its type, run an action, named as
 # in keybindings.toml, in place of what that click does now, and a later
@@ -39,6 +42,17 @@ pub(super) const BAR_MOUSE_HINT_SNIPPET: &str = r##"
 #   [[mouse.click]]
 #   widget = "clock"
 #   button = "middle"
+#   action = "retile"
+#
+# Each [[mouse.wheel]] entry has a turn of the wheel "up" (also left) or
+# "down" (also right) over a widget run an action, as above, with scroll =
+# "widgets" only. action = "none" removes a binding, and deleting an entry
+# keeps the default.
+#
+# Example, to retile with the wheel over the clock:
+#   [[mouse.wheel]]
+#   widget = "clock"
+#   direction = "up"
 #   action = "retile"
 "##;
 

@@ -2,7 +2,20 @@
 
 use crate::config::bar::BarConfig;
 
-use super::super::{BarContent, BarId, BarState, BarSurface, ItemRegion, Press, WheelSteps};
+use super::super::{
+    BarContent, BarId, BarState, BarSurface, ItemRegion, Press, WheelSteps, WidgetRef,
+};
+
+/// The widget the wheel last turned over, as far as the fraction of a notch
+/// left over is concerned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum WheelOver {
+    /// The workspace labels and the workspaces widget that holds them.
+    Labels,
+    /// Any other widget, by where its entry is in the config, so two of
+    /// one kind are told apart.
+    Widget(WidgetRef),
+}
 
 /// A bar on screen, and what the manager keeps of it for the pointer.
 pub(super) struct Slot {
@@ -25,6 +38,9 @@ pub(super) struct Slot {
     /// The workspace the wheel last took the bar to, or found it on: a
     /// fraction left over counts only while the bar still shows it.
     pub(super) wheel_from: usize,
+    /// The widget the wheel last turned over with `scroll = "widgets"`,
+    /// `None` after it went over nothing or the pointer left.
+    wheel_over: Option<WheelOver>,
     /// Whether the bar lets the pointer through, as it does when made.
     click_through: bool,
 }
@@ -41,6 +57,22 @@ impl Slot {
         }
     }
 
+    /// Notes that the wheel is over `over`: the fraction of a notch left
+    /// over is dropped unless it turned over the same widget.
+    pub(super) fn wheel_turns_over(&mut self, over: WheelOver) {
+        if self.wheel_over != Some(over) {
+            self.wheel.clear();
+            self.wheel_over = Some(over);
+        }
+    }
+
+    /// Notes that the wheel is over no widget: drops the fraction of a notch
+    /// left over.
+    pub(super) fn wheel_leaves(&mut self) {
+        self.wheel.clear();
+        self.wheel_over = None;
+    }
+
     /// The bar `surface`, just made as `id`.
     pub(super) fn new(id: BarId, surface: Box<dyn BarSurface>) -> Self {
         Self {
@@ -52,6 +84,7 @@ impl Slot {
             press: Press::default(),
             wheel: WheelSteps::default(),
             wheel_from: 0,
+            wheel_over: None,
             click_through: true,
         }
     }

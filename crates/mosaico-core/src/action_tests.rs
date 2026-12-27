@@ -20,6 +20,7 @@ fn roundtrip_all_actions() {
         Action::SendToWorkspace(1),
         Action::SendToWorkspace(8),
         Action::CycleLayout,
+        Action::CycleLayoutPrev,
         Action::TogglePause,
         Action::ToggleFloat,
         Action::CycleFloat,
