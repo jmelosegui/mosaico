@@ -1,7 +1,7 @@
 # Tiling Layout
 
-Mosaico ships three tiling layout algorithms -- BSP, VerticalStack, and
-ThreeColumn -- that can be assigned per workspace and cycled at runtime. The
+Mosaico ships five tiling layout algorithms -- BSP, VerticalStack,
+ThreeColumn, Columns and Rows -- that can be assigned per workspace and cycled at runtime. The
 layouts, the tiler that applies them and the tiling manager that drives the
 tiler are all in `mosaico-core`. `mosaico-windows` implements the platform
 contracts the manager runs on.
@@ -16,7 +16,7 @@ contracts the manager runs on.
 | `crates/mosaico-core/src/layout/bsp.rs` | `BspLayout` -- recursive binary space partitioning |
 | `crates/mosaico-core/src/layout/vertical_stack.rs` | `VerticalStackLayout` -- master/stack layout |
 | `crates/mosaico-core/src/layout/three_column.rs` | `ThreeColumnLayout` -- center master with side stacks |
-| `crates/mosaico-core/src/layout/tests.rs` | Unit tests for all three layouts and `LayoutKind` |
+| `crates/mosaico-core/src/layout/tests.rs` | Unit tests for the layouts and `LayoutKind` |
 | `crates/mosaico-core/src/layout/split_ratios.rs` | `SplitRatios` -- the ratio of each split of a workspace's layouts that the user moved, and the heights of each stack the user resized, one set per layout, and the layouts laid out with them |
 | `crates/mosaico-core/src/layout/min_size.rs`, `min_limits.rs`, `min_column.rs`, `split_apply.rs`, `ratio_at.rs` | `MinSize`; where a split may go so both sides keep their minimums; a column fitted to its minimum heights; the layouts laid out with them; a dragged edge's ratio within the limits |
 | `crates/mosaico-core/src/tiler/min_sizes.rs`, `plan_min_size.rs` | The minimum sizes read once per window and kept, and the plan's `min_size` read of the desktop |
@@ -67,7 +67,8 @@ contracts the manager runs on.
 ### Key Types
 
 - `Layout` (trait) -- defines `fn apply(&self, windows: &[WindowId], work_area: &Rect) -> Vec<(WindowId, Rect)>`
-- `LayoutKind` (enum) -- `Bsp`, `VerticalStack`, `ThreeColumn`; provides
+- `LayoutKind` (enum) -- `Bsp`, `VerticalStack`, `ThreeColumn`, `Columns`,
+  `Rows`; provides
   `next()` for cycling and `name()` for status-bar display
 - `BspLayout` -- implements `Layout` with configurable `gap` and `ratio`;
   `apply_splits()` gives each split a ratio of its own
@@ -75,6 +76,9 @@ contracts the manager runs on.
   stack right
 - `ThreeColumnLayout` -- implements `Layout`: master pane center, stacks on
   both sides; extra windows alternate left/right
+- `ColumnsLayout`, `RowsLayout` -- implement `Layout`: every window the full
+  height (columns, side by side) or the full width (rows, one above the other)
+  of the area
 - `SplitRatios` -- the ratio of each split the user moved, and the heights of
   each stack the user resized, one set per layout: `ratio()`, `set()`,
   `heights()`, `set_heights()`, and `apply()`, which lays windows out with
@@ -97,7 +101,7 @@ contracts the manager runs on.
 
 ## Layout Algorithms
 
-All three layouts share the same `gap` and `ratio` configuration and the same
+All five layouts share the same `gap` and `ratio` configuration and the same
 gap-handling rules:
 
 - **Outer gap**: applied around the entire work area
@@ -317,6 +321,31 @@ between the left and right stacks:
 +------+-----------+------+
 ```
 
+### Rows and Columns
+
+Two layouts with no master pane. **Rows** stacks the windows top to bottom,
+each the full width of the work area; **Columns** puts them side by side, left
+to right, each the full height. Windows share the length equally, the last
+taking what rounding leaves, or have the shares the user gave them. The gap
+between windows is the same as the padding around them, and a window keeps
+its minimum size, the length coming from those with room, where the area has
+room for every minimum.
+
+```text
++-----------------------+     +-----------+-----------+-----------+
+|           1           |     |           |           |           |
++-----------------------+     |     1     |     2     |     3     |
+|           2           |     |           |           |           |
++-----------------------+     +-----------+-----------+-----------+
+|           3           |
++-----------------------+
+```
+
+Columns are the rows turned a quarter: both are one line of windows, and share
+the code that sizes a stack (`rows.rs`, `column.rs`, `heights.rs`,
+`stack_edge.rs`), with the axes swapped for the columns. A window goes against
+the left edge by going first, and against the right one by going last.
+
 ## LayoutKind and Cycling
 
 Each `Workspace` stores a `layout_kind: LayoutKind` field that determines
@@ -327,7 +356,7 @@ which algorithm is used when tiling its windows. The default is `Bsp`.
 The `CycleLayout` action (default binding: `Alt+N`) advances the active
 workspace's layout to the next variant:
 
-    Bsp -> VerticalStack -> ThreeColumn -> Bsp -> ...
+    Bsp -> VerticalStack -> ThreeColumn -> Columns -> Rows -> Bsp -> ...
 
 `LayoutKind::next()` implements this rotation. After cycling, the workspace
 is immediately retiled with the new algorithm. A left click on the layout
@@ -335,7 +364,7 @@ widget of a monitor's bar cycles that monitor's layout, and a right click
 toggles its monocle (see [status-bar.md](status-bar.md#widget-clicks)).
 
 The current layout name is available via `LayoutKind::name()` for status-bar
-display (`"BSP"`, `"VStack"`, `"3Col"`).
+display (`"BSP"`, `"VStack"`, `"3Col"`, `"Cols"`, `"Rows"`).
 
 ### Per-Workspace Configuration
 
@@ -360,7 +389,7 @@ default = "bsp"            # default layout for all workspaces
   workspaces listed here start with the specified layout instead of
   `layout.default`
 
-Both fields accept any of the three `LayoutKind` values, serialized in
+Both fields accept any of the five `LayoutKind` values, serialized in
 kebab-case:
 
 | TOML value | Layout |
@@ -368,6 +397,8 @@ kebab-case:
 | `"bsp"` | `LayoutKind::Bsp` -- recursive binary space partitioning (default) |
 | `"vertical-stack"` | `LayoutKind::VerticalStack` -- master pane left, vertical stack right |
 | `"three-column"` | `LayoutKind::ThreeColumn` -- master pane center, stacks on both sides |
+| `"columns"` | `LayoutKind::Columns` -- windows side by side, each the full height |
+| `"rows"` | `LayoutKind::Rows` -- windows one above the other, each the full width |
 
 ## TilingManager
 
@@ -1012,6 +1043,8 @@ drag ends, puts it (`split_resize.rs`):
 | BSP | the far edge of window `k`, its right one for even `k` and its bottom one for odd `k`, moves split `k`, unless it is the last window; its near edges move splits `k - 1` and `k - 2`, which it lies beyond |
 | VerticalStack | the master's right edge, and the left edge of each window of the stack, move split 0; down the stack, the top and bottom edges of each window move the split between it and the window above or below it, but at the ends of the stack |
 | ThreeColumn | with two windows, as in VerticalStack; with more, the master's two edges, and the inner edge of each window of a side column, move split 0, and the master stays centered, so both its edges follow; down a column, the top and bottom edges of each window move the split between it and the window above or below it there, two windows before or after it, but at the ends of the column |
+| Rows | the bottom edge of each window but the last, and the top edge of each window but the first, move the split between it and the window below or above it; the left and right edges border none |
+| Columns | the right edge of each window but the last, and the left edge of each window but the first, move the split between it and the window beside it; the top and bottom edges border none |
 
 A corner where two splits meet moves both. A held edge dropped within 4
 pixels (`motion::MIN_TRAVEL`) of where its slot has it, or of where it was
@@ -1290,11 +1323,11 @@ and showing windows cause are kept from undoing a switch as described in
 - BSP alternates horizontal/vertical splits by recursion depth, producing a
   balanced grid-like layout.
 - The first window always gets the primary partition, making the "main" window
-  consistently positioned across all three layouts.
+  consistently positioned across the layouts that have a main window.
 - `LayoutKind` is stored per workspace (not per monitor or globally), so
   different workspaces on the same monitor can use different layouts.
-- Layout cycling wraps around: `Bsp -> VerticalStack -> ThreeColumn -> Bsp`.
-- All three layouts share the same `gap` and `ratio` parameters; only the
+- Layout cycling wraps around: `Bsp -> VerticalStack -> ThreeColumn -> Columns -> Rows -> Bsp`.
+- All five layouts share the same `gap` and `ratio` parameters; only the
   spatial algorithm differs. A split the user moved keeps a ratio of its own,
   on its workspace and for its layout, named by its place in the window order
   (split `k` divides windows `k..` into window `k` and the rest), so a swap

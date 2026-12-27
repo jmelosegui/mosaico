@@ -64,12 +64,16 @@ fn large_gap_never_produces_negative_dimensions() {
 fn layout_kind_cycles() {
     assert_eq!(LayoutKind::Bsp.next(), LayoutKind::VerticalStack);
     assert_eq!(LayoutKind::VerticalStack.next(), LayoutKind::ThreeColumn);
-    assert_eq!(LayoutKind::ThreeColumn.next(), LayoutKind::Bsp);
+    assert_eq!(LayoutKind::ThreeColumn.next(), LayoutKind::Columns);
+    assert_eq!(LayoutKind::Columns.next(), LayoutKind::Rows);
+    assert_eq!(LayoutKind::Rows.next(), LayoutKind::Bsp);
 }
 
 #[test]
 fn layout_kind_steps_back() {
-    assert_eq!(LayoutKind::Bsp.prev(), LayoutKind::ThreeColumn);
+    assert_eq!(LayoutKind::Bsp.prev(), LayoutKind::Rows);
+    assert_eq!(LayoutKind::Rows.prev(), LayoutKind::Columns);
+    assert_eq!(LayoutKind::Columns.prev(), LayoutKind::ThreeColumn);
     assert_eq!(LayoutKind::VerticalStack.prev(), LayoutKind::Bsp);
     assert_eq!(LayoutKind::ThreeColumn.prev(), LayoutKind::VerticalStack);
 }

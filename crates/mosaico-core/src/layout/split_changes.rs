@@ -30,6 +30,7 @@ pub(crate) fn changes(
     };
     let columns: &[usize] = match kind {
         LayoutKind::ThreeColumn => &[1, 2],
+        LayoutKind::Rows | LayoutKind::Columns => &[0],
         _ => &[1],
     };
     let ends = |&window: &usize| {

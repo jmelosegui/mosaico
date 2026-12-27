@@ -3,7 +3,10 @@
 use crate::{LayoutKind, Rect, WindowId};
 
 use super::heights::Heights;
-use super::{BspLayout, MinSize, SplitRatios, ThreeColumnLayout, VerticalStackLayout};
+use super::{
+    BspLayout, ColumnsLayout, MinSize, RowsLayout, SplitRatios, ThreeColumnLayout,
+    VerticalStackLayout,
+};
 
 impl SplitRatios {
     /// Lays out `windows` as [`apply`](Self::apply) does, with each window
@@ -27,7 +30,7 @@ impl SplitRatios {
         mins: &[MinSize],
     ) -> Vec<(WindowId, Rect)> {
         match kind {
-            LayoutKind::Bsp | LayoutKind::Rows | LayoutKind::Columns => {
+            LayoutKind::Bsp => {
                 BspLayout { gap, ratio }.apply_fitted(windows, area, &self.bsp, mins)
             }
             LayoutKind::VerticalStack => {
@@ -43,6 +46,12 @@ impl SplitRatios {
                 let ratio = self.three_column.unwrap_or(ratio);
                 let columns = self.columns.each_ref().map(Heights::ends);
                 ThreeColumnLayout { gap, ratio }.apply_fitted(windows, area, columns, mins)
+            }
+            LayoutKind::Rows => {
+                RowsLayout { gap }.apply_fitted(windows, area, self.rows.ends(), mins)
+            }
+            LayoutKind::Columns => {
+                ColumnsLayout { gap }.apply_fitted(windows, area, self.line.ends(), mins)
             }
         }
     }

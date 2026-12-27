@@ -124,18 +124,20 @@ fn a_click_on_the_layout_widget_cycles_the_layout() {
         let left = items.layout.left;
         let mut widths = vec![hand::width_at(bar, left)];
 
-        // Act -- a click for each layout, reading the widget after each.
-        for _ in 0..3 {
+        // Act -- a click for each of the first three layouts, reading the
+        // widget after each. The names of the last two may be as wide as the
+        // third, so the width does not show them.
+        for _ in 0..2 {
             click(bar, items.layout);
             let before = widths[widths.len() - 1];
             widths.push(hand::width_after(bar, left, before));
         }
         click(bar, items.labels[0]);
 
-        // Assert -- the widget names a layout of another width, and three
-        // clicks later the one it named first.
+        // Assert -- each click names a layout of another width.
         assert_ne!(widths[1], widths[0], "a click changed nothing: {widths:?}");
-        assert_eq!(widths[3], widths[0], "not back to the first: {widths:?}");
+        assert_ne!(widths[2], widths[1], "a click changed nothing: {widths:?}");
+        assert_ne!(widths[2], widths[0], "the third is the first: {widths:?}");
         assert_eq!(shown(instance, bar, 1), Some(1), "not back on workspace 1");
     });
 }

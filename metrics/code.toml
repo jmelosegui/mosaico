@@ -10,7 +10,7 @@ unsafe_keywords = 68
 files_over_line_limit = 8
 lines_over_line_limit = 910
 os_names = 0
-tests = 2654
+tests = 2689
 unsafe_keywords = 0
 unwraps_outside_tests = 0
 
@@ -23,13 +23,13 @@ unsafe_keywords = 0
 [mosaico-script]
 files_over_line_limit = 0
 lines_over_line_limit = 0
-tests = 26
+tests = 27
 unsafe_keywords = 0
 
 [mosaico-settings]
 files_over_line_limit = 0
 lines_over_line_limit = 0
-tests = 167
+tests = 169
 unsafe_keywords = 0
 
 [mosaico-windows]

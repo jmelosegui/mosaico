@@ -45,8 +45,9 @@ fn a_split_moved_by_an_edge_is_still_there_once_the_layouts_come_around() {
     // Arrange
     let (mut h, wider) = widened(resizing());
 
-    // Act -- through the stack and the three columns, back to BSP.
-    let others: Vec<Rect> = (0..2)
+    // Act -- through the stack, the three columns, the columns and the
+    // rows, back to BSP.
+    let others: Vec<Rect> = (0..4)
         .map(|_| {
             h.action(Action::CycleLayout);
             h.rect_of(1)

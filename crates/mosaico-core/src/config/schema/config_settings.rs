@@ -10,6 +10,8 @@ const LAYOUTS: &[(&str, &str)] = &[
     ("bsp", "BSP"),
     ("vertical-stack", "Vertical stack"),
     ("three-column", "Three column"),
+    ("columns", "Columns"),
+    ("rows", "Rows"),
 ];
 
 /// The layouts a workspace can have of its own; the empty name is none,
@@ -19,6 +21,8 @@ const WORKSPACE_LAYOUTS: &[(&str, &str)] = &[
     ("bsp", "BSP"),
     ("vertical-stack", "Vertical stack"),
     ("three-column", "Three column"),
+    ("columns", "Columns"),
+    ("rows", "Rows"),
 ];
 
 /// The settings that are the entries of `[workspaces.layouts]`, which

@@ -1,8 +1,8 @@
 # Tiling & Layouts
 
 Mosaico automatically arranges windows on each monitor using a tiling
-layout algorithm. Three layouts are available out of the box: **BSP**,
-**VerticalStack**, and **ThreeColumn**.
+layout algorithm. Five layouts are available out of the box: **BSP**,
+**VerticalStack**, **ThreeColumn**, **Columns** and **Rows**.
 
 ## Layout Algorithms
 
@@ -64,11 +64,30 @@ With only two windows it behaves like a simple left/right split. Once a
 third window is added, the center master column appears and the side
 stacks begin filling up.
 
+### Columns and Rows
+
+Two layouts with no main window. **Columns** puts the windows side by side,
+each the full height of the screen. **Rows** stacks them top to bottom, each
+the full width. Windows share the length equally until you resize them.
+
+```
++-----------+-----------+-----------+     +-----------------------+
+|           |           |           |     |           1           |
+|     1     |     2     |     3     |     +-----------------------+
+|           |           |           |     |           2           |
++-----------+-----------+-----------+     +-----------------------+
+                                          |           3           |
+                                          +-----------------------+
+```
+
+Rows suit a wide screen with a few terminals or log windows to read one
+above the other; columns suit a tall screen turned sideways.
+
 ## Cycling Layouts
 
 Press **Alt + N** to cycle through layouts on the focused workspace:
 
-> BSP -> VerticalStack -> ThreeColumn -> BSP -> ...
+> BSP -> VerticalStack -> ThreeColumn -> Columns -> Rows -> BSP -> ...
 
 You can also run:
 
@@ -103,7 +122,7 @@ default = "bsp"       # Default layout for all workspaces
   [Resizing Tiles](#resizing-tiles)); the others follow this ratio.
 - **default** -- the layout algorithm used for any workspace that does not
   have an explicit override. Accepted values: `"bsp"`, `"vertical-stack"`,
-  `"three-column"`.
+  `"three-column"`, `"columns"`, `"rows"`.
 
 ### Per-Workspace Layout
 
@@ -117,6 +136,8 @@ The available layout values are:
 | `"bsp"` | Binary Space Partitioning (default) |
 | `"vertical-stack"` | Master pane left, vertical stack right |
 | `"three-column"` | Master pane center, stacks on both sides |
+| `"columns"` | Windows side by side, each the full height |
+| `"rows"` | Windows one above the other, each the full width |
 
 ```toml
 [layout]
@@ -272,6 +293,8 @@ hold can overlap them until you let go, when it settles into its slot.
 | BSP | every edge between two tiles |
 | VerticalStack | the edge between the master and the stack, and those between the windows of the stack |
 | ThreeColumn | both edges of the master, the inner edge of the side columns, and the edges between the windows of a column; the master stays centered, so both its edges move together |
+| Columns | the edges between the windows, which are side by side |
+| Rows | the edges between the windows, which are one above the other |
 
 Dragging the edge between two windows of a stack, or of a side column,
 trades height between those two only: every other window keeps its size.

@@ -1,5 +1,6 @@
 //! A column of windows, one above the other: the stack of the vertical
-//! stack, and each side column of the three columns.
+//! stack, each side column of the three columns, and the rows, which are one
+//! column of every window. The columns are the same, turned a quarter.
 
 use crate::Rect;
 

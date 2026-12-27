@@ -15,7 +15,7 @@ Alt + H/J/K/L            focus left/down/up/right
 Alt + Shift + H/J/K/L    move/swap window left/down/up/right
 Alt + 1 .. Alt + 8       switch to workspace N
 Alt + Shift + 1 .. 8     send focused window to workspace N
-Alt + N                  cycle layout (BSP -> VStack -> 3Col)
+Alt + N                  cycle layout (BSP -> VStack -> 3Col -> Cols -> Rows)
 Alt + T                  toggle monocle (full-screen one window)
 Alt + F                  float the focused window, or tile it again
 Alt + Shift + F          focus the next floating window
@@ -80,14 +80,14 @@ workspaces.
 
 ## Layout
 
-Cycle through Mosaico's three tiling algorithms or switch the focused
+Cycle through Mosaico's five tiling algorithms or switch the focused
 workspace into monocle mode (one window fills the work area). Retile
 forces a fresh re-application of the current layout, with every split you
 moved back at the configured ratio, or an equal share in a stack.
 
 | Shortcut | Action | CLI |
 |----------|--------|-----|
-| `Alt + N` | Cycle layout (BSP -> VerticalStack -> ThreeColumn -> ...) | `mosaico action cycle-layout` |
+| `Alt + N` | Cycle layout (BSP -> VerticalStack -> ThreeColumn -> Columns -> Rows -> ...) | `mosaico action cycle-layout` |
 | `Alt + T` | Toggle monocle mode | `mosaico action toggle-monocle` |
 | `Alt + Shift + R` | Retile | `mosaico action retile` |
 

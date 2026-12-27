@@ -50,6 +50,7 @@ impl Workspace {
         let windows = match (self.layout_kind, window.checked_sub(1)) {
             (LayoutKind::VerticalStack, Some(_)) => sides,
             (LayoutKind::ThreeColumn, Some(side)) => sides.saturating_sub(side % 2).div_ceil(2),
+            (LayoutKind::Rows | LayoutKind::Columns, _) => self.windows.len(),
             _ => 0,
         };
         if shares.len() == windows {

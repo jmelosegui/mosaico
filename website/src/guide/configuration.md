@@ -22,7 +22,7 @@ Controls layout, borders, the mouse, window transitions, logging, and theme:
 
 ```toml
 [layout]
-default = "bsp"  # Default layout algorithm: "bsp", "vertical-stack", "three-column"
+default = "bsp"  # Default layout algorithm: "bsp", "vertical-stack", "three-column", "columns", "rows"
 gap = 20         # Pixel gap between windows (0-200)
 ratio = 0.5      # BSP split ratio (0.1-0.9)
 hiding = "cloak" # How windows hide on workspace switch: "cloak", "hide", "minimize"
@@ -37,7 +37,7 @@ mode = "per-monitor"
 wrap = false
 
 [workspaces.layouts]
-# Available: "bsp", "vertical-stack", "three-column"
+# Available: "bsp", "vertical-stack", "three-column", "columns", "rows"
 1 = "three-column"    # Override layout for workspace 1
 3 = "vertical-stack"  # Override layout for workspace 3
 # Workspaces without an entry use [layout].default
@@ -205,7 +205,7 @@ than rejected:
 | `border width` | 0 -- 32 |
 | `corner_style` | `"square"`, `"small"`, `"round"` |
 | `hiding` | `"cloak"`, `"hide"`, `"minimize"` |
-| `default` | `"bsp"`, `"vertical-stack"`, `"three-column"` |
+| `default` | `"bsp"`, `"vertical-stack"`, `"three-column"`, `"columns"`, `"rows"` |
 | `[animations] duration` | 0 -- 1000 (milliseconds) |
 
 An `[animations] easing` is never clamped. It must be `"linear"`,
