@@ -1,14 +1,28 @@
 //! A read of the media sessions, put together from answers that arrive
-//! in any order.
+//! in any order, with at most one request outstanding for each session.
 //!
 //! What a session plays is only known once its application answers, and
-//! an application may never answer. So a read starts from what the
-//! platform could tell at once, and each answer fills in one session. A
-//! session that has not answered is left out, and costs nothing else:
-//! the others show as soon as they answer. An answer to a read that a
-//! later one replaced says nothing about the sessions now, and is dropped.
+//! an application may never answer. So the platform lists the sessions
+//! with what it could tell at once, and each answer fills in one session.
+//! A session that has not answered is left out, and costs nothing else:
+//! the others show as soon as they answer.
+//!
+//! Each session has at most one request outstanding. Listing the sessions
+//! again does not ask a session whose request has not come back: it is
+//! marked as changed meanwhile, and asked again when it answers. So a
+//! player that reports changes faster than another answers never starves
+//! it, and an application that never answers is asked once, not once for
+//! each change. The current session is asked the same way, except that
+//! what it answers after the current session changed describes the one
+//! before, and is discarded.
+//!
+//! When sessions come or go the platform numbers them anew, and what was
+//! asked before may name another session now, so those answers are dropped
+//! and every session is asked afresh.
 
 use super::media_current::{Current, Listing, current_of};
+use super::media_request::Request;
+use super::media_request::{MediaAsked, MediaChange, MediaTicket};
 use super::{MediaControls, MediaPlayback, MediaSession, MediaSessionId};
 
 /// A session the platform lists, with what it could tell without waiting
@@ -23,38 +37,6 @@ pub struct MediaListing {
     pub playback: MediaPlayback,
     /// The commands it takes.
     pub controls: MediaControls,
-}
-
-/// What made the platform list the sessions again.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MediaChange {
-    /// Sessions came or went, so every session is numbered anew.
-    Sessions,
-    /// The current session, or what a session plays, changed.
-    Session,
-}
-
-/// A request that was started, which its answer is given back with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MediaTicket {
-    generation: u64,
-    asked: MediaAsked,
-}
-
-impl MediaTicket {
-    /// What the request is about.
-    pub fn asked(self) -> MediaAsked {
-        self.asked
-    }
-}
-
-/// What a request was about.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MediaAsked {
-    /// The title and artist of a session.
-    Session(MediaSessionId),
-    /// The title and artist of the session the platform takes as current.
-    Current,
 }
 
 /// A title and an artist.
@@ -76,72 +58,109 @@ enum Known {
 struct Slot {
     listing: MediaListing,
     text: Known,
+    request: Request,
 }
 
-/// The sessions as the latest read found them so far.
-#[derive(Debug, Default)]
+/// The sessions as the platform last listed them, with what they answered.
+#[derive(Debug)]
 pub struct MediaRead {
-    /// The number of the latest read.
-    latest: u64,
-    /// The sessions the latest read listed, in the order it listed them.
+    /// How many times the sessions were numbered anew.
+    generation: u64,
+    /// The listed sessions, in the order they were listed.
     slots: Vec<Slot>,
     /// The application of the current session, when there is one.
     current_app: Option<String>,
     /// The text of the current session, when it has answered.
     current_text: Option<Text>,
+    /// Where the request for the text of the current session is.
+    current_request: Request,
+    /// The requests to start, after an answer.
+    due: Vec<MediaTicket>,
+}
+
+impl Default for MediaRead {
+    fn default() -> Self {
+        Self {
+            generation: 0,
+            slots: Vec::new(),
+            current_app: None,
+            current_text: None,
+            current_request: Request::Idle,
+            due: Vec::new(),
+        }
+    }
 }
 
 impl MediaRead {
     /// Lists `listed`, whose current session belongs to the application
-    /// `current` if there is one, and returns the requests to start.
+    /// `current` if there is one, and returns the requests to start. A
+    /// session whose request is outstanding gets none: it is asked again
+    /// once it answers (see [`due`](Self::due)).
     ///
     /// A session that was answered before keeps its text until its new
-    /// answer arrives, so listing again does not blank the list.
+    /// answer arrives, so listing again does not blank the list. The same
+    /// goes for the text of the current session of the same application.
     pub fn list(
         &mut self,
         listed: Vec<MediaListing>,
         current: Option<String>,
-        _change: MediaChange,
+        change: MediaChange,
     ) -> Vec<MediaTicket> {
-        self.latest += 1;
+        let renumbered = change == MediaChange::Sessions;
+        if renumbered {
+            self.generation += 1;
+            self.due.clear();
+            self.current_request = Request::Idle;
+        }
         let before = std::mem::take(&mut self.slots);
-        self.slots = listed
-            .into_iter()
-            .map(|listing| {
-                let kept = before.iter().find(|slot| slot.listing.id == listing.id);
-                let text = match kept.map(|slot| &slot.text) {
-                    Some(Known::Text(text)) => Known::Text(text.clone()),
-                    _ => Known::Pending,
-                };
-                Slot { listing, text }
-            })
-            .collect();
+        let mut tickets = Vec::new();
+        for listing in listed {
+            let kept = before.iter().find(|slot| slot.listing.id == listing.id);
+            let (text, mut request) = match kept {
+                Some(slot) if !renumbered => (slot.text.clone(), slot.request),
+                _ => (Known::Pending, Request::Idle),
+            };
+            let text = if matches!(text, Known::Text(_)) {
+                text
+            } else {
+                Known::Pending
+            };
+            if request.changed() {
+                tickets.push(self.ticket(MediaAsked::Session(listing.id)));
+            }
+            self.slots.push(Slot {
+                listing,
+                text,
+                request,
+            });
+        }
         if self.current_app != current {
             self.current_text = None;
         }
         self.current_app = current;
-        let ticket = |asked| MediaTicket {
-            generation: self.latest,
-            asked,
-        };
-        let mut tickets: Vec<MediaTicket> = (self.slots.iter())
-            .map(|slot| ticket(MediaAsked::Session(slot.listing.id)))
-            .collect();
-        if self.current_app.is_some() {
-            tickets.push(ticket(MediaAsked::Current));
+        let starts = self.current_request.changed();
+        if starts && self.current_app.is_none() {
+            self.current_request = Request::Idle;
+        } else if starts {
+            tickets.push(self.ticket(MediaAsked::Current));
         }
+        tickets.splice(0..0, std::mem::take(&mut self.due));
         tickets
     }
 
-    /// The requests to start now that answers arrived.
+    /// The requests to start now that answers arrived: those for what
+    /// changed while it was asked, and for the current session whose
+    /// answer was discarded.
     pub fn due(&mut self) -> Vec<MediaTicket> {
-        Vec::new()
+        std::mem::take(&mut self.due)
     }
 
     /// Takes the answer to a request, `None` when the application could
-    /// not give its text, and says whether it counts.
+    /// not give its text, and says whether it counts. It does not when the
+    /// sessions were numbered anew since the request started, or the
+    /// session left. A counted answer may make a request due.
     pub fn answer(&mut self, ticket: MediaTicket, text: Option<Text>) -> bool {
-        if ticket.generation != self.latest {
+        if ticket.generation != self.generation {
             return false;
         }
         match ticket.asked {
@@ -149,16 +168,42 @@ impl MediaRead {
                 let Some(slot) = self.slots.iter_mut().find(|slot| slot.listing.id == id) else {
                     return false;
                 };
+                match slot.request {
+                    Request::Idle => return false,
+                    Request::Asked => slot.request = Request::Idle,
+                    Request::AskedAgain => {
+                        slot.request = Request::Asked;
+                        self.due.push(ticket);
+                    }
+                }
                 slot.text = text.map_or(Known::Unreadable, Known::Text);
                 true
             }
             MediaAsked::Current => {
-                if self.current_app.is_none() {
-                    return false;
+                match self.current_request {
+                    Request::Idle => return false,
+                    Request::Asked => self.current_text = text,
+                    Request::AskedAgain => {
+                        // It describes the current session before.
+                        self.current_request = Request::Idle;
+                        if self.current_app.is_some() {
+                            self.current_request = Request::Asked;
+                            self.due.push(ticket);
+                        }
+                        return true;
+                    }
                 }
-                self.current_text = text;
+                self.current_request = Request::Idle;
                 true
             }
+        }
+    }
+
+    /// The ticket of a request about `asked` that starts now.
+    fn ticket(&self, asked: MediaAsked) -> MediaTicket {
+        MediaTicket {
+            generation: self.generation,
+            asked,
         }
     }
 

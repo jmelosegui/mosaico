@@ -323,14 +323,31 @@ The thread never waits for the system either, only for its own channel. The
 session manager, and the title and artist of each session, are asked for
 without waiting, and each answer arrives through the channel like a change
 does (`Signal::Answered`), after it is added to the read in progress. A read
-is put together by `MediaRead` (core, `bar/media_read.rs`): `begin` takes the
-sessions with what could be told at once, and `answer` fills in one session
-at a time, in any order. A session that has not answered is left out, so an
-application that never answers costs the widget its own text and nothing
-else. A session keeps the text of the read before until its new answer
-arrives, so a change does not blank the list. An answer to a read that a later
-one replaced is dropped. Commands are passed on whatever has not answered
-yet, and dropping the watch ends the thread.
+is put together by `MediaRead` (core, `bar/media_read.rs`): `list` takes the
+sessions with what could be told at once, and says which requests to start;
+`answer` fills in one session at a time, in any order, and `due` says which
+requests to start after that. A session that has not answered is left out, so
+an application that never answers costs the widget its own text and nothing
+else. A session keeps its last text until its new answer arrives, so a change
+does not blank the list.
+
+At most one request is outstanding for each session. Listing the sessions
+again does not ask one whose request has not come back: it is marked as
+changed, and asked again when it answers, so the newest text is reached
+without piling requests up behind an application that never answers, and
+without a quick player starving a slow one. The current session is asked the
+same way, except that an answer that arrives after the current session changed
+describes the one before and is discarded. When the system says sessions came
+or went, the sessions are numbered anew and every answer to an earlier request
+is dropped (a generation each request carries), so that is the one case where
+a session can have a second request outstanding. A session that leaves while
+asked is neither applied nor asked again. Commands are passed on whatever has
+not answered yet, and dropping the watch ends the thread.
+
+Two limits follow from not waiting. A session that answered once and then never
+answers again keeps showing its last title with its new playback state. And
+while the current session's text has not answered, the current session of an
+application with several sessions is taken to be the first of them.
 
 The system gives a session no identity but its application's id, and an
 application can have several sessions, so `Ids` (`media_ids.rs`) numbers a
