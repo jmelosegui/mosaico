@@ -27,7 +27,7 @@ impl SplitRatios {
         mins: &[MinSize],
     ) -> Vec<(WindowId, Rect)> {
         match kind {
-            LayoutKind::Bsp => {
+            LayoutKind::Bsp | LayoutKind::Rows | LayoutKind::Columns => {
                 BspLayout { gap, ratio }.apply_fitted(windows, area, &self.bsp, mins)
             }
             LayoutKind::VerticalStack => {

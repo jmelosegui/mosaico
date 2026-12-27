@@ -43,6 +43,10 @@ pub enum LayoutKind {
     VerticalStack,
     /// Master pane in the center, stacks on both sides.
     ThreeColumn,
+    /// Windows stacked top to bottom, each the full width of the work area.
+    Rows,
+    /// Windows side by side, each the full height of the work area.
+    Columns,
 }
 
 impl LayoutKind {
@@ -51,7 +55,7 @@ impl LayoutKind {
         match self {
             Self::Bsp => Self::VerticalStack,
             Self::VerticalStack => Self::ThreeColumn,
-            Self::ThreeColumn => Self::Bsp,
+            Self::ThreeColumn | Self::Rows | Self::Columns => Self::Bsp,
         }
     }
 
@@ -59,7 +63,7 @@ impl LayoutKind {
     /// [`next`](Self::next).
     pub fn prev(self) -> Self {
         match self {
-            Self::Bsp => Self::ThreeColumn,
+            Self::Bsp | Self::Rows | Self::Columns => Self::ThreeColumn,
             Self::VerticalStack => Self::Bsp,
             Self::ThreeColumn => Self::VerticalStack,
         }
@@ -68,7 +72,7 @@ impl LayoutKind {
     /// Short display name for the status bar.
     pub fn name(self) -> &'static str {
         match self {
-            Self::Bsp => "BSP",
+            Self::Bsp | Self::Rows | Self::Columns => "BSP",
             Self::VerticalStack => "VStack",
             Self::ThreeColumn => "3Col",
         }
@@ -120,3 +124,9 @@ mod stack_reference;
 #[cfg(test)]
 #[path = "stack_layout_tests.rs"]
 mod stack_layout_tests;
+
+#[cfg(test)]
+mod rows_columns_tests;
+
+#[cfg(test)]
+mod rows_columns_resize_tests;

@@ -100,3 +100,25 @@ fn clicking_the_far_end_of_the_gap_track_sets_the_largest_usual_gap() {
 
     assert_eq!(h.state().edit().get("layout.gap"), &SettingValue::Int(48));
 }
+
+#[test]
+fn the_layout_page_offers_rows_and_columns() {
+    // Arrange
+    let store = folder("layout-rows");
+    let mut h = window(store, DaemonState::Stopped, &SignIn::default());
+    open(&mut h, "Layout");
+
+    // Act
+    click(&mut h, Role::RadioButton, "Rows");
+
+    // Assert
+    assert_eq!(
+        h.state().edit().get("layout.default"),
+        &SettingValue::Text("rows".into())
+    );
+    click(&mut h, Role::RadioButton, "Columns");
+    assert_eq!(
+        h.state().edit().get("layout.default"),
+        &SettingValue::Text("columns".into())
+    );
+}

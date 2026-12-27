@@ -56,7 +56,9 @@ impl SplitRatios {
     /// follows the configured ratio.
     pub fn ratio(&self, kind: LayoutKind, split: usize) -> Option<f64> {
         match kind {
-            LayoutKind::Bsp => self.bsp.get(split).copied().flatten(),
+            LayoutKind::Bsp | LayoutKind::Rows | LayoutKind::Columns => {
+                self.bsp.get(split).copied().flatten()
+            }
             LayoutKind::VerticalStack => self.vertical_stack.filter(|_| split == 0),
             LayoutKind::ThreeColumn => self.three_column.filter(|_| split == 0),
         }
@@ -69,7 +71,7 @@ impl SplitRatios {
     pub fn set(&mut self, kind: LayoutKind, split: usize, ratio: f64) {
         let ratio = Some(ratio.clamp(MIN_SPLIT_RATIO, MAX_SPLIT_RATIO));
         match kind {
-            LayoutKind::Bsp => {
+            LayoutKind::Bsp | LayoutKind::Rows | LayoutKind::Columns => {
                 if let Some(slot) = self.bsp.get_mut(split) {
                     *slot = ratio;
                 }

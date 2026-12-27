@@ -114,3 +114,23 @@ fn a_workspace_without_a_layout_of_its_own_names_the_default_layout() {
     // Assert
     assert_eq!(h.get_all_by_value("Default (Three column)").count(), 8);
 }
+
+#[test]
+fn a_workspace_can_be_given_rows_or_columns() {
+    // Arrange
+    let store = folder("workspaces-rows");
+    let dir = store.config_path().parent().unwrap().to_path_buf();
+    let mut h = window(store, DaemonState::Stopped, &SignIn::default());
+    open(&mut h, "Workspaces");
+
+    // Act
+    pick(&mut h, "Workspace 1", "Rows");
+    pick(&mut h, "Workspace 2", "Columns");
+    click(&mut h, Role::Button, "Apply");
+
+    // Assert
+    assert_eq!(
+        written(&dir),
+        "[workspaces.layouts]\n1 = \"rows\"\n2 = \"columns\"\n"
+    );
+}

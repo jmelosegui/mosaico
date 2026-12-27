@@ -22,10 +22,12 @@ pub(super) const GAP: i32 = 8;
 pub(super) const SIDES: [Side; 4] = [Side::Left, Side::Top, Side::Right, Side::Bottom];
 
 /// Every layout.
-pub(super) const KINDS: [LayoutKind; 3] = [
+pub(super) const KINDS: [LayoutKind; 5] = [
     LayoutKind::Bsp,
     LayoutKind::VerticalStack,
     LayoutKind::ThreeColumn,
+    LayoutKind::Rows,
+    LayoutKind::Columns,
 ];
 
 /// The splits of `count` windows, none of them moved.
@@ -143,4 +145,43 @@ pub(super) fn dragged(rect: Rect, side: Side, by: i32) -> Rect {
         Side::Bottom => rect.height += by,
     }
     rect
+}
+
+/// A landscape work area.
+pub(super) const LANDSCAPE: Rect = Rect {
+    x: 0,
+    y: 0,
+    width: 1920,
+    height: 1080,
+};
+
+/// A portrait work area.
+pub(super) const PORTRAIT: Rect = Rect {
+    x: 0,
+    y: 0,
+    width: 1080,
+    height: 1920,
+};
+
+/// Windows 1 to `count`.
+pub(super) fn windows(count: usize) -> Vec<WindowId> {
+    (1..=count as u64).map(wid).collect()
+}
+
+/// Where `count` windows nobody resized go in `area` with `kind` and `gap`.
+pub(super) fn lay_out(kind: LayoutKind, count: usize, gap: i32, area: &Rect) -> Vec<Rect> {
+    lay_out_with(kind, &unmoved(count), (count, gap), area, &[])
+}
+
+/// Where `count` windows go in `area` with `kind`, `gap` between them, the
+/// sizes in `ratios` and the minimum sizes in `mins`.
+pub(super) fn lay_out_with(
+    kind: LayoutKind,
+    ratios: &SplitRatios,
+    (count, gap): (usize, i32),
+    area: &Rect,
+    mins: &[super::MinSize],
+) -> Vec<Rect> {
+    let laid_out = ratios.apply_fitted(kind, gap, 0.5, &windows(count), area, mins);
+    laid_out.into_iter().map(|(_, rect)| rect).collect()
 }

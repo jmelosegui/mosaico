@@ -61,7 +61,9 @@ pub(super) fn border(
         return None;
     }
     match kind {
-        LayoutKind::Bsp => chain_border(count, index, side),
+        LayoutKind::Bsp | LayoutKind::Rows | LayoutKind::Columns => {
+            chain_border(count, index, side)
+        }
         LayoutKind::ThreeColumn if count > 2 => columns_border(count, index, side),
         LayoutKind::VerticalStack | LayoutKind::ThreeColumn => stack_border(count, index, side),
     }
