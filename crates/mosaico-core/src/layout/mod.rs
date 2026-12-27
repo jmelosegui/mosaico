@@ -1,7 +1,9 @@
 mod bsp;
 mod column;
+mod columns;
 mod heights;
 mod layout_trait;
+mod line;
 mod min_column;
 mod min_limits;
 mod min_size;
@@ -26,10 +28,11 @@ use serde::{Deserialize, Serialize};
 use crate::Rect;
 
 pub use bsp::BspLayout;
+pub use columns::ColumnsLayout;
 pub use layout_trait::Layout;
 pub use min_size::MinSize;
 pub use resized::{Own, Resized};
-pub use rows::{ColumnsLayout, RowsLayout};
+pub use rows::RowsLayout;
 pub(crate) use split_chains::OwnSplits;
 pub(crate) use split_changes::changes;
 pub use split_edges::{Border, Side as Edge};

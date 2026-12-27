@@ -13,7 +13,7 @@ use crate::{LayoutKind, Rect};
 
 use super::Tiles;
 use super::heights::Heights;
-use super::rows::transposed;
+use super::line::transposed;
 
 /// The windows, top down, of the column window `index` of `count` is in: the
 /// stack of the vertical stack, or the side column of the three columns.
