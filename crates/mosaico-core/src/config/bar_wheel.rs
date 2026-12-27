@@ -3,6 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::config::bar_mouse_binding::Binding;
+
 /// An entry of `[[mouse.wheel]]`: the action a turn of the wheel in a
 /// direction runs on a kind of widget, as the file writes them, with
 /// `None` for a key it leaves out.
@@ -61,28 +63,11 @@ impl WheelBinding {
     /// The bindings in effect with `entries` over the defaults: the
     /// entries in order, each replacing the binding of its widget and
     /// direction, adding one, or with [`NONE`](Self::NONE) removing it. An
-    /// entry that leaves out a key is skipped.
+    /// entry the bar leaves out is skipped, as the bar skips it: one that
+    /// leaves out a key, or names a widget, button or direction or action
+    /// it does not know, or an action about the focused window.
     pub fn effective(entries: &[Self]) -> Vec<Self> {
-        let mut rows = Self::defaults();
-        for entry in entries {
-            let (Some(widget), Some(direction), Some(action)) =
-                (&entry.widget, &entry.direction, &entry.action)
-            else {
-                continue;
-            };
-            let at = rows.iter().position(|r| {
-                r.widget.as_ref() == Some(widget) && r.direction.as_ref() == Some(direction)
-            });
-            match (at, action == Self::NONE) {
-                (Some(at), true) => {
-                    rows.remove(at);
-                }
-                (Some(at), false) => rows[at] = entry.clone(),
-                (None, false) => rows.push(entry.clone()),
-                (None, true) => {}
-            }
-        }
-        rows
+        Binding::effective(entries)
     }
 
     /// The `[[mouse.wheel]]` entries that give exactly the bindings in
@@ -91,22 +76,6 @@ impl WheelBinding {
     /// of its widget and direction to replace. Of two rows for one widget
     /// and direction the later counts. Empty when `rows` are the defaults.
     pub fn entries_for(rows: &[Self]) -> Vec<Self> {
-        let key = |b: &Self| (b.widget.clone(), b.direction.clone());
-        let mut kept: Vec<&Self> = Vec::new();
-        for row in rows {
-            kept.retain(|k| key(k) != key(row));
-            kept.push(row);
-        }
-        let defaults = Self::defaults();
-        let mut entries: Vec<Self> = defaults
-            .iter()
-            .filter(|d| !kept.iter().any(|k| key(k) == key(d)))
-            .map(|d| Self {
-                action: Some(Self::NONE.to_string()),
-                ..d.clone()
-            })
-            .collect();
-        entries.extend(kept.into_iter().filter(|k| !defaults.contains(k)).cloned());
-        entries
+        Binding::entries_for(rows)
     }
 }

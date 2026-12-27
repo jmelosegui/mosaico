@@ -2,6 +2,8 @@
 mod animations;
 /// Status bar configuration.
 pub mod bar;
+/// What the click and wheel bindings of the bar have in common.
+mod bar_mouse_binding;
 /// Which widgets the bar shows, where, and in what order.
 mod bar_widgets;
 /// Colors as the configuration writes them.
