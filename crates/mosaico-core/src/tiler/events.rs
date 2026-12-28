@@ -26,7 +26,7 @@ impl Tiler {
                     self.focus_window(plan, window, false);
                     return;
                 }
-                self.add_and_focus(plan, window);
+                self.restore(plan, window);
             }
             WindowEvent::Destroyed { window } => {
                 self.adopt_rejected.remove(&window);

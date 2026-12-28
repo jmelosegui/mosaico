@@ -50,6 +50,10 @@ impl Tiler {
             // is not tileable (the task switcher, the shell, system
             // dialogs) the border stays where it was.
             self.try_adopt(plan, window);
+            // Taken in where it is, it has the focus the system reported.
+            if self.focused_window != Some(window) && self.find_managed(window).is_some() {
+                self.on_focused(plan, window);
+            }
         }
     }
 
