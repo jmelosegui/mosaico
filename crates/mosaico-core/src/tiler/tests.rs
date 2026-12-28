@@ -69,6 +69,8 @@ mod hidden_how_tests;
 mod hiding_change_record_tests;
 #[path = "tests/hiding_change_tests.rs"]
 mod hiding_change_tests;
+#[path = "tests/known_window_tests.rs"]
+mod known_window_tests;
 #[path = "tests/layout_tests.rs"]
 mod layout_tests;
 #[path = "tests/manager_config_tests.rs"]
