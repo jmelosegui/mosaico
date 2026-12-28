@@ -65,6 +65,7 @@ modifiers = ["alt", "shift"]
 | `grow-height` / `shrink-height` | Heighten or shorten the focused window by one step: a floating one around its center, a tiled one by moving the split beside it |
 | `cycle-layout` | Cycle to the next tiling layout (BSP -> VStack -> 3Col -> Cols -> Rows) |
 | `cycle-layout-prev` | Cycle to the previous tiling layout (BSP -> Rows -> Cols -> 3Col -> VStack) |
+| `reset-layouts` | Put every workspace back on its configured layout, in place of the ones picked with `cycle-layout` |
 | `close-focused` | Close the focused window |
 | `minimize-focused` | Minimize the focused window |
 | `goto-workspace-N` | Switch to workspace N (1-8) |

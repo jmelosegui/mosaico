@@ -94,6 +94,7 @@ You can also run:
 ```
 mosaico action cycle-layout
 mosaico action cycle-layout-prev
+mosaico action reset-layouts
 ```
 
 Or click the layout widget on the [status bar](status-bar.md#the-mouse) of
@@ -149,8 +150,12 @@ default = "bsp"
 ```
 
 Workspaces without an entry in this table use the `layout.default`. You
-can still cycle layouts at runtime with **Alt + N** -- the per-workspace
-config only controls the initial layout when the daemon starts.
+can still cycle layouts at runtime with **Alt + N**: a layout picked that way
+lasts until you change the configured layout of that workspace, which then
+applies right away, and is never written to `config.toml`. To go back to the
+configured layouts on every workspace, run `mosaico action reset-layouts` or
+click **Reset to configured layouts** on the Workspaces page of the
+[settings window](settings.md).
 
 ### Workspace Mode
 

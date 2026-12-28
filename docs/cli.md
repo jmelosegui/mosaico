@@ -283,6 +283,7 @@ mosaico action media-previous
 mosaico action close-focused
 mosaico action cycle-layout
 mosaico action cycle-layout-prev
+mosaico action reset-layouts
 mosaico action go-to-workspace 3
 mosaico action go-to-workspace-next
 mosaico action go-to-workspace-prev

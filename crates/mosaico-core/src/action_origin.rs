@@ -76,6 +76,7 @@ impl Action {
             | Self::GoToWorkspaceNext
             | Self::GoToWorkspacePrev => Scope::Monitor,
             Self::Retile
+            | Self::ResetLayouts
             | Self::TogglePause
             | Self::MediaPlayPause
             | Self::MediaNext

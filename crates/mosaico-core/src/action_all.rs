@@ -27,6 +27,7 @@ impl Action {
             Action::MinimizeFocused,
             Action::CycleLayout,
             Action::CycleLayoutPrev,
+            Action::ResetLayouts,
             Action::TogglePause,
             Action::ToggleFloat,
             Action::CycleFloat,

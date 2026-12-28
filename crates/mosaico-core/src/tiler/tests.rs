@@ -135,6 +135,8 @@ mod pipeline_tests;
 mod posted_move_tests;
 #[path = "tests/pre_place_tests.rs"]
 mod pre_place_tests;
+#[path = "tests/reset_layouts_tests.rs"]
+mod reset_layouts_tests;
 #[path = "tests/revealed_window_tests.rs"]
 mod revealed_window_tests;
 #[path = "tests/rules_release_tests.rs"]

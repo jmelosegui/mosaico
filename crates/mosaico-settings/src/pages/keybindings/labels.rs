@@ -24,6 +24,7 @@ pub fn group(action: Action) -> &'static str {
         | Action::ToggleMonocle
         | Action::CycleLayout
         | Action::CycleLayoutPrev
+        | Action::ResetLayouts
         | Action::ToggleFloat
         | Action::CycleFloat
         | Action::GrowWidth
@@ -57,14 +58,15 @@ pub fn rank(action: Action) -> u8 {
         Action::CycleLayout => 1,
         Action::CycleLayoutPrev => 2,
         Action::Retile => 3,
-        Action::ToggleFloat => 4,
-        Action::CycleFloat => 5,
-        Action::GrowWidth => 6,
-        Action::ShrinkWidth => 7,
-        Action::GrowHeight => 8,
-        Action::ShrinkHeight => 9,
-        Action::MinimizeFocused => 10,
-        Action::CloseFocused => 11,
+        Action::ResetLayouts => 4,
+        Action::ToggleFloat => 5,
+        Action::CycleFloat => 6,
+        Action::GrowWidth => 7,
+        Action::ShrinkWidth => 8,
+        Action::GrowHeight => 9,
+        Action::ShrinkHeight => 10,
+        Action::MinimizeFocused => 11,
+        Action::CloseFocused => 12,
         Action::TogglePause => 0,
         Action::MediaPlayPause => 1,
         Action::MediaNext => 2,
@@ -85,6 +87,7 @@ pub fn label(action: Action) -> String {
         Action::ToggleMonocle => "Toggle monocle".into(),
         Action::CycleLayout => "Cycle layout".into(),
         Action::CycleLayoutPrev => "Cycle layout backwards".into(),
+        Action::ResetLayouts => "Reset layouts to the configured ones".into(),
         Action::ToggleFloat => "Float or tile the window".into(),
         Action::CycleFloat => "Focus the next floating window".into(),
         Action::GrowWidth => "Widen window".into(),

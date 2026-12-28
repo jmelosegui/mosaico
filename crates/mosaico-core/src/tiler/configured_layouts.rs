@@ -9,7 +9,7 @@ use crate::action::MAX_WORKSPACES;
 use crate::config::{LayoutConfig, WorkspacesConfig};
 use crate::{LayoutKind, Workspace};
 
-use super::Tiler;
+use super::{Plan, Tiler};
 
 /// The configured layout of every workspace, in order: its own in
 /// `workspaces`, or the default of `layout`.
@@ -48,6 +48,18 @@ impl Tiler {
             }
         }
         self.workspace_layouts = configured;
+    }
+
+    /// Puts every workspace of every monitor back on its configured
+    /// layout, in place of the ones picked since, and lays the monitors
+    /// out again. The windows, the workspace on screen and monocle stay
+    /// as they are, so does a split the user moved.
+    pub(super) fn reset_layouts(&mut self, plan: &mut Plan) {
+        for (index, kind) in self.workspace_layouts.clone().into_iter().enumerate() {
+            self.workspaces_numbered(index)
+                .for_each(|ws| ws.set_layout_kind(kind));
+        }
+        self.retile_all(plan);
     }
 
     /// The workspace at `index` of every monitor, connected or not.

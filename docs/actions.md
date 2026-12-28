@@ -35,7 +35,7 @@ an `Origin` that says where it came from.
 - `Scope` (enum) -- what `Action::scope()` says an action acts on:
   `FocusedWindow` (`Focus`, `Move`, `SendToWorkspace`, `CloseFocused`,
   `MinimizeFocused`), `Monitor` (`CycleLayout`, `ToggleMonocle` and the
-  workspace switches) or `Daemon` (`Retile`, `TogglePause`). The tiler moves
+  workspace switches) or `Daemon` (`Retile`, `ResetLayouts`, `TogglePause`). The tiler moves
   focus to a bar's monitor first for a `Monitor` action, and a bar may only
   run `Monitor` and `Daemon` actions.
 
@@ -70,6 +70,7 @@ Directions parse from and serialize to lowercase strings: `"left"`, `"right"`,
 | `Retile` | Re-apply layout on all monitors, with every split of the workspaces on screen back at `[layout] ratio`, or an equal share down a stack, and their floating windows tiled again, but those the rules float | Alt+Shift+R |
 | `ToggleMonocle` | Toggle monocle mode on focused monitor | Alt+T |
 | `CycleLayout` | Cycle to the next layout on the focused monitor | Alt+N |
+| `ResetLayouts` | Put every workspace of every monitor back on its configured layout, in place of the ones picked with `CycleLayout` or by a script | -- |
 | `CloseFocused` | Close the focused window via `WM_CLOSE` | Alt+Q |
 | `GoToWorkspace(1-8)` | Switch to workspace N on focused monitor | Alt+1 - Alt+8 |
 | `GoToWorkspaceNext` | Switch to the workspace after the one on screen | -- |
@@ -183,6 +184,7 @@ first moves focus to the origin's monitor when it should (see
 | `Retile` | `retile_from_ratio()` (in `layout_actions.rs`) |
 | `ToggleMonocle` | `toggle_monocle()` (in `layout_actions.rs`) |
 | `CycleLayout` | `cycle_layout()` (in `layout_actions.rs`) |
+| `ResetLayouts` | `reset_layouts()` (in `configured_layouts.rs`) |
 | `CloseFocused` | asks the platform to close the focused window |
 | `GoToWorkspace(n)` | `goto_workspace(n)` (in `workspace.rs`) |
 | `GoToWorkspaceNext` / `GoToWorkspacePrev` | `step_workspace(1)` / `step_workspace(-1)` (in `actions.rs`) |
@@ -206,6 +208,7 @@ Actions use custom `FromStr`/`Display` implementations for serde:
 - `GrowHeight` / `ShrinkHeight` -> `"grow-height"` / `"shrink-height"`
 - `CycleLayout` -> `"cycle-layout"`
 - `CycleLayoutPrev` -> `"cycle-layout-prev"`
+- `ResetLayouts` -> `"reset-layouts"`
 - `CloseFocused` -> `"close-focused"`
 - `GoToWorkspace(3)` -> `"goto-workspace-3"`
 - `GoToWorkspaceNext` -> `"goto-workspace-next"`

@@ -97,6 +97,10 @@ pub enum Action {
     /// Cycle to the layout before the current one on the focused workspace,
     /// the inverse of [`CycleLayout`](Self::CycleLayout).
     CycleLayoutPrev,
+    /// Put every workspace of every monitor back on its configured
+    /// layout, in place of the ones picked with
+    /// [`CycleLayout`](Self::CycleLayout) or by a script.
+    ResetLayouts,
     /// Pause mosaico, or resume it: while paused new windows are not tiled,
     /// nothing is laid out on its own and every hotkey but this one is
     /// released; resuming tiles what opened meanwhile.
