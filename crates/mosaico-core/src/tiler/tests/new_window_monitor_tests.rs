@@ -7,6 +7,8 @@
 //! applications set their title, or take focus, before their show is
 //! handled, and the window is taken in from that report instead.
 
+use crate::config::{RuleAction, WindowRule};
+
 use super::*;
 
 /// Two monitors: window 1 on monitor 0, focused, and window 2 on
@@ -164,4 +166,74 @@ fn a_window_there_at_the_start_is_taken_in_on_the_monitor_it_is_on() {
     assert_eq!(h.active(0), vec![1]);
     assert_eq!(h.active(1), vec![2, 99]);
     assert_eq!(h.tiler.focused_window(), Some(wid(1)));
+}
+
+#[test]
+fn a_window_minimized_at_the_start_is_left_alone_when_its_title_changes() {
+    // Arrange -- a minimized window is not on screen at the start, and a
+    // title it sets is not it being opened
+    let mut h = Harness::new(2, &[(1, 0), (2, 1)]);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    let mut minimized = FakeWindow::app(1);
+    minimized.minimized = true;
+    h.desktop.windows.insert(wid(99), minimized);
+
+    // Act
+    h.event(WindowEvent::TitleChanged { window: wid(99) });
+
+    // Assert
+    assert_eq!(h.active(0), vec![1]);
+    assert_eq!(h.active(1), vec![2]);
+    assert_eq!(h.focus_request(), None);
+    assert_eq!(h.tiler.focused_window(), Some(wid(1)));
+}
+
+#[test]
+fn a_window_the_rules_let_go_and_take_back_is_taken_in_on_the_monitor_it_is_on() {
+    // Arrange -- window 99 opened on monitor 1 while running, the rules
+    // let go of it, which leaves it on screen, and then manage it again
+    let mut h = Harness::new(2, &[(1, 0), (2, 1)]);
+    h.event(WindowEvent::Focused { window: wid(2) });
+    h.open(99, 1);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    assert_eq!(h.active(1), vec![2, 99], "setup: opened on monitor 1");
+    if let Some(facts) = h.window(99).facts.as_mut() {
+        facts.class = "Excluded".into();
+    }
+    h.step(Input::Rules(vec![WindowRule {
+        match_class: Some("Excluded".into()),
+        match_title: None,
+        match_path: None,
+        action: RuleAction::Ignore,
+    }]));
+    assert_eq!(h.active(1), vec![2], "setup: let go");
+    h.step(Input::Rules(Vec::new()));
+
+    // Act
+    h.event(WindowEvent::TitleChanged { window: wid(99) });
+
+    // Assert -- not opened: it stays on its monitor and takes no focus
+    assert_eq!(h.active(0), vec![1]);
+    assert_eq!(h.active(1), vec![2, 99]);
+    assert_eq!(h.tiler.focused_window(), Some(wid(1)));
+}
+
+#[test]
+fn a_new_window_given_the_id_of_one_that_closed_unreported_opens_on_the_focused_monitor() {
+    // Arrange -- window 3 was there at the start and closes without a
+    // report, which the next layout of its monitor finds
+    let mut h = Harness::new(2, &[(1, 0), (2, 1), (3, 1)]);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    h.desktop.windows.remove(&wid(3));
+    h.action(Action::Retile);
+    assert_eq!(h.active(1), vec![2], "setup: found gone");
+    h.desktop.windows.insert(wid(3), FakeWindow::app(1));
+
+    // Act -- a new window gets its id, and its title is handled first
+    h.event(WindowEvent::TitleChanged { window: wid(3) });
+    h.event(WindowEvent::Created { window: wid(3) });
+
+    // Assert
+    assert_eq!(h.active(0), vec![1, 3]);
+    assert_eq!(h.active(1), vec![2]);
 }
