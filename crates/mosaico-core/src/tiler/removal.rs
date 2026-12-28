@@ -88,7 +88,8 @@ impl Tiler {
     ///
     /// A window that is no longer shown is also forgotten as decorated,
     /// so a later window given its id does not get the system's corners
-    /// back for it. A minimized one keeps the tiler's corners until it
+    /// back for it, and as known to be on screen, so that one is opened
+    /// as a new window. A minimized one keeps the tiler's corners until it
     /// hides or closes. Either leaves the layout, see [`untile`].
     ///
     /// A window the tiler hid with "hide" is kept while it still exists
@@ -122,6 +123,7 @@ impl Tiler {
             untile(plan, self.monitors[monitor_idx].active_ws_mut(), window);
             if !plan.is_visible(window) {
                 self.decorated.remove(&window);
+                self.found.remove(&window);
             }
             crate::log_info!("-prune {} (stale or minimized)", window);
         }

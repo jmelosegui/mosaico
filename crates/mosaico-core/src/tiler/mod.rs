@@ -151,11 +151,12 @@ pub struct Tiler {
     /// open on the focused monitor whatever report takes them in.
     /// Removed when the window is taken in or destroyed.
     opening: HashSet<WindowId>,
-    /// Windows that were on screen when the tiler started and have not
-    /// left it since: the only ones that can be found open without a
-    /// report of them being shown. Any other window that turns up on
-    /// screen is a new one, whose show has not been handled yet (#332).
-    /// Removed when the window is hidden or destroyed.
+    /// Windows known to be on screen: those that were there when the
+    /// tiler started, and those the rules let go of, that have not left
+    /// the screen since. They are the only ones that can be found open
+    /// without a report of them being shown. Any other window that turns
+    /// up on screen is a new one, whose show has not been handled yet
+    /// (#332). Removed when the window is hidden, destroyed or found gone.
     found: HashSet<WindowId>,
     min_sizes: min_sizes::MinSizes,
     floats: floating::Floats,
