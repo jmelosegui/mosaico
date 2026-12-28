@@ -36,6 +36,17 @@ impl Harness {
         monitors: usize,
         windows: &[(u64, usize)],
     ) -> Self {
+        Self::found(settings, monitors, windows, |_| {})
+    }
+
+    /// Starts a tiler as `with_settings` does, on the desktop `prepare`
+    /// leaves: what it changes of a window is how the tiler finds it.
+    pub(in crate::tiler) fn found(
+        settings: Settings,
+        monitors: usize,
+        windows: &[(u64, usize)],
+        prepare: impl FnOnce(&mut FakeDesktop),
+    ) -> Self {
         let mut desktop = FakeDesktop {
             monitors,
             ..FakeDesktop::default()
@@ -44,6 +55,7 @@ impl Harness {
             desktop.windows.insert(wid(id), FakeWindow::app(mon));
             desktop.raise(wid(id));
         }
+        prepare(&mut desktop);
         let ids: Vec<WindowId> = windows.iter().map(|&(id, _)| wid(id)).collect();
         let now = Instant::now();
         let (tiler, effects) = Tiler::new(settings, &displays(monitors), &ids, &desktop, now);

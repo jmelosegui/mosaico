@@ -80,17 +80,88 @@ fn a_new_window_opens_on_the_focused_monitor_while_the_other_shows_an_empty_work
     assert_eq!(h.workspace(1, 0).windows(), &[wid(2)]);
 }
 
-#[test]
-fn a_window_never_reported_created_is_taken_in_on_the_monitor_it_is_on() {
-    // Arrange -- the near miss: a window found on screen, not opened
+/// Two monitors: window 1 on monitor 0, focused, and window 2 on
+/// monitor 1. Window 99 is on screen on monitor 1, where its application
+/// opened it, and nothing was reported of it yet.
+fn shown_on_the_other_monitor_before_any_report() -> Harness {
     let mut h = Harness::new(2, &[(1, 0), (2, 1)]);
     h.event(WindowEvent::Focused { window: wid(1) });
     h.desktop.windows.insert(wid(99), FakeWindow::app(1));
+    h
+}
+
+#[test]
+fn a_new_window_whose_title_is_handled_before_its_show_opens_on_the_focused_monitor() {
+    // Arrange -- #332: Explorer reports its title before its show, and
+    // the window is on screen by the time a daemon that fell behind
+    // handles the title
+    let mut h = shown_on_the_other_monitor_before_any_report();
+
+    // Act
+    h.event(WindowEvent::TitleChanged { window: wid(99) });
+    h.event(WindowEvent::Created { window: wid(99) });
+
+    // Assert
+    assert_eq!(h.active(0), vec![1, 99]);
+    assert_eq!(h.active(1), vec![2]);
+    assert_eq!(h.tiler.focused_monitor(), 0);
+    assert_eq!(h.tiler.focused_window(), Some(wid(99)));
+}
+
+#[test]
+fn a_new_window_whose_focus_is_handled_before_its_show_opens_on_the_focused_monitor() {
+    // Arrange -- #332
+    let mut h = shown_on_the_other_monitor_before_any_report();
+
+    // Act
+    h.event(WindowEvent::Focused { window: wid(99) });
+    h.event(WindowEvent::Created { window: wid(99) });
+
+    // Assert
+    assert_eq!(h.active(0), vec![1, 99]);
+    assert_eq!(h.active(1), vec![2]);
+    assert_eq!(h.tiler.focused_monitor(), 0);
+}
+
+#[test]
+fn a_window_shown_again_whose_title_is_handled_before_its_show_opens_on_the_focused_monitor() {
+    // Arrange -- #332: window 2 was there at the start, and its
+    // application hid it, as when it is closed to the tray
+    let mut h = Harness::new(2, &[(1, 0), (2, 1), (3, 1)]);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    h.window(2).visible = false;
+    h.event(WindowEvent::Hidden { window: wid(2) });
+    assert_eq!(h.active(1), vec![3], "setup: dropped once hidden");
+    h.window(2).visible = true;
+
+    // Act
+    h.event(WindowEvent::TitleChanged { window: wid(2) });
+    h.event(WindowEvent::Created { window: wid(2) });
+
+    // Assert -- opened, as when its show is handled first
+    assert_eq!(h.active(0), vec![1, 2]);
+    assert_eq!(h.active(1), vec![3]);
+}
+
+#[test]
+fn a_window_there_at_the_start_is_taken_in_on_the_monitor_it_is_on() {
+    // Arrange -- the near miss: window 99 was on screen when the tiler
+    // started, ruled out by the platform until it has a title
+    let windows = [(1, 0), (2, 1), (99, 1)];
+    let mut h = Harness::found(Settings::with_gap(8), 2, &windows, |desktop| {
+        if let Some(untitled) = desktop.windows.get_mut(&wid(99)) {
+            untitled.facts = None;
+        }
+    });
+    h.event(WindowEvent::Focused { window: wid(1) });
+    assert_eq!(h.active(1), vec![2], "setup: not taken in at the start");
+    h.window(99).facts = FakeWindow::app(1).facts;
 
     // Act
     h.event(WindowEvent::TitleChanged { window: wid(99) });
 
-    // Assert
+    // Assert -- not opened: it stays on its monitor and takes no focus
     assert_eq!(h.active(0), vec![1]);
     assert_eq!(h.active(1), vec![2, 99]);
+    assert_eq!(h.tiler.focused_window(), Some(wid(1)));
 }
