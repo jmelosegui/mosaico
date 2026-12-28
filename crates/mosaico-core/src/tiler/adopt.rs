@@ -96,9 +96,11 @@ impl Tiler {
     /// where it is says nothing.
     ///
     /// A minimized window is left alone: it is not being opened, and it is
-    /// taken in when it is restored.
+    /// taken in when it is restored. It is known from then on, so one
+    /// whose focus is reported before its restore stays where it is.
     pub(super) fn try_adopt(&mut self, plan: &mut Plan, window: WindowId) {
         if plan.is_minimized(window) {
+            self.found.insert(window);
             return;
         }
         let opened = self.opening.contains(&window) || !self.found.contains(&window);

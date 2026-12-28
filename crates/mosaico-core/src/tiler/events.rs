@@ -63,6 +63,9 @@ impl Tiler {
                     crate::log_debug!("min-ignored {} (not minimized)", window);
                     return;
                 }
+                // Out of the layout, it is still there: restored, it is
+                // taken in where it is.
+                self.found.insert(window);
                 self.remove_from_tiling(plan, window, "min", true);
             }
             // Nothing in the layout changes until the drag ends, with
