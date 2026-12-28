@@ -61,7 +61,7 @@ impl Tiler {
     /// Takes in a window that came into view without being shown again.
     ///
     /// One whose show was reported while it was out of view is a window
-    /// being opened, and `try_adopt` opens it on the focused monitor, as
+    /// being opened, and `adopt_revealed` opens it on the focused monitor, as
     /// Telegram is when opened from the tray (#278). Any other was open
     /// already: it is taken in where it is, without focus. A minimized
     /// window, such as one the tiler dropped and showed again, is left
@@ -91,7 +91,7 @@ impl Tiler {
         if plan.is_minimized(window) {
             return;
         }
-        self.try_adopt(plan, window);
+        self.adopt_revealed(plan, window);
     }
 
     /// Moves a window that has been created but not shown yet into the
