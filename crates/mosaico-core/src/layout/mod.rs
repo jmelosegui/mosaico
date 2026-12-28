@@ -1,10 +1,13 @@
 mod bsp;
-mod column;
+mod columns;
 mod heights;
+mod layout_trait;
+mod line;
 mod min_column;
 mod min_limits;
 mod min_size;
 mod ratio_at;
+mod resized;
 mod rows;
 mod split_apply;
 mod split_chains;
@@ -14,19 +17,25 @@ mod split_ratios;
 mod split_resize;
 mod split_step;
 mod stack_edge;
+mod stack_slots;
 mod three_column;
 mod tiles;
 mod vertical_stack;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Rect, WindowId};
+#[cfg(test)]
+use crate::Rect;
 
 pub use bsp::BspLayout;
+pub use columns::ColumnsLayout;
+pub use layout_trait::Layout;
 pub use min_size::MinSize;
-pub use rows::{ColumnsLayout, RowsLayout};
+pub use resized::{Own, Resized};
+pub use rows::RowsLayout;
 pub(crate) use split_chains::OwnSplits;
 pub(crate) use split_changes::changes;
+pub use split_edges::{Border, Side as Edge};
 pub use split_ratios::{MAX_SPLIT_RATIO, MIN_SPLIT_RATIO, SplitRatios};
 pub use split_resize::resized_splits;
 pub use split_step::{Axis, stepped_splits};
@@ -52,49 +61,64 @@ pub enum LayoutKind {
 }
 
 impl LayoutKind {
+    /// Every layout, in the order [`next`](Self::next) cycles through them.
+    pub const ALL: [LayoutKind; 5] = [
+        Self::Bsp,
+        Self::VerticalStack,
+        Self::ThreeColumn,
+        Self::Columns,
+        Self::Rows,
+    ];
+
+    /// The layout of this kind that lays out with `gap` pixels between
+    /// windows and `ratio` for the share of its first window, for the
+    /// layouts that have one: the only place that knows which layout each
+    /// kind is.
+    pub fn layout(self, gap: i32, ratio: f64) -> Box<dyn Layout> {
+        match self {
+            Self::Bsp => Box::new(BspLayout { gap, ratio }),
+            Self::VerticalStack => Box::new(VerticalStackLayout { gap, ratio }),
+            Self::ThreeColumn => Box::new(ThreeColumnLayout { gap, ratio }),
+            Self::Rows => Box::new(RowsLayout { gap }),
+            Self::Columns => Box::new(ColumnsLayout { gap }),
+        }
+    }
+
+    /// The layout of this kind for the questions that do not depend on the
+    /// gap or the ratio it lays out with (see [`Layout`]).
+    pub(crate) fn shape(self) -> Box<dyn Layout> {
+        self.layout(0, 0.5)
+    }
+
+    /// Where this kind is in [`ALL`](Self::ALL).
+    fn position(self) -> usize {
+        Self::ALL
+            .iter()
+            .position(|&kind| kind == self)
+            .unwrap_or_default()
+    }
+
     /// Returns the next layout in the cycle.
     pub fn next(self) -> Self {
-        match self {
-            Self::Bsp => Self::VerticalStack,
-            Self::VerticalStack => Self::ThreeColumn,
-            Self::ThreeColumn => Self::Columns,
-            Self::Columns => Self::Rows,
-            Self::Rows => Self::Bsp,
-        }
+        Self::ALL[(self.position() + 1) % Self::ALL.len()]
     }
 
     /// Returns the layout before this one in the cycle, the inverse of
     /// [`next`](Self::next).
     pub fn prev(self) -> Self {
-        match self {
-            Self::Bsp => Self::Rows,
-            Self::VerticalStack => Self::Bsp,
-            Self::ThreeColumn => Self::VerticalStack,
-            Self::Columns => Self::ThreeColumn,
-            Self::Rows => Self::Columns,
-        }
+        Self::ALL[(self.position() + Self::ALL.len() - 1) % Self::ALL.len()]
     }
 
     /// Short display name for the status bar.
     pub fn name(self) -> &'static str {
-        match self {
-            Self::Bsp => "BSP",
-            Self::VerticalStack => "VStack",
-            Self::ThreeColumn => "3Col",
-            Self::Rows => "Rows",
-            Self::Columns => "Cols",
-        }
+        self.shape().name()
     }
 
     /// Where to insert a window among `count` others so this layout puts
     /// it against `side` of the work area, moving as few of the others to
     /// another column as it can.
     pub fn index_at_side(self, count: usize, side: Side) -> usize {
-        match (self, side) {
-            (Self::ThreeColumn, _) => three_column::index_at_side(count, side),
-            (_, Side::Left) => 0,
-            (_, Side::Right) => count,
-        }
+        self.shape().index_at_side(count, side)
     }
 }
 
@@ -105,18 +129,6 @@ pub enum Side {
     Left,
     /// The right edge.
     Right,
-}
-
-/// A layout algorithm that computes window positions within a work area.
-///
-/// Given a list of windows and the available space, a layout
-/// produces a position and size for each window.
-pub trait Layout {
-    /// Computes positions for all windows in the given work area.
-    ///
-    /// Returns a list of (window, rect) pairs in the same order as the
-    /// input windows.
-    fn apply(&self, windows: &[WindowId], work_area: &Rect) -> Vec<(WindowId, Rect)>;
 }
 
 #[cfg(test)]
@@ -138,3 +150,6 @@ mod rows_columns_tests;
 
 #[cfg(test)]
 mod rows_columns_resize_tests;
+
+#[cfg(test)]
+mod layout_trait_tests;

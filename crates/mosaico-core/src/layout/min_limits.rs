@@ -19,7 +19,12 @@ use super::min_size::MinSize;
 /// windows, the first on one side of the region's own split, which runs
 /// across `split_horizontal`, and the rest beyond it, split again across
 /// the other way.
-fn chain_need(mins: &[MinSize], split_horizontal: bool, horizontal: bool, gap: i32) -> i32 {
+pub(super) fn chain_need(
+    mins: &[MinSize],
+    split_horizontal: bool,
+    horizontal: bool,
+    gap: i32,
+) -> i32 {
     let [first, rest @ ..] = mins else {
         return 0;
     };
@@ -83,25 +88,7 @@ pub(super) fn limits(
     split: usize,
     len: i32,
 ) -> Option<(i32, i32)> {
-    match kind {
-        LayoutKind::Rows | LayoutKind::Columns => None,
-        LayoutKind::Bsp => {
-            let horizontal = split.is_multiple_of(2);
-            let [first, rest @ ..] = mins.get(split..)? else {
-                return None;
-            };
-            let rest = chain_need(rest, !horizontal, horizontal, gap);
-            bounds(first.along(horizontal), rest, gap, len)
-        }
-        LayoutKind::ThreeColumn if mins.len() > 2 => {
-            let (master, sides) = mins.split_first()?;
-            centered(master.along(true), widest(sides), gap, len)
-        }
-        LayoutKind::VerticalStack | LayoutKind::ThreeColumn => {
-            let (master, stack) = mins.split_first()?;
-            bounds(master.along(true), widest(stack), gap, len)
-        }
-    }
+    kind.layout(gap, 0.5).limits(mins, split, len)
 }
 
 /// `position` kept within `limits`, or as it is when there are none or

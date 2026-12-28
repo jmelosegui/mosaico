@@ -1,9 +1,13 @@
-use crate::{LayoutKind, Rect, WindowId};
+use crate::{Rect, WindowId};
 
-use super::column::column_slots;
+use super::heights::Heights;
 use super::min_column::fit_column;
-use super::min_limits::{fit, limits};
+use super::min_limits::{centered, fit, widest};
 use super::min_size::MinSize;
+use super::resized::{Own, Resized};
+use super::split_edges::{Border, Side as Edge};
+use super::stack_slots::column_slots;
+use super::vertical_stack::{after_master, master_limits, stack_border};
 use super::{Layout, Side};
 
 /// Three-column layout with a master pane in the center and stacks on
@@ -34,6 +38,146 @@ impl Layout for ThreeColumnLayout {
     fn apply(&self, windows: &[WindowId], work_area: &Rect) -> Vec<(WindowId, Rect)> {
         self.apply_heights(windows, work_area, [None, None])
     }
+
+    fn name(&self) -> &'static str {
+        "3Col"
+    }
+
+    fn apply_resized(
+        &self,
+        windows: &[WindowId],
+        area: &Rect,
+        resized: &Resized,
+        mins: &[MinSize],
+    ) -> Vec<(WindowId, Rect)> {
+        let ratio = resized.master(0).unwrap_or(self.ratio);
+        let columns = resized.lines.each_ref().map(Heights::ends);
+        let layout = Self {
+            gap: self.gap,
+            ratio,
+        };
+        layout.apply_fitted(windows, area, columns, mins)
+    }
+
+    fn border(&self, count: usize, index: usize, side: Edge) -> Option<(usize, Border)> {
+        if count > 2 {
+            columns_border(count, index, side)
+        } else {
+            stack_border(count, index, side)
+        }
+    }
+
+    /// The master is in no line; the windows after it alternate between the
+    /// left column, line 0, and the right one, line 1.
+    fn line(&self, index: usize) -> Option<usize> {
+        index.checked_sub(1).map(|side| side % 2)
+    }
+
+    fn line_windows(&self, count: usize, index: usize) -> Vec<usize> {
+        if count > 2 {
+            (2 - index % 2..count).step_by(2).collect()
+        } else {
+            after_master(count)
+        }
+    }
+
+    fn limits(&self, mins: &[MinSize], _split: usize, len: i32) -> Option<(i32, i32)> {
+        if mins.len() > 2 {
+            let (master, sides) = mins.split_first()?;
+            centered(master.along(true), widest(sides), self.gap, len)
+        } else {
+            master_limits(mins, self.gap, len)
+        }
+    }
+
+    fn ratio(&self, resized: &Resized, split: usize) -> Option<f64> {
+        resized.master(split)
+    }
+
+    fn set_ratio(&self, resized: &mut Resized, split: usize, ratio: f64) {
+        resized.set_master(split, ratio);
+    }
+
+    /// One window alone fills the work area, and of two the master is on
+    /// the left. From three on, the windows after the master alternate
+    /// between the left column, at odd indices, and the right one, at even
+    /// ones, so the window goes at the end when that is its column, or else
+    /// just before the last window, which alone moves to the other column.
+    fn index_at_side(&self, count: usize, side: Side) -> usize {
+        match (count, side) {
+            (0, _) | (1, Side::Left) => 0,
+            (1, Side::Right) => 1,
+            _ => {
+                let end_is_left = count % 2 == 1;
+                if end_is_left == (side == Side::Left) {
+                    count
+                } else {
+                    count - 1
+                }
+            }
+        }
+    }
+
+    fn insert(&self, resized: &mut Resized, index: usize, count: usize) {
+        match index.checked_sub(1) {
+            Some(side) if side + 1 >= count => resized.lines[side % 2].join(side / 2),
+            None if count < 2 => {}
+            _ => resized.lines = Default::default(),
+        }
+    }
+
+    fn remove(&self, resized: &mut Resized, index: usize, count: usize) {
+        match index.checked_sub(1) {
+            Some(side) if side + 2 >= count => resized.lines[side % 2].leave(side / 2),
+            _ => resized.lines = Default::default(),
+        }
+    }
+
+    fn own(&self, resized: &Resized, index: usize) -> Own {
+        let share = index
+            .checked_sub(1)
+            .and_then(|side| resized.lines[side % 2].share(side / 2));
+        Own { ratio: None, share }
+    }
+
+    /// A window back in the other side column moved the side windows after
+    /// it there, as a close at home does, and sends both columns back to
+    /// equal heights.
+    fn give(&self, resized: &mut Resized, back: &[(usize, usize, Own)], count: usize) {
+        let side = |window: usize| window.checked_sub(1).map(|at| at % 2);
+        if back.iter().any(|&(index, was, _)| side(index) != side(was)) {
+            resized.lines = Default::default();
+            return;
+        }
+        for (column, chain) in resized.lines.iter_mut().enumerate() {
+            let mine = |&(index, _, own): &(usize, usize, Own)| {
+                let at = index.checked_sub(1).filter(|at| at % 2 == column)?;
+                Some((at / 2, own.share?))
+            };
+            let shares: Vec<(usize, f64)> = back.iter().filter_map(mine).collect();
+            let windows = count.saturating_sub(1 + column).div_ceil(2);
+            chain.restore(&shares, windows);
+        }
+    }
+}
+
+/// The split the `side` edge of window `index` of three or more in three
+/// columns borders, and how: the master's split 0, or one down the column
+/// the window is in, whose first window is window `k` for split `k`. The
+/// windows after the master alternate between the left column and the
+/// right one, so the window above another in its column is two before it.
+fn columns_border(count: usize, index: usize, side: Edge) -> Option<(usize, Border)> {
+    let left_column = !index.is_multiple_of(2);
+    let border = match (index, side) {
+        (0, Edge::Left) => (0, Border::MasterLeft),
+        (0, Edge::Right) => (0, Border::MasterRight),
+        (_, Edge::Right) if left_column => (0, Border::LeftColumn),
+        (1.., Edge::Left) if !left_column => (0, Border::RightColumn),
+        (3.., Edge::Top) => (index - 2, Border::Below),
+        (1.., Edge::Bottom) if index + 2 < count => (index, Border::Above),
+        _ => return None,
+    };
+    Some(border)
 }
 
 impl ThreeColumnLayout {
@@ -86,7 +230,7 @@ impl ThreeColumnLayout {
         } else {
             &[]
         };
-        let limits = limits(LayoutKind::ThreeColumn, mins, self.gap, 0, padded.width);
+        let limits = self.limits(mins, 0, padded.width);
         let master_w = fit((padded.width as f64 * self.ratio) as i32, limits);
 
         // 2 windows: master left, second right.
@@ -133,27 +277,6 @@ impl ThreeColumnLayout {
         results.extend(right.into_iter().zip(right_slots));
 
         results
-    }
-}
-
-/// Where to insert a window among `count` others so it lands against
-/// `side`. One window alone fills the work area, and of two the master is
-/// on the left. From three on, the windows after the master alternate
-/// between the left column, at odd indices, and the right one, at even
-/// ones, so the window goes at the end when that is its column, or else
-/// just before the last window, which alone moves to the other column.
-pub(super) fn index_at_side(count: usize, side: Side) -> usize {
-    match (count, side) {
-        (0, _) | (1, Side::Left) => 0,
-        (1, Side::Right) => 1,
-        _ => {
-            let end_is_left = count % 2 == 1;
-            if end_is_left == (side == Side::Left) {
-                count
-            } else {
-                count - 1
-            }
-        }
     }
 }
 

@@ -6,15 +6,16 @@
 //! split 0, at the master's edges, is the only one. The windows of the
 //! vertical stack's stack, and those of each side column of the three
 //! columns, get heights of their own once the user resizes one of them
-//! (`heights.rs`). A workspace keeps one set of ratios and heights per
-//! layout, so cycling layouts finds each one's own again. A split the user
-//! never moved follows `[layout] ratio`, and a stack nobody resized shares
-//! its column equally, as every split and stack of a workspace on screen
-//! does again once the user retiles.
+//! (`heights.rs`). A workspace keeps one [`Resized`] per layout, so cycling
+//! layouts finds each one's own again, and each layout says what its state
+//! means. A split the user never moved follows `[layout] ratio`, and a stack
+//! nobody resized shares its column equally, as every split and stack of a
+//! workspace on screen does again once the user retiles.
 
 use crate::{LayoutKind, Rect, WindowId};
 
 use super::heights::Heights;
+use super::resized::Resized;
 
 /// The smallest ratio a split is given, so that neither of its sides
 /// vanishes: nothing tells the tiler how small a window can be. A window
@@ -36,36 +37,36 @@ pub const MAX_SPLIT_RATIO: f64 = 0.9;
 /// and go.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SplitRatios {
-    /// Each split of the BSP chain, `None` where it follows the configured
-    /// ratio.
-    pub(super) bsp: Vec<Option<f64>>,
-    /// The master's edge in the vertical stack.
-    pub(super) vertical_stack: Option<f64>,
-    /// The master's edges in the three columns, where the master stays
-    /// centered.
-    pub(super) three_column: Option<f64>,
-    /// The heights of the windows of the vertical stack's stack.
-    pub(super) stack: Heights,
-    /// The heights of the windows of the left column of the three columns,
-    /// and of the right one.
-    pub(super) columns: [Heights; 2],
-    /// The heights of the windows of the rows.
-    pub(super) rows: Heights,
-    /// The widths of the windows of the columns, kept as heights are: shares
-    /// of the line without its gaps.
-    pub(super) line: Heights,
+    /// What the user resized in each layout, in the order of
+    /// [`LayoutKind::ALL`].
+    by_kind: [Resized; LayoutKind::ALL.len()],
 }
 
 impl SplitRatios {
+    /// What the user resized in `kind`.
+    pub(super) fn state(&self, kind: LayoutKind) -> &Resized {
+        &self.by_kind[kind.position()]
+    }
+
+    /// What the user resized in `kind`, to change.
+    pub(super) fn state_mut(&mut self, kind: LayoutKind) -> &mut Resized {
+        &mut self.by_kind[kind.position()]
+    }
+
+    /// The state of every layout, with the layout that keeps it.
+    pub(super) fn each_mut(
+        &mut self,
+    ) -> impl Iterator<Item = (Box<dyn super::Layout>, &mut Resized)> {
+        LayoutKind::ALL
+            .into_iter()
+            .map(LayoutKind::shape)
+            .zip(self.by_kind.iter_mut())
+    }
+
     /// The ratio the user gave split `split` of `kind`, or `None` where it
     /// follows the configured ratio.
     pub fn ratio(&self, kind: LayoutKind, split: usize) -> Option<f64> {
-        match kind {
-            LayoutKind::Bsp => self.bsp.get(split).copied().flatten(),
-            LayoutKind::Rows | LayoutKind::Columns => None,
-            LayoutKind::VerticalStack => self.vertical_stack.filter(|_| split == 0),
-            LayoutKind::ThreeColumn => self.three_column.filter(|_| split == 0),
-        }
+        kind.shape().ratio(self.state(kind), split)
     }
 
     /// Moves split `split` of `kind` to `ratio`, kept within
@@ -73,17 +74,8 @@ impl SplitRatios {
     /// not have is left alone: in BSP, one past the chain of the windows
     /// there are, and in the other layouts, any but split 0.
     pub fn set(&mut self, kind: LayoutKind, split: usize, ratio: f64) {
-        let ratio = Some(ratio.clamp(MIN_SPLIT_RATIO, MAX_SPLIT_RATIO));
-        match kind {
-            LayoutKind::Bsp => {
-                if let Some(slot) = self.bsp.get_mut(split) {
-                    *slot = ratio;
-                }
-            }
-            LayoutKind::VerticalStack if split == 0 => self.vertical_stack = ratio,
-            LayoutKind::ThreeColumn if split == 0 => self.three_column = ratio,
-            _ => {}
-        }
+        let ratio = clamped(ratio);
+        kind.shape().set_ratio(self.state_mut(kind), split, ratio);
     }
 
     /// The share of the height of its column, without its gaps, that each
@@ -104,23 +96,14 @@ impl SplitRatios {
 
     /// The heights of the column window `window` of `kind` is in.
     pub(super) fn column(&self, kind: LayoutKind, window: usize) -> Option<&Heights> {
-        match (kind, window.checked_sub(1)) {
-            (LayoutKind::VerticalStack, Some(_)) => Some(&self.stack),
-            (LayoutKind::ThreeColumn, Some(side)) => Some(&self.columns[side % 2]),
-            (LayoutKind::Rows, _) => Some(&self.rows),
-            (LayoutKind::Columns, _) => Some(&self.line),
-            _ => None,
-        }
+        let line = kind.shape().line(window)?;
+        Some(&self.state(kind).lines[line])
     }
 
     /// Gives the column window `window` of `kind` is in `heights`.
     pub(super) fn set_column(&mut self, kind: LayoutKind, window: usize, heights: Heights) {
-        match (kind, window.checked_sub(1)) {
-            (LayoutKind::VerticalStack, Some(_)) => self.stack = heights,
-            (LayoutKind::ThreeColumn, Some(side)) => self.columns[side % 2] = heights,
-            (LayoutKind::Rows, _) => self.rows = heights,
-            (LayoutKind::Columns, _) => self.line = heights,
-            _ => {}
+        if let Some(line) = kind.shape().line(window) {
+            self.state_mut(kind).lines[line] = heights;
         }
     }
 
@@ -137,6 +120,11 @@ impl SplitRatios {
     ) -> Vec<(WindowId, Rect)> {
         self.apply_fitted(kind, gap, ratio, windows, area, &[])
     }
+}
+
+/// `ratio` kept within [`MIN_SPLIT_RATIO`] and [`MAX_SPLIT_RATIO`].
+pub(super) fn clamped(ratio: f64) -> f64 {
+    ratio.clamp(MIN_SPLIT_RATIO, MAX_SPLIT_RATIO)
 }
 
 #[cfg(test)]

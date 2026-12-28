@@ -47,5 +47,5 @@ pub(super) fn column_slots(area: &Rect, count: usize, gap: i32, ends: Option<&[f
 }
 
 #[cfg(test)]
-#[path = "column_tests.rs"]
+#[path = "stack_slots_tests.rs"]
 mod tests;
