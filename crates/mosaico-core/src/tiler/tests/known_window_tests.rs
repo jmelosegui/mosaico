@@ -98,3 +98,67 @@ fn a_window_opened_while_paused_and_managed_later_stays_on_its_monitor() {
     assert_eq!(h.active(1), vec![2, 99]);
     assert_eq!(h.tiler.focused_window(), Some(wid(1)));
 }
+
+/// Two monitors: window 1 on monitor 0, focused, and windows 2 and 99 on
+/// monitor 1, window 99 opened while running and minimized since.
+fn minimized_on_the_other_monitor() -> Harness {
+    let mut h = Harness::new(2, &[(1, 0), (2, 1)]);
+    h.event(WindowEvent::Focused { window: wid(2) });
+    h.open(99, 1);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    h.window(99).minimized = true;
+    h.event(WindowEvent::Minimized { window: wid(99) });
+    assert_eq!(h.active(1), vec![2], "setup: dropped once minimized");
+    h
+}
+
+#[test]
+fn a_window_restored_with_its_restore_reported_first_comes_back_on_its_monitor() {
+    // Arrange -- #334: the user is on monitor 0 and restores window 99
+    // from the taskbar; the system puts it back where it was
+    let mut h = minimized_on_the_other_monitor();
+    h.window(99).minimized = false;
+
+    // Act
+    h.event(WindowEvent::Restored { window: wid(99) });
+
+    // Assert -- back on its monitor, with the focus the user gave it
+    assert_eq!(h.active(0), vec![1]);
+    assert_eq!(h.active(1), vec![2, 99]);
+    assert_eq!(h.tiler.focused_window(), Some(wid(99)));
+    assert_eq!(h.tiler.focused_monitor(), 1);
+    assert_eq!(h.focus_request(), Some(99));
+}
+
+#[test]
+fn a_window_restored_comes_back_on_its_monitor_whichever_report_comes_first() {
+    // Arrange -- #334: the focus is reported before the restore
+    let mut h = minimized_on_the_other_monitor();
+    h.window(99).minimized = false;
+
+    // Act
+    h.event(WindowEvent::Focused { window: wid(99) });
+    h.event(WindowEvent::Restored { window: wid(99) });
+
+    // Assert
+    assert_eq!(h.active(0), vec![1]);
+    assert_eq!(h.active(1), vec![2, 99]);
+    assert_eq!(h.tiler.focused_window(), Some(wid(99)));
+    assert_eq!(h.tiler.focused_monitor(), 1);
+}
+
+#[test]
+fn a_window_never_seen_that_is_restored_opens_on_the_focused_monitor() {
+    // Arrange -- the near miss: window 99 started minimized on monitor 1
+    // and nothing was reported of it, so its restore is it being opened
+    let mut h = two_monitors();
+    h.desktop.windows.insert(wid(99), FakeWindow::app(1));
+
+    // Act
+    h.event(WindowEvent::Restored { window: wid(99) });
+
+    // Assert
+    assert_eq!(h.active(0), vec![1, 99]);
+    assert_eq!(h.active(1), vec![2]);
+    assert_eq!(h.tiler.focused_window(), Some(wid(99)));
+}
