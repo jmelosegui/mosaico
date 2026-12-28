@@ -150,11 +150,32 @@ impl Tiler {
     /// on (see `new_window_monitor`), so new windows appear where the
     /// user is working, and focuses it.
     pub(super) fn add_and_focus(&mut self, plan: &mut Plan, window: WindowId) {
+        let idx = self.new_window_monitor(plan);
+        self.add_and_focus_on(plan, window, idx, "+add");
+    }
+
+    /// Takes in a window that was restored from minimized, and focuses
+    /// it, as the user asked for it.
+    ///
+    /// One known to be there comes back on the monitor it is on, where
+    /// the system restored it, whether its restore or its focus is
+    /// reported first (#334). One the tiler never saw, as one that
+    /// started minimized, is being opened.
+    pub(super) fn restore(&mut self, plan: &mut Plan, window: WindowId) {
+        let known = self.found.contains(&window);
+        match self.monitor_index_for(plan, window).filter(|_| known) {
+            Some(idx) => self.add_and_focus_on(plan, window, idx, "+restore"),
+            None => self.add_and_focus(plan, window),
+        }
+    }
+
+    /// Adds a window to the active workspace of monitor `idx` and
+    /// focuses it, logged as `verb`.
+    fn add_and_focus_on(&mut self, plan: &mut Plan, window: WindowId, idx: usize, verb: &str) {
         if self.held_by_pause(plan, window) {
             return;
         }
         self.opening.remove(&window);
-        let idx = self.new_window_monitor(plan);
         if self.monitors.get(idx).is_some() && self.floats_on_return(plan, window) {
             self.adopt_floating(plan, window, idx, true);
             return;
@@ -162,7 +183,7 @@ impl Tiler {
         if self.monitors.get(idx).is_none() || !self.monitors[idx].active_ws_mut().add(window) {
             return;
         }
-        self.log_added("+add", plan, window, idx);
+        self.log_added(verb, plan, window, idx);
         // Focus before the layout so monocle sizes the right window,
         // and make the newest window the monocle target.
         self.focused_monitor = idx;

@@ -66,15 +66,16 @@ impl Tiler {
 
     /// Makes `window`, taken in on resume with focus, the window that
     /// fills its workspace when that is in monocle, as it would be had it
-    /// opened while running.
-    fn fill_monocle_with(&mut self, window: WindowId) {
+    /// opened while running. Returns whether it did.
+    pub(super) fn fill_monocle_with(&mut self, window: WindowId) -> bool {
         let Some((mi, wi)) = self.find_tiled(window) else {
-            return;
+            return false;
         };
         let ws = &mut self.monitors[mi].workspaces[wi];
         if ws.monocle() {
             ws.set_monocle_window(Some(window));
         }
+        ws.monocle()
     }
 
     /// Whether the tiler is paused, so `window` must not be taken in now.

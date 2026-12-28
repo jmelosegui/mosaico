@@ -50,6 +50,17 @@ impl Tiler {
             // is not tileable (the task switcher, the shell, system
             // dialogs) the border stays where it was.
             self.try_adopt(plan, window);
+            // Taken in where it is, it has the focus the system reported.
+            // It fills a workspace in monocle, as one taken in with focus
+            // does, rather than end the monocle of the window there.
+            if self.focused_window != Some(window)
+                && let Some((mon_idx, _)) = self.find_managed(window)
+            {
+                if self.fill_monocle_with(window) {
+                    self.apply_layout_on(plan, mon_idx);
+                }
+                self.on_focused(plan, window);
+            }
         }
     }
 
