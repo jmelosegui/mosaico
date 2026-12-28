@@ -523,8 +523,10 @@ window back on the workspace it was on (#295). The tiling manager keeps a
 record of the workspaces (`mosaico_core::tiler::Session`), which
 `SessionFile` writes to `session.json` beside `hidden-windows.json`: per
 monitor key, the workspace on screen, and per workspace its tiles in order,
-the layout the user picked when it is not the configured one (so a change to
-`[workspaces.layouts]` still applies to the others), and monocle with its
+the layout the user picked when it is not the configured one, with the
+configured one it was picked over (so a change to `[workspaces.layouts]`
+made while no daemon ran still applies: a pick over another configured
+layout is not put back), and monocle with its
 monocle window. It is written again after every step that changes any of
 that (`SessionKeeper::record`), never at shutdown, since shutdown only shows
 the windows again. A write that failed is tried again at the next step, and

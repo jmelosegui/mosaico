@@ -21,9 +21,10 @@ impl Tiler {
 
     /// Applies a new configuration, then retiles.
     ///
-    /// Per-workspace layouts are left alone: after startup they belong
-    /// to the user's `cycle-layout` choices, which a reload must not
-    /// undo. Changes to `[workspaces.layouts]` apply on restart. A
+    /// A workspace whose configured layout changed goes to the new one,
+    /// and the others keep the layout they have, which may be one the
+    /// user picked with `cycle-layout`, see
+    /// [`follow_configured_layouts`](Self::follow_configured_layouts). A
     /// hiding strategy the platform does not have is swapped for one it
     /// has, as at startup.
     ///
@@ -35,6 +36,7 @@ impl Tiler {
     pub(super) fn reload_config(&mut self, plan: &mut Plan, config: &Config) {
         self.layout.gap = config.layout.gap;
         self.layout.ratio = config.layout.ratio;
+        self.follow_configured_layouts(&config.layout, &config.workspaces);
         // What the platform can do never changes, so an unchanged
         // strategy keeps the choice already made, and its warning is not
         // logged again on every edit of the config.

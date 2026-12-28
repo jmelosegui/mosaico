@@ -44,7 +44,11 @@ impl Tiler {
                 let Some(target) = mon.workspaces.get_mut(ws.index) else {
                     continue;
                 };
-                if let Some(kind) = ws.layout {
+                // A configured layout changed since the pick is the later
+                // choice, as when the configuration is reloaded (#337).
+                let configured = self.workspace_layouts.get(ws.index).copied();
+                let stands = ws.configured.is_none_or(|then| Some(then) == configured);
+                if let Some(kind) = ws.layout.filter(|_| stands) {
                     target.set_layout_kind(kind);
                 }
                 for (pos, &window) in ws.windows.iter().enumerate() {

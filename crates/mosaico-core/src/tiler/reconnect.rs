@@ -126,6 +126,12 @@ impl ReconnectMemory {
         }
     }
 
+    /// The workspaces of each disconnected monitor, to change the settings
+    /// they come back with.
+    pub(super) fn parked_workspaces(&mut self) -> impl Iterator<Item = &mut Vec<Workspace>> {
+        self.parked.values_mut().map(|m| &mut m.workspaces)
+    }
+
     /// Forgets a window that no longer exists.
     pub(super) fn forget(&mut self, window: WindowId) {
         self.displaced.remove(&window);
