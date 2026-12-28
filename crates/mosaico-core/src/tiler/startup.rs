@@ -124,6 +124,7 @@ impl Tiler {
             filling: bar_states::Filling::default(),
             adopt_rejected: HashSet::new(),
             opening: HashSet::new(),
+            found: windows.iter().copied().collect(),
             min_sizes: super::min_sizes::MinSizes::default(),
             floats: super::floating::Floats::default(),
             pause: super::pause::Pause::default(),

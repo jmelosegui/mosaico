@@ -142,10 +142,16 @@ fn a_focused_dialog_puts_the_border_on_its_owner() {
 }
 
 #[test]
-fn focusing_an_unknown_window_adopts_it_where_it_is() {
-    // Arrange -- some applications never report being created.
-    let mut h = Harness::new(2, &[(1, 0)]);
-    h.desktop.windows.insert(wid(2), FakeWindow::app(1));
+fn focusing_a_window_missed_at_the_start_adopts_it_where_it_is() {
+    // Arrange -- window 2 was on screen when the tiler started, ruled
+    // out by the platform until now, and nothing reports it being shown.
+    let mut h = Harness::found(Settings::with_gap(8), 2, &[(1, 0), (2, 1)], |desktop| {
+        if let Some(missed) = desktop.windows.get_mut(&wid(2)) {
+            missed.facts = None;
+        }
+    });
+    assert_eq!(h.active(1), Vec::<u64>::new(), "setup: not taken in");
+    h.window(2).facts = FakeWindow::app(1).facts;
 
     // Act
     h.event(WindowEvent::Focused { window: wid(2) });

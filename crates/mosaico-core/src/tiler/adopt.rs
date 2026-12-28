@@ -83,20 +83,49 @@ impl Tiler {
         }
     }
 
-    /// Adopts a window, if it is tileable, from a report other than its
-    /// show: onto the monitor it is on, or as a new window when its
-    /// creation was reported.
+    /// Adopts a window, if it is tileable, from a report of its title or
+    /// its focus: as a new window, unless it was on screen when the tiler
+    /// started and has been since, which is taken in on the monitor it is
+    /// on.
+    ///
+    /// A new window may set its title or take focus before its show is
+    /// handled. Its creation may have been reported, and the move toward
+    /// its slot on the focused monitor not landed yet (#274), or nothing
+    /// may have been handled of it at all, as when the tiler has fallen
+    /// behind and the window is on screen already (#332). Either way
+    /// where it is says nothing.
+    ///
+    /// A minimized window is left alone: it is not being opened, and it is
+    /// taken in when it is restored. It is known from then on, so one
+    /// whose focus is reported before its restore stays where it is.
     pub(super) fn try_adopt(&mut self, plan: &mut Plan, window: WindowId) {
+        if plan.is_minimized(window) {
+            self.found.insert(window);
+            return;
+        }
+        let opened = self.opening.contains(&window) || !self.found.contains(&window);
+        self.adopt(plan, window, opened);
+    }
+
+    /// Adopts a window that came into view, if it is tileable: as a new
+    /// window when its creation was reported, which comes before it is
+    /// let into view, and otherwise on the monitor it is on.
+    pub(super) fn adopt_revealed(&mut self, plan: &mut Plan, window: WindowId) {
+        let opened = self.opening.contains(&window);
+        self.adopt(plan, window, opened);
+    }
+
+    /// Adopts a window, if it is tileable, from a report other than its
+    /// show: as a new window when it is `opened`, or onto the monitor it
+    /// is on.
+    fn adopt(&mut self, plan: &mut Plan, window: WindowId, opened: bool) {
         // Rejections are not cached here: this runs for title changes,
         // which some applications report for child elements under the
         // parent window before the parent is ready.
         if !self.is_tileable(plan, window) || self.held_by_pause(plan, window) {
             return;
         }
-        // A new window may set its title or take focus before its show
-        // is handled, while the move toward its slot on the focused
-        // monitor has not landed yet, so where it is says nothing (#274).
-        if self.opening.contains(&window) {
+        if opened {
             self.add_and_focus(plan, window);
             return;
         }

@@ -31,6 +31,7 @@ impl Tiler {
             WindowEvent::Destroyed { window } => {
                 self.adopt_rejected.remove(&window);
                 self.opening.remove(&window);
+                self.found.remove(&window);
                 self.forget_paused(window);
                 self.filling.forget(window);
                 self.reconnect.forget(window);
@@ -50,6 +51,8 @@ impl Tiler {
                     crate::log_debug!("hide-ignored {} (still visible)", window);
                     return;
                 }
+                // Shown again, it is opened like any other window.
+                self.found.remove(&window);
                 self.undecorate(plan, window);
                 self.remove_from_tiling(plan, window, "hide", false);
             }
@@ -60,6 +63,9 @@ impl Tiler {
                     crate::log_debug!("min-ignored {} (not minimized)", window);
                     return;
                 }
+                // Out of the layout, it is still there: restored, it is
+                // taken in where it is.
+                self.found.insert(window);
                 self.remove_from_tiling(plan, window, "min", true);
             }
             // Nothing in the layout changes until the drag ends, with

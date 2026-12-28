@@ -109,6 +109,9 @@ impl Tiler {
             }
             // Shows it the way it was hidden, if it was, then forgets it.
             self.hidden_how.release(plan, window);
+            // Let go, it stays on screen: managed again, it is taken in
+            // where it is.
+            self.found.insert(window);
             crate::log_info!("-rule {window} (unmanaged by new rules)");
             if !affected.contains(&mi) {
                 affected.push(mi);

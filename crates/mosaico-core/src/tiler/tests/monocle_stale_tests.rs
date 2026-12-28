@@ -111,10 +111,10 @@ fn a_window_the_rules_let_go_while_it_waits_leaves_nothing_waiting_for_its_id() 
     h.event(WindowEvent::Destroyed { window: wid(2) });
     h.action(Action::GoToWorkspace(2));
 
-    // Act -- a new window gets its id there, and is taken in when it
-    // reports focus.
+    // Act -- another window gets its id there, and is taken in when it
+    // comes into view.
     h.desktop.windows.insert(wid(2), FakeWindow::app(0));
-    h.event(WindowEvent::Focused { window: wid(2) });
+    h.event(WindowEvent::Revealed { window: wid(2) });
 
     // Assert -- as for any window taken in there that way, only the
     // monocle window is placed, and nothing is put behind it.

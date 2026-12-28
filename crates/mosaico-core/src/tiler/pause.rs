@@ -41,6 +41,9 @@ impl Tiler {
         // The windows heard of first, then any whose reports were missed.
         let mut taken = Vec::new();
         for window in left_alone.into_iter().chain(plan.windows_on_screen()) {
+            // Looked at here, it is known to be on screen, as one there
+            // at the start is: taken in later, it stays where it is.
+            self.found.insert(window);
             if self.take_in_after_pause(plan, window) {
                 taken.push(window);
             }
