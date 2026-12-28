@@ -162,3 +162,46 @@ fn a_window_never_seen_that_is_restored_opens_on_the_focused_monitor() {
     assert_eq!(h.active(1), vec![2]);
     assert_eq!(h.tiler.focused_window(), Some(wid(99)));
 }
+
+/// One monitor in monocle on window 1, with window 2 minimized before
+/// that and back on screen now.
+fn restored_into_monocle() -> Harness {
+    let mut h = Harness::new(1, &[(1, 0), (2, 0)]);
+    h.event(WindowEvent::Focused { window: wid(1) });
+    h.window(2).minimized = true;
+    h.event(WindowEvent::Minimized { window: wid(2) });
+    h.action(Action::ToggleMonocle);
+    assert!(h.workspace(0, 0).monocle(), "setup: in monocle");
+    h.window(2).minimized = false;
+    h
+}
+
+#[test]
+fn a_window_restored_into_monocle_fills_it_with_its_restore_reported_first() {
+    // Arrange
+    let mut h = restored_into_monocle();
+
+    // Act
+    h.event(WindowEvent::Restored { window: wid(2) });
+    h.event(WindowEvent::Focused { window: wid(2) });
+
+    // Assert
+    assert!(h.workspace(0, 0).monocle());
+    assert_eq!(h.workspace(0, 0).monocle_window(), Some(wid(2)));
+    assert_eq!(h.rect_of(2), h.rect_of(1), "it fills the monitor");
+}
+
+#[test]
+fn a_window_restored_into_monocle_fills_it_with_its_focus_reported_first() {
+    // Arrange -- #334: the same, whichever report comes first
+    let mut h = restored_into_monocle();
+
+    // Act
+    h.event(WindowEvent::Focused { window: wid(2) });
+    h.event(WindowEvent::Restored { window: wid(2) });
+
+    // Assert
+    assert!(h.workspace(0, 0).monocle());
+    assert_eq!(h.workspace(0, 0).monocle_window(), Some(wid(2)));
+    assert_eq!(h.rect_of(2), h.rect_of(1), "it fills the monitor");
+}
