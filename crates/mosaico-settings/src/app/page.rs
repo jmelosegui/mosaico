@@ -49,9 +49,11 @@ impl SettingsApp {
             saved: &saved,
             defaults: &self.defaults,
             log_file: &self.log_file,
+            daemon: &self.link,
         };
         ui.add_enabled_ui(self.problem.is_none(), |ui| {
             pages::show(ui, &cx, page, query, &mut self.draft.edit);
         });
+        self.run_asked();
     }
 }

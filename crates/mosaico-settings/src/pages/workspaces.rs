@@ -2,6 +2,7 @@
 //! with, from `config.toml`.
 
 use eframe::egui::{Align, Align2, Layout, Rect, RichText, Sense, Ui, UiBuilder, pos2, vec2};
+use mosaico_core::Action;
 use mosaico_core::config::schema::{self, SettingKind, SettingValue};
 
 use super::{Entry, PageContext, Row, Section};
@@ -60,6 +61,37 @@ fn grid(ui: &mut Ui, cx: &PageContext, _: &Row, edit: &mut Settings) {
             ui.painter()
                 .line_segment([line, line + vec2(0.0, CELL_HEIGHT)], (1.0, c.line));
         }
+    });
+    reset(ui, cx);
+}
+
+const RESET: &str = "Reset to configured layouts";
+
+const RESET_HELP: &str =
+    "Puts every workspace back on the layout set here, in place of one picked with a hotkey.";
+
+/// The way back from the layouts picked while mosaico runs to the ones
+/// set above, as they were last saved: a button the daemon answers.
+fn reset(ui: &mut Ui, cx: &PageContext) {
+    let c = cx.c;
+    ui.add_space(10.0);
+    ui.horizontal(|ui| {
+        let why = match (&cx.daemon.problem, cx.daemon.running) {
+            (Some(problem), _) => format!("Could not reset the layouts: {problem}"),
+            (None, false) => "mosaico is not running.".to_owned(),
+            (None, true) => RESET_HELP.to_owned(),
+        };
+        let color = if cx.daemon.problem.is_some() {
+            c.bad
+        } else {
+            c.dim_text
+        };
+        ui.label(RichText::new(why).font(theme::regular(11.0)).color(color));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if widgets::button(ui, c, RESET, false, cx.daemon.running).clicked() {
+                cx.daemon.ask(Action::ResetLayouts);
+            }
+        });
     });
 }
 

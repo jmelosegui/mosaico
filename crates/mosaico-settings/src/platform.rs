@@ -4,12 +4,12 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use mosaico_core::config::ConfigStore;
-use mosaico_core::ipc::{DaemonStatus, IpcClient};
+use mosaico_core::ipc::{DaemonStatus, IpcClient, ResponseStatus};
 use mosaico_core::system::{
     Autostart, AutostartStatus, InstanceLock, LaunchCommand, SingleWindow, Summoned, font_choices,
 };
 use mosaico_core::tiler::Enumerator;
-use mosaico_core::{Command, Error, Instance};
+use mosaico_core::{Action, Command, Error, Instance};
 use mosaico_settings::{DaemonState, Services};
 use mosaico_windows::autostart::LogonTaskAutostart;
 use mosaico_windows::enumerate::WindowsEnumerator;
@@ -47,10 +47,12 @@ pub fn services() -> Services {
             monitors: 1,
             fonts: Vec::new(),
             daemon: Box::new(|| DaemonState::Stopped),
+            action: Box::new(|_| Err("The mosaico daemon could not be found.".into())),
         };
     };
     let autostart = AutostartStatus::read(&LogonTaskAutostart, &WindowsFiles, mosaico_exe);
     let client = PipeClient::new(&pipe_name(instance));
+    let actions = PipeClient::new(&pipe_name(instance));
     Services {
         store: Ok(ConfigStore::for_instance(instance)),
         start_at_sign_in: autostart.is_ok_and(|s| s == AutostartStatus::Enabled),
@@ -59,6 +61,7 @@ pub fn services() -> Services {
         monitors: WindowsEnumerator.monitors().map_or(1, |m| m.len().max(1)),
         fonts: font_choices(&InstalledFonts, ""),
         daemon: Box::new(move || daemon_state(&client)),
+        action: Box::new(move |action| run_action(&actions, action)),
     }
 }
 
@@ -87,4 +90,15 @@ fn daemon_state(client: &PipeClient) -> DaemonState {
 fn mosaico_exe() -> mosaico_core::Result<PathBuf> {
     let exe = std::env::current_exe().map_err(|e| Error::platform("find this executable", e))?;
     Ok(exe.with_file_name(format!("mosaico{}", std::env::consts::EXE_SUFFIX)))
+}
+
+/// Asks the daemon to run `action`, as `mosaico action` does.
+fn run_action(client: &PipeClient, action: Action) -> Result<(), String> {
+    let response = client
+        .send_with_timeout(&Command::Action { action }, DAEMON_TIMEOUT)
+        .map_err(|e| e.to_string())?;
+    match response.status {
+        ResponseStatus::Ok => Ok(()),
+        ResponseStatus::Error => Err(response.message.unwrap_or_default()),
+    }
 }

@@ -3,6 +3,7 @@
 mod animations;
 mod bar;
 mod borders;
+mod daemon_link;
 mod file_page;
 mod general;
 mod keybindings;
@@ -13,6 +14,7 @@ mod search;
 mod setting;
 mod workspaces;
 
+pub use daemon_link::DaemonLink;
 pub use file_page::{FilePage, FilePages};
 pub use search::{Row, count};
 
@@ -151,6 +153,8 @@ pub struct PageContext<'a> {
     pub defaults: &'a Settings,
     /// Where the log file is written, as shown to the user.
     pub log_file: &'a str,
+    /// The daemon, to ask it to run an action.
+    pub daemon: &'a DaemonLink,
 }
 
 /// Draws one row, editing the settings.

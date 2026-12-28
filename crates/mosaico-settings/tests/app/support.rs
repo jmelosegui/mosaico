@@ -8,6 +8,7 @@ pub use std::rc::Rc;
 pub use eframe::egui::{Role, ViewportCommand, ViewportEvent, ViewportId};
 pub use egui_kittest::Harness;
 pub use egui_kittest::kittest::{NodeT, Queryable};
+pub use mosaico_core::Action;
 pub use mosaico_core::config::schema::SettingValue;
 pub use mosaico_core::config::{CatppuccinFlavor, ConfigStore, Theme};
 pub use mosaico_settings::{Applied, DaemonState, Forward, Services, Settings, SettingsApp};
@@ -33,12 +34,31 @@ pub struct SignIn {
     pub fails: bool,
 }
 
+/// The actions the window asked the daemon to run, and why they fail,
+/// when they do.
+#[derive(Clone, Default)]
+pub struct Actions {
+    pub asked: Rc<RefCell<Vec<Action>>>,
+    pub fails: Option<String>,
+}
+
 pub fn window(
     store: ConfigStore,
     daemon: DaemonState,
     sign_in: &SignIn,
 ) -> Harness<'static, SettingsApp> {
+    window_asking(store, daemon, sign_in, &Actions::default())
+}
+
+/// A window whose daemon takes the actions it is asked as `actions` says.
+pub fn window_asking(
+    store: ConfigStore,
+    daemon: DaemonState,
+    sign_in: &SignIn,
+    actions: &Actions,
+) -> Harness<'static, SettingsApp> {
     let sign_in = sign_in.clone();
+    let actions = actions.clone();
     let app = SettingsApp::new(Services {
         store: Ok(store),
         start_at_sign_in: false,
@@ -54,6 +74,10 @@ pub fn window(
         monitors: 2,
         fonts: vec!["Cascadia Code".into(), "Segoe UI".into()],
         daemon: Box::new(move || daemon.clone()),
+        action: Box::new(move |action| {
+            actions.asked.borrow_mut().push(action);
+            actions.fails.clone().map_or(Ok(()), Err)
+        }),
     });
     let mut harness = Harness::builder()
         .with_size([980.0, 700.0])
