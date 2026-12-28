@@ -67,8 +67,7 @@ fn grid(ui: &mut Ui, cx: &PageContext, _: &Row, edit: &mut Settings) {
 
 const RESET: &str = "Reset to configured layouts";
 
-const RESET_HELP: &str =
-    "Puts every workspace back on the layout set here, in place of one picked with a hotkey.";
+const RESET_HELP: &str = "Puts every workspace back on its saved layout, in place of one picked with a hotkey. Edits not applied yet are not used.";
 
 /// The way back from the layouts picked while mosaico runs to the ones
 /// set above, as they were last saved: a button the daemon answers.

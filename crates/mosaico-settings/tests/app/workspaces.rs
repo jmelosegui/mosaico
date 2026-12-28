@@ -193,3 +193,17 @@ fn a_reset_the_daemon_refuses_says_why() {
     // Assert
     h.get_by_label("Could not reset the layouts: the daemon said no");
 }
+
+#[test]
+fn the_reset_button_says_it_uses_the_saved_layouts() {
+    // Arrange / Act
+    let store = folder("workspaces-reset-help");
+    let mut h = window_asking(store, running(), &SignIn::default(), &Actions::default());
+    open(&mut h, "Workspaces");
+
+    // Assert
+    h.get_by_label(
+        "Puts every workspace back on its saved layout, in place of one picked with a hotkey. \
+         Edits not applied yet are not used.",
+    );
+}
