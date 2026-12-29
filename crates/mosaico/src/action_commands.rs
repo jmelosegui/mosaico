@@ -40,6 +40,8 @@ pub(crate) enum ActionCommands {
     CycleLayout,
     /// Cycle to the layout before the current one on the focused workspace
     CycleLayoutPrev,
+    /// Put every workspace back on its configured layout
+    ResetLayouts,
     /// Switch to workspace N (1-8) on the focused monitor
     GoToWorkspace {
         /// Workspace number (1-8)
@@ -89,6 +91,7 @@ impl ActionCommands {
             Self::CloseFocused => Action::CloseFocused,
             Self::CycleLayout => Action::CycleLayout,
             Self::CycleLayoutPrev => Action::CycleLayoutPrev,
+            Self::ResetLayouts => Action::ResetLayouts,
             Self::GoToWorkspace { n } => Action::GoToWorkspace(n),
             Self::GoToWorkspaceNext => Action::GoToWorkspaceNext,
             Self::GoToWorkspacePrev => Action::GoToWorkspacePrev,

@@ -53,6 +53,7 @@ impl Tiler {
             }
             Action::CycleLayout => self.cycle_layout(plan),
             Action::CycleLayoutPrev => self.cycle_layout_prev(plan),
+            Action::ResetLayouts => self.reset_layouts(plan),
             Action::GoToWorkspace(n) => self.goto_workspace(plan, *n),
             Action::GoToWorkspaceNext => self.step_workspace(plan, 1),
             Action::GoToWorkspacePrev => self.step_workspace(plan, -1),

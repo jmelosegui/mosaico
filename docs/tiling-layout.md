@@ -392,6 +392,12 @@ default = "bsp"            # default layout for all workspaces
   workspaces listed here start with the specified layout instead of
   `layout.default`
 
+A workspace keeps a layout picked with `cycle-layout`, or by a script, until
+its configured layout changes: a reload then puts it on the new one, on every
+monitor (`follow_configured_layouts()` in `configured_layouts.rs`). The
+`reset-layouts` action puts every workspace back on its configured layout.
+The picked layouts are never written to `config.toml`.
+
 Both fields accept any of the five `LayoutKind` values, serialized in
 kebab-case:
 
@@ -462,6 +468,8 @@ moves no pointer (see [actions.md](actions.md#origins)):
 - `CycleLayout` -> `cycle_layout()` (in `layout_actions.rs`) -- advances the
   active workspace's layout to the next variant and retiles
 - `CycleLayoutPrev` -> `cycle_layout_prev()` -- the same, to the variant before it
+- `ResetLayouts` -> `reset_layouts()` (in `configured_layouts.rs`) -- puts every
+  workspace of every monitor back on its configured layout and retiles
 - `CloseFocused` -> asks the platform to close the focused window, which on
   Windows posts `WM_CLOSE`
 - `MinimizeFocused` -> asks the platform to minimize the focused window

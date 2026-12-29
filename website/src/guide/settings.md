@@ -126,6 +126,10 @@ light window.
 A workspace shown as dimmed **Default (BSP)** (the name of the default layout)
 has no entry in the file, so it follows `layout.default`.
 
+A layout you set here applies as soon as it is saved, in place of one picked
+with a hotkey. **Reset to configured layouts** puts every workspace back on
+the layout saved here, and is off while mosaico does not run.
+
 ## Borders
 
 ![The Borders page](../images/settings/borders.png)
@@ -223,7 +227,7 @@ and **Applications** for the programs a shortcut starts.
 On **Actions**, the hotkeys are grouped as Focus, Move, Workspaces, Windows and
 layout, and Mosaico. The actions are fixed; only their shortcuts change, and every
 action a key can run has a row, including the ones that ship with no shortcut
-(`cycle-layout-prev`, `goto-workspace-next`, the `media-*` actions) and any the
+(`cycle-layout-prev`, `reset-layouts`, `goto-workspace-next`, the `media-*` actions) and any the
 file has no entry for: they show on no key, with **Set shortcut**. (One with a
 default shortcut that the file lost gets it back the next time the daemon
 starts, unless you give it another.) Each

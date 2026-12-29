@@ -61,6 +61,10 @@ pub(super) struct WorkspaceRecord {
     /// The layout the user picked, when it is not the configured one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) layout: Option<LayoutKind>,
+    /// The configured layout it was picked over. A record from before
+    /// this was written has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) configured: Option<LayoutKind>,
     /// Whether it is in monocle.
     #[serde(default)]
     pub(super) monocle: bool,
@@ -90,11 +94,16 @@ impl Tiler {
                     .workspaces
                     .iter()
                     .enumerate()
-                    .map(|(index, ws)| WorkspaceRecord {
+                    .map(|(index, ws)| {
+                        let configured = self.workspace_layouts.get(index).copied();
+                        let layout = Some(ws.layout_kind()).filter(|&k| configured != Some(k));
+                        (index, ws, layout.and(configured), layout)
+                    })
+                    .map(|(index, ws, configured, layout)| WorkspaceRecord {
                         index,
                         windows: ws.windows().to_vec(),
-                        layout: Some(ws.layout_kind())
-                            .filter(|&k| self.workspace_layouts.get(index) != Some(&k)),
+                        layout,
+                        configured,
                         monocle: ws.monocle(),
                         monocle_window: ws.monocle_window(),
                     })

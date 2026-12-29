@@ -28,6 +28,7 @@ impl SettingsApp {
         let now = ctx.input(|i| i.time);
         if self.polled_at.is_none_or(|at| now - at >= POLL_SECS) {
             self.daemon_state = (self.daemon)();
+            self.link.running = matches!(self.daemon_state, super::DaemonState::Running { .. });
             self.polled_at = Some(now);
             // Without edits, the window follows the file, so what an
             // editor writes, or a fix to it, shows up.
@@ -37,5 +38,15 @@ impl SettingsApp {
             self.files.reload_unedited();
         }
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(POLL_SECS));
+    }
+}
+
+impl SettingsApp {
+    /// Sends the daemon the action a page asked for, if one did, and
+    /// keeps why it could not be run for the page to show.
+    pub(super) fn run_asked(&mut self) {
+        if let Some(action) = self.link.take_asked() {
+            self.link.problem = (self.action)(action).err();
+        }
     }
 }

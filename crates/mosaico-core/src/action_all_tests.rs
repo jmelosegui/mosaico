@@ -30,10 +30,11 @@ fn kind(action: Action) -> usize {
         Action::MediaPlayPause => 19,
         Action::MediaNext => 20,
         Action::MediaPrevious => 21,
+        Action::ResetLayouts => 22,
     }
 }
 
-const KINDS: usize = 22;
+const KINDS: usize = 23;
 
 #[test]
 fn every_kind_of_action_is_listed() {

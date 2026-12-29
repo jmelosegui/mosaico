@@ -11,10 +11,11 @@ mod search;
 mod sidebar;
 
 use eframe::egui::{CentralPanel, Frame, Margin, Panel, Ui};
+use mosaico_core::Action;
 use mosaico_core::config::{ConfigStore, SettingsAppConfig, Theme};
 
 use crate::model::{self, Draft, Loaded, Settings};
-use crate::pages::{self, FilePages, Page};
+use crate::pages::{self, DaemonLink, FilePages, Page};
 
 pub use prefs::remembered;
 
@@ -29,6 +30,9 @@ pub enum DaemonState {
 
 /// Turns starting at sign-in on or off, saying why it could not.
 pub type SignIn = Box<dyn FnMut(bool) -> Result<(), String>>;
+
+/// Asks the daemon to run an action, saying why it could not.
+pub type RunAction = Box<dyn FnMut(Action) -> Result<(), String>>;
 
 /// What the window reads from and writes to the system.
 pub struct Services {
@@ -47,6 +51,8 @@ pub struct Services {
     /// Asks the daemon whether it runs. Called every few seconds, so it
     /// must return quickly.
     pub daemon: Box<dyn FnMut() -> DaemonState>,
+    /// Asks the daemon to run an action.
+    pub action: RunAction,
 }
 
 /// What became of the last Apply.
@@ -77,6 +83,8 @@ pub struct SettingsApp {
     log_file: String,
     daemon: Box<dyn FnMut() -> DaemonState>,
     daemon_state: DaemonState,
+    action: RunAction,
+    link: DaemonLink,
     polled_at: Option<f64>,
     styled: Option<Theme>,
     close: close::CloseGuard,
@@ -111,6 +119,8 @@ impl SettingsApp {
             log_file: services.log_file,
             daemon: services.daemon,
             daemon_state: DaemonState::Stopped,
+            action: services.action,
+            link: DaemonLink::default(),
             polled_at: None,
             styled: None,
             close: close::CloseGuard::default(),

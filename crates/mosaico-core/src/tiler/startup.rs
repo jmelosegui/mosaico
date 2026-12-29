@@ -3,10 +3,10 @@
 use std::collections::HashSet;
 use std::time::Instant;
 
-use crate::action::MAX_WORKSPACES;
 use crate::config::{AnimationConfig, BorderConfig, LayoutConfig, WindowRule, WorkspacesConfig};
-use crate::{HidingSupport, LayoutKind, WindowId};
+use crate::{HidingSupport, WindowId};
 
+use super::configured_layouts::configured_layouts;
 use super::{
     Desktop, Display, Effect, MonitorState, Plan, Session, Tiler, bar_states, drag, hidden_how,
     reconnect,
@@ -79,16 +79,7 @@ impl Tiler {
         _now: Instant,
         session: Option<&Session>,
     ) -> (Self, Vec<Effect>) {
-        let workspace_layouts: Vec<LayoutKind> = (1..=MAX_WORKSPACES)
-            .map(|n| {
-                settings
-                    .workspaces
-                    .layouts
-                    .get(&n)
-                    .copied()
-                    .unwrap_or(settings.layout.default)
-            })
-            .collect();
+        let workspace_layouts = configured_layouts(&settings.layout, &settings.workspaces);
         let monitors = displays
             .iter()
             .map(|d| MonitorState::new(d, &workspace_layouts))

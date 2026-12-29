@@ -134,3 +134,76 @@ fn a_workspace_can_be_given_rows_or_columns() {
         "[workspaces.layouts]\n1 = \"rows\"\n2 = \"columns\"\n"
     );
 }
+
+fn running() -> DaemonState {
+    DaemonState::Running {
+        version: "0.0.0".into(),
+    }
+}
+
+const RESET: &str = "Reset to configured layouts";
+
+#[test]
+fn the_reset_button_asks_the_daemon_to_reset_the_layouts() {
+    // Arrange
+    let actions = Actions::default();
+    let store = folder("workspaces-reset");
+    let mut h = window_asking(store, running(), &SignIn::default(), &actions);
+    open(&mut h, "Workspaces");
+
+    // Act
+    click(&mut h, Role::Button, RESET);
+
+    // Assert -- asked once, and nothing became an unsaved change.
+    assert_eq!(*actions.asked.borrow(), [Action::ResetLayouts]);
+    h.get_by_label("No unsaved changes");
+}
+
+#[test]
+fn the_reset_button_is_off_while_the_daemon_does_not_run() {
+    // Arrange
+    let actions = Actions::default();
+    let store = folder("workspaces-reset-stopped");
+    let mut h = window_asking(store, DaemonState::Stopped, &SignIn::default(), &actions);
+    open(&mut h, "Workspaces");
+
+    // Act
+    click(&mut h, Role::Button, RESET);
+
+    // Assert
+    assert!(actions.asked.borrow().is_empty());
+    h.get_by_label("mosaico is not running.");
+}
+
+#[test]
+fn a_reset_the_daemon_refuses_says_why() {
+    // Arrange
+    let actions = Actions {
+        fails: Some("the daemon said no".into()),
+        ..Actions::default()
+    };
+    let store = folder("workspaces-reset-fails");
+    let mut h = window_asking(store, running(), &SignIn::default(), &actions);
+    open(&mut h, "Workspaces");
+
+    // Act
+    click(&mut h, Role::Button, RESET);
+    h.run();
+
+    // Assert
+    h.get_by_label("Could not reset the layouts: the daemon said no");
+}
+
+#[test]
+fn the_reset_button_says_it_uses_the_saved_layouts() {
+    // Arrange / Act
+    let store = folder("workspaces-reset-help");
+    let mut h = window_asking(store, running(), &SignIn::default(), &Actions::default());
+    open(&mut h, "Workspaces");
+
+    // Assert
+    h.get_by_label(
+        "Puts every workspace back on its saved layout, in place of one picked with a hotkey. \
+         Edits not applied yet are not used.",
+    );
+}

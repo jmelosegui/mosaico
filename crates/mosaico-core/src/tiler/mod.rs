@@ -14,6 +14,7 @@ mod bar_states;
 mod border_style;
 mod borders;
 mod coalesce;
+mod configured_layouts;
 mod corners;
 mod created;
 mod decoration_effects;

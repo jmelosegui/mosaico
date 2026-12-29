@@ -223,8 +223,10 @@ directory, then reloads each of these files whose modification time or content
 changed. A file that is empty while an editor saves it is skipped until the save
 ends, so the defaults never flash in.
 
-- **config.toml** -- layout gap/ratio, hiding behaviour, border settings,
-  mouse settings, window transitions and theme are reloaded. Windows are
+- **config.toml** -- layout gap/ratio, the layout of each workspace, hiding
+  behaviour, border settings, mouse settings, window transitions and theme
+  are reloaded. A workspace whose configured layout changed goes to the new
+  one, in place of a layout picked with a hotkey. Windows are
   retiled immediately. Hiding changes take effect on the next workspace
   switch. Windows already moving keep going, unless the reload moves them
   elsewhere or turns transitions off.

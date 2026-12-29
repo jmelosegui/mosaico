@@ -25,6 +25,8 @@ mod border_order_tests;
 mod border_redraw_tests;
 #[path = "tests/border_tests.rs"]
 mod border_tests;
+#[path = "tests/configured_layout_tests.rs"]
+mod configured_layout_tests;
 #[path = "tests/corner_tests.rs"]
 mod corner_tests;
 #[path = "tests/corner_tracking_tests.rs"]
@@ -133,12 +135,16 @@ mod pipeline_tests;
 mod posted_move_tests;
 #[path = "tests/pre_place_tests.rs"]
 mod pre_place_tests;
+#[path = "tests/reset_layouts_tests.rs"]
+mod reset_layouts_tests;
 #[path = "tests/revealed_window_tests.rs"]
 mod revealed_window_tests;
 #[path = "tests/rules_release_tests.rs"]
 mod rules_release_tests;
 #[path = "tests/rules_reload_tests.rs"]
 mod rules_reload_tests;
+#[path = "tests/session_layout_tests.rs"]
+mod session_layout_tests;
 #[path = "tests/session_restart_tests.rs"]
 mod session_restart_tests;
 #[path = "tests/session_restore_tests.rs"]

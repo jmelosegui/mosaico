@@ -61,6 +61,7 @@ impl WidgetClicks {
         [
             Action::CycleLayout,
             Action::CycleLayoutPrev,
+            Action::ResetLayouts,
             Action::ToggleMonocle,
             Action::Retile,
             Action::TogglePause,

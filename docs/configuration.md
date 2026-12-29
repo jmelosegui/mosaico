@@ -608,10 +608,13 @@ decisions, so every platform reloads the same way.
   (`workspaces.mode`) and `workspaces.wrap` are reloaded live. Turning `"global"` on switches every
   monitor to the focused monitor's workspace, hiding and showing windows as
   a workspace switch does; turning it off leaves each monitor on the
-  workspace it shows. Per-workspace layout overrides
-  (`[workspaces.layouts]` and `layout.default`) are applied at startup only;
-  reloading does not override the active layout chosen via `cycle-layout`
-  or `set-layout`; restart the daemon to pick up changes.
+  workspace it shows. The configured layout of each workspace
+  (`[workspaces.layouts]`, or `layout.default`) is reloaded too: a workspace
+  whose configured layout changed goes to the new one on every monitor, in
+  place of a layout picked for it with `cycle-layout` or by a script. A
+  workspace whose configured layout is the same keeps the layout it has, so
+  a reload for another setting leaves the picked layouts alone;
+  `reset-layouts` puts every workspace back on its configured one.
 - **user-rules.toml**: the window rules (user rules first, then the community
   rules from `rules.toml`) are replaced via `reload_rules()`. New rules apply
   to new windows. Managed windows the new rules no longer manage are released
