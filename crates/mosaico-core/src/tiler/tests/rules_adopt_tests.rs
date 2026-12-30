@@ -118,3 +118,24 @@ fn a_window_the_rules_managed_all_along_is_not_taken_in_by_a_reload() {
     // Assert -- only the window the new rules opted in
     assert_eq!(h.active(1), vec![2, 99]);
 }
+
+#[test]
+fn one_that_has_the_system_focus_is_the_focused_window_once_taken_in() {
+    // Arrange -- the user works in window 99, which the tiler does not
+    // follow while the rules ignore it
+    let mut h = with_an_unmanaged_window();
+    h.desktop.focused = Some(wid(99));
+    h.event(WindowEvent::Focused { window: wid(99) });
+    assert_eq!(
+        h.tiler.focused_window(),
+        Some(wid(1)),
+        "setup: not followed"
+    );
+
+    // Act
+    h.step(Input::Rules(rule(RuleAction::Tile)));
+
+    // Assert -- the tiler says what the system says
+    assert_eq!(h.tiler.focused_window(), Some(wid(99)));
+    assert_eq!(h.tiler.focused_monitor(), 1);
+}
