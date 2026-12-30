@@ -135,6 +135,10 @@ impl Tiler {
             // reported of it when it was.
             self.opening.remove(&window);
             self.adopt(plan, window, false);
+            // Its focus was not followed while the rules ignored it.
+            if plan.focused() == Some(window) && self.find_managed(window).is_some() {
+                self.on_focused(plan, window);
+            }
         }
     }
 
