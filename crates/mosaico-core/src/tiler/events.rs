@@ -64,8 +64,10 @@ impl Tiler {
                     return;
                 }
                 // Out of the layout, it is still there: restored, it is
-                // taken in where it is.
+                // taken in where it is. Seen minimized, it is not being
+                // opened any more, even if it was never taken in (#341).
                 self.found.insert(window);
+                self.opening.remove(&window);
                 self.remove_from_tiling(plan, window, "min", true);
             }
             // Nothing in the layout changes until the drag ends, with
