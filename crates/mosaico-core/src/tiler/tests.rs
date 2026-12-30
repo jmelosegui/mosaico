@@ -137,6 +137,8 @@ mod posted_move_tests;
 mod pre_place_tests;
 #[path = "tests/reset_layouts_tests.rs"]
 mod reset_layouts_tests;
+#[path = "tests/restore_unmanaged_tests.rs"]
+mod restore_unmanaged_tests;
 #[path = "tests/revealed_window_tests.rs"]
 mod revealed_window_tests;
 #[path = "tests/rules_adopt_tests.rs"]
