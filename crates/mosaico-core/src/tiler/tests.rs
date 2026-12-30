@@ -139,6 +139,8 @@ mod pre_place_tests;
 mod reset_layouts_tests;
 #[path = "tests/revealed_window_tests.rs"]
 mod revealed_window_tests;
+#[path = "tests/rules_adopt_tests.rs"]
+mod rules_adopt_tests;
 #[path = "tests/rules_release_tests.rs"]
 mod rules_release_tests;
 #[path = "tests/rules_reload_tests.rs"]

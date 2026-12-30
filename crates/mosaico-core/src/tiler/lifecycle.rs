@@ -81,9 +81,12 @@ impl Tiler {
     /// no longer manage, see [`untile`]. One hidden by a workspace switch
     /// is shown again as it is let go, so it is not left out of view. A
     /// window the rules now float, or no longer float, moves at once, as
-    /// toggling does, while one the user toggled stays as it is.
+    /// toggling does, while one the user toggled stays as it is. An open
+    /// window the old rules ignored and the new ones manage is taken in
+    /// where it is (#340).
     pub(super) fn reload_rules(&mut self, plan: &mut Plan, rules: Vec<WindowRule>) {
         let floated_before = self.rule_floats(plan);
+        let ignored_before = self.rule_ignored(plan);
         self.rules = rules;
         self.adopt_rejected.clear();
 
@@ -127,6 +130,30 @@ impl Tiler {
         for idx in affected {
             self.apply_layout_on(plan, idx);
         }
+        for window in ignored_before {
+            // Open all along, it is not being opened, whatever was
+            // reported of it when it was.
+            self.opening.remove(&window);
+            self.adopt(plan, window, false);
+            // Its focus was not followed while the rules ignored it.
+            if plan.focused() == Some(window) && self.find_managed(window).is_some() {
+                self.on_focused(plan, window);
+            }
+        }
+    }
+
+    /// The windows on screen the rules ignore, which the tiler does not
+    /// manage. A window they manage that is not managed yet is not one
+    /// of them: its show is still to be handled.
+    fn rule_ignored(&self, plan: &Plan) -> Vec<WindowId> {
+        let ignored = |window: &WindowId| {
+            self.find_managed(*window).is_none()
+                && (plan.candidate(*window)).is_some_and(|facts| !self.rules_manage(&facts))
+        };
+        plan.windows_on_screen()
+            .into_iter()
+            .filter(ignored)
+            .collect()
     }
 
     /// Whether the rules still manage a window the tiler manages.
