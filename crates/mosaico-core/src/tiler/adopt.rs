@@ -118,7 +118,7 @@ impl Tiler {
     /// Adopts a window, if it is tileable, from a report other than its
     /// show: as a new window when it is `opened`, or onto the monitor it
     /// is on.
-    fn adopt(&mut self, plan: &mut Plan, window: WindowId, opened: bool) {
+    pub(super) fn adopt(&mut self, plan: &mut Plan, window: WindowId, opened: bool) {
         // Rejections are not cached here: this runs for title changes,
         // which some applications report for child elements under the
         // parent window before the parent is ready.

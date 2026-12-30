@@ -143,8 +143,9 @@ Changes to `user-rules.toml` are automatically detected and applied while
 the daemon is running. When the file changes, both rule sets are re-merged,
 your rules first. New rules apply to new windows. Managed windows the new
 rules no longer manage are released at once, and their monitor is retiled.
-A window the new rules would manage is picked up the next time it gets
-focus.
+An open window the new rules manage, which the old ones ignored, is taken
+in at once on the monitor it is on. A minimized one is taken in when it is
+restored.
 
 A `user-rules.toml` that does not parse counts as no user rules, so the
 community rules apply alone until it is fixed.
