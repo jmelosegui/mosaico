@@ -8,8 +8,8 @@ https://github.com/user-attachments/assets/86c291e6-924f-42b9-8aaa-22f719417021
 
 ## Features
 
-- Automatic tiling with three layout algorithms (BSP, VerticalStack,
-  ThreeColumn) cyclable per workspace at runtime
+- Automatic tiling with five layouts (BSP, vertical stack, three column, rows,
+  columns), set per workspace and cyclable at runtime
 - Up to 8 workspaces with per-monitor (default) or global switching, the
   latter mirroring Windows virtual desktops
 - Monocle mode for distraction-free single-window focus
@@ -73,7 +73,7 @@ mosaico action move down          # Move window down
 mosaico action retile             # Re-apply the current layout
 mosaico action toggle-monocle     # Toggle monocle mode
 mosaico action toggle-float       # Float the focused window, or tile it again
-mosaico action cycle-layout       # Cycle BSP / VerticalStack / ThreeColumn
+mosaico action cycle-layout       # Cycle to the next layout
 mosaico action close-focused      # Close the focused window
 mosaico action go-to-workspace 3  # Switch to workspace 3 (1-8)
 mosaico action send-to-workspace 5  # Send focused window to workspace 5 (1-8)
@@ -120,7 +120,7 @@ also writes any that are missing when it starts.
 | Alt + Shift + L      | Move right                        |
 | Alt + Shift + R      | Retile                            |
 | Alt + T              | Toggle monocle                    |
-| Alt + N              | Cycle layout (BSP / VStack / 3Col) |
+| Alt + N              | Cycle layout                      |
 | Alt + Q              | Close focused                     |
 | Alt + M              | Minimize focused                  |
 | Alt + 1 .. Alt + 8       | Switch to workspace 1-8           |
