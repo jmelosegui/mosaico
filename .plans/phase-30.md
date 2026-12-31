@@ -81,8 +81,8 @@ inherit flag on the launcher's standard handles first.
 - [x] `packaging/winget/new-manifests.ps1` for the first submission
 - [x] `install.ps1` installs the MSI and moves a zip install over to it
 - [x] Docs: README, installation guide, `mosaico update`
-- [ ] Tag the first release with an MSI
-- [ ] Submit the first version of `jmelosegui.mosaico` to winget-pkgs by
+- [x] Tag the first release with an MSI
+- [x] Submit the first version of `jmelosegui.mosaico` to winget-pkgs by
       hand; later versions go through the WinGet workflow
 - [ ] Sign the MSI and executables (SmartScreen warns about unsigned
       downloads)
