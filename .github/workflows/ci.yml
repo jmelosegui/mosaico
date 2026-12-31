@@ -56,6 +56,11 @@ jobs:
       - name: Binary size
         run: cargo xtask size
 
+      # A release binary that needs a library Windows does not ship fails
+      # to start wherever that library was never installed.
+      - name: Imported libraries
+        run: cargo xtask imports --no-build
+
       - name: CLI tests
         run: cargo test -p mosaico --test cli
 
@@ -64,7 +69,7 @@ jobs:
     # Builds the MSI the release workflow publishes, so a broken package
     # definition fails here rather than on a release tag.
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -144,6 +149,17 @@ jobs:
           Expect (-not (Test-Path $dir)) "the install folder is still there"
           Expect (-not (Test-Path HKCU:\Software\mosaico)) "the registry key is still there"
           Expect ([Environment]::GetEnvironmentVariable("PATH", "User") -notlike "*$dir*") "still on the user PATH"
+
+      - name: Start on a Windows with nothing else installed
+        # The runner has the Visual C++ runtime and more, so the steps
+        # above cannot show a library the installer forgot. A container
+        # of the bare Windows image is what a package validation uses.
+        shell: pwsh
+        run: |
+          $build = [Environment]::OSVersion.Version.Build
+          $tag = if ($build -ge 26100) { "ltsc2025" } else { "ltsc2022" }
+          docker run --rm -v "${PWD}:C:\work" "mcr.microsoft.com/windows/servercore:$tag" powershell -NoProfile -ExecutionPolicy Bypass -File C:\work\.github\scripts\clean-windows.ps1 -Msi C:\work\new.msi
+          if ($LASTEXITCODE -ne 0) { throw "the clean Windows check failed: $LASTEXITCODE" }
 
       - name: Move a running zip install to the MSI with install.ps1
         shell: pwsh

@@ -57,6 +57,10 @@ jobs:
       - name: Build release binaries
         run: cargo build --release -p mosaico -p mosaico-settings
 
+      # They must start on a Windows where nothing else was installed.
+      - name: Check the imported libraries
+        run: cargo xtask imports --no-build
+
       - name: Package
         shell: pwsh
         run: |

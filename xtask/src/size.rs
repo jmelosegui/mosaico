@@ -46,7 +46,7 @@ fn report(root: &Path, name: &str) -> bool {
 
 /// Where `cargo build --release` puts the binary `name`, honouring
 /// `CARGO_TARGET_DIR`.
-fn release_binary(root: &Path, name: &str) -> PathBuf {
+pub(crate) fn release_binary(root: &Path, name: &str) -> PathBuf {
     let target = env::var_os("CARGO_TARGET_DIR").map_or_else(|| root.join("target"), PathBuf::from);
     target
         .join("release")
