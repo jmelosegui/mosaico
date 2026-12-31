@@ -316,9 +316,8 @@ before.
 An install made by the platform's installer package is upgraded by the
 platform's package manager (`Installer::upgrade_with_manager`), which stops and
 restarts the daemon itself. When the platform has no package manager, the
-command downloads the package and runs it. `--force` on the newest version
-always runs the package, since a package manager does not reinstall the version
-that is installed.
+command downloads the package and runs it. `--force` on the newest version has
+the package manager install that version again.
 
 The `--force` flag reinstalls even if already on the newest version, useful for
 recovering a corrupted binary or verifying the update mechanism.

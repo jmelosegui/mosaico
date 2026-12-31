@@ -80,6 +80,8 @@ use crate::{Error, Result};
 ///   upgrade replaces the executable the caller runs from, so the caller
 ///   must exit right away. The manager shows its progress, and any
 ///   failure, to the user itself.
+/// - With `reinstall`, `version` is the one installed already and the
+///   manager installs it again over itself.
 /// - `upgrade_with_manager` returns `Ok(false)` when there is no package
 ///   manager on this system, so the caller installs the package itself
 ///   with `run_package`. It fails with
@@ -134,9 +136,10 @@ pub trait Installer {
         None
     }
 
-    /// Starts the package manager upgrading mosaico to `version`, without
-    /// waiting, and says whether there is a package manager.
-    fn upgrade_with_manager(&self, _version: &str) -> Result<bool> {
+    /// Starts the package manager upgrading mosaico to `version`, or
+    /// installing it again with `reinstall`, without waiting, and says
+    /// whether there is a package manager.
+    fn upgrade_with_manager(&self, _version: &str, _reinstall: bool) -> Result<bool> {
         Ok(false)
     }
 }

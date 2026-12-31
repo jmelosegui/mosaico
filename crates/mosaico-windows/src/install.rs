@@ -93,10 +93,11 @@ impl Installer for RenameInstaller {
         Some("/repos/microsoft/winget-pkgs/contents/manifests/j/jmelosegui/mosaico")
     }
 
-    /// Starts `winget upgrade` in a console window of its own. Without
-    /// winget on the machine, the caller runs the MSI itself.
-    fn upgrade_with_manager(&self, version: &str) -> Result<bool> {
-        winget::upgrade(version)
+    /// Starts `winget upgrade`, or `winget install --force` to reinstall,
+    /// in a console window of its own. Without winget on the machine, the
+    /// caller runs the MSI itself.
+    fn upgrade_with_manager(&self, version: &str, reinstall: bool) -> Result<bool> {
+        winget::upgrade(version, reinstall)
     }
 }
 

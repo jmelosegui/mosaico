@@ -150,7 +150,8 @@ mosaico update          # Update to the newest version
 mosaico update --force  # Reinstall even if already on the newest version
 ```
 
-The `--force` flag is useful for recovering a corrupted binary.
+The `--force` flag is useful for recovering a corrupted binary. An install made
+with the MSI is reinstalled by winget too.
 
 ## `mosaico action <verb> [direction]`
 

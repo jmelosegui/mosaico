@@ -141,7 +141,7 @@ pub struct FakeInstaller {
     pub manager: RefCell<Option<std::result::Result<(), String>>>,
     /// The versions the package manager was asked to upgrade to, in
     /// order.
-    pub upgrades: RefCell<Vec<String>>,
+    pub upgrades: RefCell<Vec<(String, bool)>>,
 }
 
 impl FakeInstaller {
@@ -217,12 +217,14 @@ impl Installer for FakeInstaller {
         *self.catalog.borrow()
     }
 
-    fn upgrade_with_manager(&self, version: &str) -> Result<bool> {
+    fn upgrade_with_manager(&self, version: &str, reinstall: bool) -> Result<bool> {
         match self.manager.borrow().clone() {
             None => Ok(false),
             Some(Err(error)) => Err(Error::platform("start the package manager", error)),
             Some(Ok(())) => {
-                self.upgrades.borrow_mut().push(version.to_string());
+                self.upgrades
+                    .borrow_mut()
+                    .push((version.to_string(), reinstall));
                 Ok(true)
             }
         }

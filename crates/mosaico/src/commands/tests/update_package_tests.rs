@@ -138,7 +138,10 @@ fn a_packaged_mosaico_is_upgraded_by_the_package_manager_to_the_catalogs_version
 
     // Assert
     assert_eq!(exit, Exit::Success, "{}", h.err());
-    assert_eq!(*h.world.installer.upgrades.borrow(), ["99.0.0"]);
+    assert_eq!(
+        *h.world.installer.upgrades.borrow(),
+        [("99.0.0".to_string(), false)]
+    );
     assert_eq!(*h.world.installer.packages_run.borrow(), []);
     assert_eq!(*h.world.installer.replaced.borrow(), []);
     assert_eq!(
@@ -191,7 +194,7 @@ fn a_package_manager_that_cannot_start_fails_the_update() {
 }
 
 #[test]
-fn forcing_the_newest_version_runs_the_package_not_the_package_manager() {
+fn forcing_the_newest_version_reinstalls_it_with_the_package_manager() {
     // Arrange
     let version = format!("v{LOCAL}");
     let mut h = cataloged("update-manager-force", &[LOCAL]);
@@ -205,9 +208,17 @@ fn forcing_the_newest_version_runs_the_package_not_the_package_manager() {
 
     // Assert
     assert_eq!(exit, Exit::Success, "{}", h.err());
-    assert_eq!(*h.world.installer.upgrades.borrow(), Vec::<String>::new());
     assert_eq!(
-        *h.world.installer.packages_run.borrow(),
-        [(b"same version package".to_vec(), true)]
+        *h.world.installer.upgrades.borrow(),
+        [(LOCAL.to_string(), true)]
+    );
+    assert_eq!(*h.world.installer.packages_run.borrow(), []);
+    assert!(
+        h.out().ends_with(&format!(
+            "The package manager is reinstalling mosaico v{LOCAL} in its own window: \
+             it stops mosaico and starts it again if it was running.\n"
+        )),
+        "{}",
+        h.out()
     );
 }
