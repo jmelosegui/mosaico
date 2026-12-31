@@ -42,7 +42,7 @@ via global keyboard shortcuts.
 
 ```powershell
 # Install on Windows
-irm https://raw.githubusercontent.com/jmelosegui/mosaico/main/docs/install.ps1 | iex
+winget install jmelosegui.mosaico
 
 # Create default config files
 mosaico init
