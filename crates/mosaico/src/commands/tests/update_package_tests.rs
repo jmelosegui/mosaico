@@ -222,3 +222,28 @@ fn forcing_the_newest_version_reinstalls_it_with_the_package_manager() {
         h.out()
     );
 }
+
+#[test]
+fn forcing_a_packaged_mosaico_ahead_of_the_catalog_runs_its_own_package() {
+    // Arrange -- the catalog is behind the version that is installed, so
+    // the package manager has no such version to install again.
+    let mut h = cataloged("update-manager-behind", &["0.1.0"]);
+    h.world
+        .releases
+        .attach_to("v0.1.0", PACKAGE, b"old package".to_vec());
+    h.world
+        .releases
+        .attach_to(&format!("v{LOCAL}"), PACKAGE, b"own package".to_vec());
+    *h.world.installer.manager.borrow_mut() = Some(Ok(()));
+
+    // Act
+    let exit = h.run(|cx| execute(cx, true));
+
+    // Assert
+    assert_eq!(exit, Exit::Success, "{}", h.err());
+    assert_eq!(*h.world.installer.upgrades.borrow(), []);
+    assert_eq!(
+        *h.world.installer.packages_run.borrow(),
+        [(b"own package".to_vec(), true)]
+    );
+}

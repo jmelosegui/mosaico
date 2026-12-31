@@ -55,3 +55,31 @@ fn an_unreachable_catalog_fails_the_update() {
         "Error: could not reach the package catalog on GitHub to check for updates.\n"
     );
 }
+
+#[test]
+fn forcing_a_copy_ahead_of_the_catalog_reinstalls_its_own_version() {
+    // Arrange -- the catalog is behind the version that is running.
+    let mut h = released("update-catalog-behind", "v100.0.0");
+    *h.world.installer.catalog.borrow_mut() = Some("/repos/test/catalog");
+    h.world
+        .releases
+        .list_catalog("/repos/test/catalog", &["0.1.0"]);
+    let old = zip_of(&[(BINARY, b"old binary"), (SETTINGS, b"old settings")]);
+    h.world.releases.attach_to("v0.1.0", ASSET, old);
+    let own = zip_of(&[(BINARY, b"own binary"), (SETTINGS, b"own settings")]);
+    h.world.releases.attach_to(&format!("v{LOCAL}"), ASSET, own);
+
+    // Act
+    let exit = h.run(|cx| execute(cx, true));
+
+    // Assert
+    assert_eq!(exit, Exit::Success, "{}", h.err());
+    let settings = PathBuf::from(EXE).with_file_name(SETTINGS);
+    assert_eq!(
+        *h.world.installer.replaced.borrow(),
+        [
+            (settings, b"own settings".to_vec()),
+            (PathBuf::from(EXE), b"own binary".to_vec()),
+        ]
+    );
+}
