@@ -11,7 +11,7 @@ use crate::commands::test_support::{ASSET, BINARY, EXE, Harness, SETTINGS};
 const LOCAL: &str = env!("CARGO_PKG_VERSION");
 
 /// A zip archive holding `files`, as names and contents.
-fn zip_of(files: &[(&str, &[u8])]) -> Vec<u8> {
+pub(super) fn zip_of(files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
     for (name, content) in files {
         zip.start_file(*name, SimpleFileOptions::default()).unwrap();

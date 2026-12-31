@@ -32,6 +32,11 @@ pub struct Releases {
     latest: RefCell<Option<String>>,
     /// The files attached to the latest release, by name.
     assets: RefCell<HashMap<String, Vec<u8>>>,
+    /// The files attached to other releases, by tag and name.
+    tagged: RefCell<HashMap<(String, String), Vec<u8>>>,
+    /// The package catalog's listing, as its path and the JSON it
+    /// answers with.
+    catalog: RefCell<Option<(String, String)>>,
     /// How many requests were sent, answered or not.
     pub requests: Cell<usize>,
 }
@@ -46,12 +51,45 @@ impl Releases {
     pub fn attach(&self, name: &str, content: Vec<u8>) {
         self.assets.borrow_mut().insert(name.to_string(), content);
     }
+
+    /// Attaches a file named `name` to the release tagged `tag`, which
+    /// need not be the latest.
+    pub fn attach_to(&self, tag: &str, name: &str, content: Vec<u8>) {
+        self.tagged
+            .borrow_mut()
+            .insert((tag.to_string(), name.to_string()), content);
+    }
+
+    /// Lists `versions` in the package catalog at `path`, the folders
+    /// GitHub's contents API shows for it.
+    pub fn list_catalog(&self, path: &str, versions: &[&str]) {
+        let entries: Vec<String> = versions
+            .iter()
+            .map(|version| format!(r#"{{"name":"{version}","type":"dir"}}"#))
+            .collect();
+        let json = format!("[{}]", entries.join(","));
+        *self.catalog.borrow_mut() = Some((path.to_string(), json));
+    }
 }
 
 impl HttpClient for Releases {
     fn get_bytes(&self, host: &str, path: &str, _timeout: Duration) -> Result<Vec<u8>> {
         self.requests.set(self.requests.get() + 1);
         let url = http::url(host, path);
+        if let Some((listing, json)) = self.catalog.borrow().as_ref()
+            && path == listing
+        {
+            return Ok(json.clone().into_bytes());
+        }
+        if let Some(rest) = path.strip_prefix("/jmelosegui/mosaico/releases/download/")
+            && let Some((tag, name)) = rest.split_once('/')
+            && let Some(content) = self
+                .tagged
+                .borrow()
+                .get(&(tag.to_string(), name.to_string()))
+        {
+            return Ok(content.clone());
+        }
         let Some(tag) = self.latest.borrow().clone() else {
             return Err(Error::http_request(&url, "send the request", "no network"));
         };
@@ -94,6 +132,16 @@ pub struct FakeInstaller {
     pub set_aside: RefCell<Vec<PathBuf>>,
     /// The executables whose leftovers were removed, in order.
     pub cleaned: RefCell<Vec<PathBuf>>,
+    /// The path of the package catalog's listing, if the platform has a
+    /// catalog.
+    pub catalog: RefCell<Option<&'static str>>,
+    /// What asking the package manager to upgrade answers with: `None`
+    /// when there is no package manager, an error message when it cannot
+    /// be started.
+    pub manager: RefCell<Option<std::result::Result<(), String>>>,
+    /// The versions the package manager was asked to upgrade to, in
+    /// order.
+    pub upgrades: RefCell<Vec<(String, bool)>>,
 }
 
 impl FakeInstaller {
@@ -163,5 +211,22 @@ impl Installer for FakeInstaller {
         }
         self.set_aside.borrow_mut().push(exe.to_path_buf());
         Ok(true)
+    }
+
+    fn catalog_listing(&self) -> Option<&str> {
+        *self.catalog.borrow()
+    }
+
+    fn upgrade_with_manager(&self, version: &str, reinstall: bool) -> Result<bool> {
+        match self.manager.borrow().clone() {
+            None => Ok(false),
+            Some(Err(error)) => Err(Error::platform("start the package manager", error)),
+            Some(Ok(())) => {
+                self.upgrades
+                    .borrow_mut()
+                    .push((version.to_string(), reinstall));
+                Ok(true)
+            }
+        }
     }
 }

@@ -9,8 +9,8 @@ winget install jmelosegui.mosaico
 ```
 
 winget installs the release's MSI for your user, without administrator rights.
-Upgrade with `winget upgrade jmelosegui.mosaico` and remove it with
-`winget uninstall jmelosegui.mosaico`.
+Upgrade with `winget upgrade jmelosegui.mosaico` or `mosaico update`, which
+uses winget, and remove it with `winget uninstall jmelosegui.mosaico`.
 
 ### Install script
 

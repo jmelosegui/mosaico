@@ -119,9 +119,10 @@ binary with the hidden `daemon` subcommand using Windows process creation flags
 On success, prints a startup banner showing the ASCII logo, config directory,
 PID, repository URL, and a rotating tip. Tips cycle based on the current
 timestamp so users see a different one each launch. After the banner, a
-version check queries the GitHub releases API (`update::newer_release` in
+version check asks for the newest version (`update::newer_available` in
 `mosaico-core`, through the platform's HTTP client) and prints an update
-notice if a newer release exists.
+notice if it is newer. The newest version is the one the platform's package
+catalog has, or the latest GitHub release when the platform has no catalog.
 
 If a daemon is already running (detected via IPC pipe check), it reports the
 existing state instead of starting a second instance.
@@ -305,12 +306,20 @@ the action out, such as a `retile` that could not read the monitors.
 
 ### `mosaico update [--force]`
 
-Checks GitHub for a newer release. If one is available, stops the running daemon
-(if any), downloads the release zip, extracts the new binary, replaces the
-current executable using a rename-then-write strategy, and restarts the daemon if
-it was running before.
+Looks up the newest version (`update::available_tag`): the one the platform's
+package catalog has, or the latest GitHub release when the platform has no
+catalog. If it is newer, stops the running daemon (if any), downloads that
+version's release zip, extracts the new binary, replaces the current executable
+using a rename-then-write strategy, and restarts the daemon if it was running
+before.
 
-The `--force` flag reinstalls even if already on the latest version, useful for
+An install made by the platform's installer package is upgraded by the
+platform's package manager (`Installer::upgrade_with_manager`), which stops and
+restarts the daemon itself. When the platform has no package manager, the
+command downloads the package and runs it. `--force` on the newest version has
+the package manager install that version again.
+
+The `--force` flag reinstalls even if already on the newest version, useful for
 recovering a corrupted binary or verifying the update mechanism.
 
 The command itself is the same on every platform. Which release archive it
@@ -325,6 +334,12 @@ On Windows the archive is the one for the CPU the build is for:
 works by renaming the running `mosaico.exe` to `mosaico.exe.old` (Windows allows
 renaming but not overwriting a locked file), then writing the new binary in its
 place. The `.old` backup is cleaned up immediately or on the next daemon start.
+
+The Windows catalog is winget: the newest version is the highest folder in the
+`jmelosegui/mosaico` manifests of the `microsoft/winget-pkgs` repository, read
+through the GitHub contents API. A packaged install is upgraded with
+`winget upgrade` in a console window of its own that closes on success and
+waits for a key on failure, or by running the MSI when winget is missing.
 
 ### `mosaico pause`
 

@@ -205,3 +205,28 @@ fn quietly_still_reports_a_daemon_that_exits_right_after_starting() {
     assert_eq!(exit, Exit::Failure);
     assert!(h.err().contains("exited immediately"), "{}", h.err());
 }
+
+// #350
+#[test]
+fn tells_about_the_version_the_catalog_has_not_the_latest_release() {
+    // Arrange -- the latest release is not in the catalog yet.
+    let mut h = Harness::new("start-catalog");
+    h.world.releases.publish("v100.0.0");
+    *h.world.installer.catalog.borrow_mut() = Some("/repos/test/catalog");
+    h.world
+        .releases
+        .list_catalog("/repos/test/catalog", &["0.1.0", "99.0.0"]);
+
+    // Act
+    let exit = h.run(execute);
+
+    // Assert
+    assert_eq!(exit, Exit::Success);
+    let local = env!("CARGO_PKG_VERSION");
+    assert!(
+        h.out()
+            .contains(&format!("Update available: v{local} -> v99.0.0")),
+        "{}",
+        h.out()
+    );
+}

@@ -127,7 +127,7 @@ fn print_banner(cx: &mut Context, pid: u32, version: &str) {
     say!(cx, "  {d}Repo{r}     https://github.com/jmelosegui/mosaico");
     say!(cx, "  {d}Tip{r}      {tip}");
 
-    if let Ok(Some(remote)) = update::newer_release(cx.http, version) {
+    if let Ok(Some(remote)) = update::newer_available(cx.http, cx.installer, version) {
         let y = "\x1b[33m"; // Yellow
         say!(cx, "");
         say!(cx, "  {y}Update available: v{version} -> {remote}{r}");
