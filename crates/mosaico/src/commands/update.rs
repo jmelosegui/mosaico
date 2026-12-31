@@ -41,6 +41,12 @@ pub fn execute(cx: &mut Context, force: bool) -> Exit {
         return Exit::Success;
     }
 
+    // A forced reinstall puts the running version back, also when the
+    // newest available one is older: the catalog can be behind a release.
+    let running = format!("v{local}");
+    let listed = is_update || tag == running;
+    let tag = if is_update { tag } else { running };
+
     if is_update {
         say!(cx, " v{local} -> {tag}.");
     } else {
@@ -52,7 +58,7 @@ pub fn execute(cx: &mut Context, force: bool) -> Exit {
     if let Ok(exe) = (cx.current_exe)()
         && update::is_packaged(cx.installer, cx.files, &exe)
     {
-        return super::update_package::execute(cx, &tag, !is_update);
+        return super::update_package::execute(cx, &tag, !is_update, listed);
     }
 
     // 3. Make sure this platform can install it before stopping anything.

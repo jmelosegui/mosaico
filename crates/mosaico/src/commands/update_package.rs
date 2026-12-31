@@ -16,10 +16,16 @@ use super::context::{Context, Exit, complain, say};
 
 /// Has the package manager install `tag`, or downloads `tag`'s installer
 /// package and starts it when there is none, reinstalling when `reinstall`
-/// is set, as for `update --force` on the latest version.
-pub fn execute(cx: &mut Context, tag: &str, reinstall: bool) -> Exit {
+/// is set, as for `update --force` on the latest version. The package
+/// manager is only asked for a version that is `listed` as available.
+pub fn execute(cx: &mut Context, tag: &str, reinstall: bool, listed: bool) -> Exit {
     let version = tag.strip_prefix('v').unwrap_or(tag);
-    match cx.installer.upgrade_with_manager(version, reinstall) {
+    let managed = if listed {
+        cx.installer.upgrade_with_manager(version, reinstall)
+    } else {
+        Ok(false)
+    };
+    match managed {
         Ok(true) => {
             let doing = if reinstall {
                 "reinstalling mosaico"
