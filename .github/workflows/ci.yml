@@ -158,6 +158,13 @@ jobs:
         run: |
           $build = [Environment]::OSVersion.Version.Build
           $tag = if ($build -ge 26100) { "ltsc2025" } else { "ltsc2022" }
+          # The runner image does not always have Docker started.
+          $docker = Get-Service docker -ErrorAction SilentlyContinue
+          if (-not $docker) { throw "this runner has no Docker service" }
+          if ($docker.Status -ne "Running") {
+            Start-Service docker
+            $docker.WaitForStatus("Running", [TimeSpan]::FromMinutes(2))
+          }
           docker run --rm -v "${PWD}:C:\work" "mcr.microsoft.com/windows/servercore:$tag" powershell -NoProfile -ExecutionPolicy Bypass -File C:\work\.github\scripts\clean-windows.ps1 -Msi C:\work\new.msi
           if ($LASTEXITCODE -ne 0) { throw "the clean Windows check failed: $LASTEXITCODE" }
 
