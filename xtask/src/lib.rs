@@ -5,6 +5,7 @@ use std::path::Path;
 use std::process::Command;
 
 pub mod code;
+pub mod imports;
 pub mod metrics;
 pub mod msi;
 mod scan;
