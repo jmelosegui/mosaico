@@ -40,7 +40,7 @@ Mosaico is structured as a Cargo workspace with multiple crates:
 | [22](phase-22.md) | Self-Update Command | Complete |
 | [23](phase-23.md) | Mouse Follows Focus & Focus Follows Mouse | Complete |
 | [24](phase-24.md) | Single-Instance Daemon Guard | Complete |
-| [25](phase-25.md) | Interactive Window Resizing | In Progress |
+| [25](phase-25.md) | Interactive Window Resizing | Complete |
 | [26](phase-26.md) | Floating Window Toggle | Complete |
 | [27](phase-27.md) | Additional Layouts & Layout Cycling | Complete |
 | [28](phase-28.md) | API Hygiene & Safety Audit | Complete |

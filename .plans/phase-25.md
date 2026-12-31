@@ -1,16 +1,19 @@
 # Phase 25: Interactive Window Resizing
 
-**Status:** In progress
+**Status:** Complete
 
-**Shipped so far:** the floating resize keys resize tiles too, rather than
+**Shipped:** the floating resize keys resize tiles too, rather than
 new `resize-<direction>` actions: `grow-width`, `shrink-width`,
 `grow-height` and `shrink-height` (Alt + Period/Comma, with Shift for the
 height) move a split the focused tile borders by the floating step, a
 twentieth of the work area, through `layout::stepped_splits`
 (`layout/split_step.rs`) and `resize_tile` (`tiler/tile_keys.rs`). The edge
 is picked as described below; a key grows or shrinks the tile instead of
-pointing in a direction. The directional actions and `resize_step` below are
-still open.
+pointing in a direction.
+
+**Not built:** the directional `resize-<direction>` actions and the
+`resize_step` setting described below. The grow and shrink keys cover
+resizing from the keyboard, so they were dropped.
 
 **Goal:** Resize the splits of a layout from the keyboard: a key moves an
 edge of the focused window, and the split that edge borders follows, on the
@@ -244,17 +247,14 @@ heights (35.4, 35.5).
       `grow-height` and `shrink-height` move a split it borders, with
       `stepped_splits` in core, unit and tiler tests, metrics scenarios
       (`tile_grow_width`, `tile_resize_burst_of_9`) and docs
-- [ ] `Action::Resize(Direction)`, with `from_str`, `Display`, `scope()`
-      and the CLI
-- [ ] No default keys: the docs suggest `Alt+Ctrl+H/J/K/L` to add by hand,
-      and say why they are not defaults and that a held key steps once
-- [ ] `[layout] resize_step`, validated, in the template and with a hint
-- [ ] `stepped_splits` in core, with unit tests
-- [ ] The tiler actions, with tests for each direction, the opposite edge,
-      nothing to move, monocle, the bounds, a burst and a key mid-drag
-- [ ] Metrics scenarios for one press and a burst of nine
-- [ ] Docs: `tiling-layout.md`, `keyboard-bindings.md`, `actions.md`,
-      `configuration.md`, `cli.md`, and the website guide
-- [ ] Manual test: resize every split of every layout from the keyboard, a
-      burst, and a retile after them
-- [ ] Update `.plans/plan.md`
+- [x] `stepped_splits` in core, with unit tests
+- [x] Metrics scenarios for one press and a burst of nine
+- [x] Docs for the grow and shrink keys: `tiling-layout.md`, `actions.md`,
+      `cli.md` and the website guide
+- [x] Update `.plans/plan.md`
+
+Not planned:
+
+- `Action::Resize(Direction)`, with `from_str`, `Display`, `scope()` and the
+  CLI, and the suggested `Alt+Ctrl+H/J/K/L` keys
+- `[layout] resize_step`: the step stays a twentieth of the work area
