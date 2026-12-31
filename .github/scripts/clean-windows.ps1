@@ -41,8 +41,19 @@ $cli = Launch "mosaico.exe" "--version"
 Expect ($cli.Code -eq 0) ("mosaico.exe --version exited with 0x{0:X8}" -f $cli.Code)
 Expect ($cli.Output -like "mosaico *") "mosaico.exe --version printed: $($cli.Output)"
 
-# The settings app has no display to draw on here, so it may give up,
-# but it must get as far as running.
+# The settings app draws a window, which takes libraries a desktop
+# Windows has and the Server Core image does not. There it cannot load
+# whatever it was built with, so it is only started where they exist;
+# `cargo xtask imports` covers its runtime libraries everywhere.
+$desktop = "opengl32.dll", "uiautomationcore.dll", "dwmapi.dll", "uxtheme.dll", "imm32.dll"
+$absent = @($desktop | Where-Object { -not (Test-Path "$env:WINDIR\System32\$_") })
+if ($absent.Count -gt 0) {
+  Write-Host "mosaico.exe starts on a clean Windows: $($cli.Output)"
+  Write-Host "mosaico-settings.exe was not started: this Windows has no $($absent -join ', ')"
+  exit 0
+}
+
+# It has no reason to exit, but it must get as far as running.
 $settings = Launch "mosaico-settings.exe" ""
 Expect ($settings.Code -notin $cannotLoad) ("mosaico-settings.exe could not load: 0x{0:X8}" -f $settings.Code)
 
