@@ -199,7 +199,6 @@ p code { font-size: .88em; padding: 1px 6px; border-radius: 5px; background: var
 
 .soon { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 4px 10px; border-radius: 999px; background: #f9e2af; color: #1e1e2e; font: 700 12px/1.2 Inter, sans-serif; letter-spacing: .02em; text-transform: none; }
 h2 .soon { font-size: 14px; position: relative; top: -6px; }
-.cmd-soon { opacity: .6; }
 
 /* footer */
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 150px; padding-top: 28px; padding-bottom: 40px; border-top: 1px solid var(--line); font-size: 14px; color: var(--fg-3); }
