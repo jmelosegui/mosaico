@@ -112,3 +112,102 @@ fn a_copy_outside_the_package_folder_updates_itself() {
     assert_eq!(*h.world.installer.packages_run.borrow(), []);
     assert!(h.out().contains("Downloading v99.0.0...\n"), "{}", h.out());
 }
+
+/// Where the fake platform's package catalog lists its versions.
+const CATALOG: &str = "/repos/test/catalog";
+
+/// A packaged mosaico whose catalog has `versions` while the latest
+/// GitHub release is `v100.0.0`, with its own package attached.
+fn cataloged(test: &str, versions: &[&str]) -> Harness {
+    let h = packaged(test, "v100.0.0");
+    h.world.releases.attach(PACKAGE, b"latest package".to_vec());
+    *h.world.installer.catalog.borrow_mut() = Some(CATALOG);
+    h.world.releases.list_catalog(CATALOG, versions);
+    h
+}
+
+// #350
+#[test]
+fn a_packaged_mosaico_is_upgraded_by_the_package_manager_to_the_catalogs_version() {
+    // Arrange
+    let mut h = cataloged("update-manager", &["0.1.0", "99.0.0"]);
+    *h.world.installer.manager.borrow_mut() = Some(Ok(()));
+
+    // Act
+    let exit = h.run(|cx| execute(cx, false));
+
+    // Assert
+    assert_eq!(exit, Exit::Success, "{}", h.err());
+    assert_eq!(*h.world.installer.upgrades.borrow(), ["99.0.0"]);
+    assert_eq!(*h.world.installer.packages_run.borrow(), []);
+    assert_eq!(*h.world.installer.replaced.borrow(), []);
+    assert_eq!(
+        h.out(),
+        format!(
+            "Checking for updates... v{LOCAL} -> v99.0.0.\n\
+             The package manager is upgrading mosaico to v99.0.0 in its own window: \
+             it stops mosaico and starts it again if it was running.\n"
+        )
+    );
+}
+
+#[test]
+fn without_a_package_manager_the_catalogs_package_is_downloaded_and_run() {
+    // Arrange
+    let mut h = cataloged("update-no-manager", &["99.0.0"]);
+    h.world
+        .releases
+        .attach_to("v99.0.0", PACKAGE, b"catalog package".to_vec());
+
+    // Act
+    let exit = h.run(|cx| execute(cx, false));
+
+    // Assert
+    assert_eq!(exit, Exit::Success, "{}", h.err());
+    assert_eq!(
+        *h.world.installer.packages_run.borrow(),
+        [(b"catalog package".to_vec(), false)]
+    );
+    assert!(
+        h.out().contains("Downloading the installer for v99.0.0..."),
+        "{}",
+        h.out()
+    );
+}
+
+#[test]
+fn a_package_manager_that_cannot_start_fails_the_update() {
+    // Arrange
+    let mut h = cataloged("update-manager-fails", &["99.0.0"]);
+    *h.world.installer.manager.borrow_mut() = Some(Err("access denied".into()));
+
+    // Act
+    let exit = h.run(|cx| execute(cx, false));
+
+    // Assert
+    assert_eq!(exit, Exit::Failure);
+    assert!(h.err().contains("access denied"), "{}", h.err());
+    assert_eq!(*h.world.installer.packages_run.borrow(), []);
+}
+
+#[test]
+fn forcing_the_newest_version_runs_the_package_not_the_package_manager() {
+    // Arrange
+    let version = format!("v{LOCAL}");
+    let mut h = cataloged("update-manager-force", &[LOCAL]);
+    h.world
+        .releases
+        .attach_to(&version, PACKAGE, b"same version package".to_vec());
+    *h.world.installer.manager.borrow_mut() = Some(Ok(()));
+
+    // Act
+    let exit = h.run(|cx| execute(cx, true));
+
+    // Assert
+    assert_eq!(exit, Exit::Success, "{}", h.err());
+    assert_eq!(*h.world.installer.upgrades.borrow(), Vec::<String>::new());
+    assert_eq!(
+        *h.world.installer.packages_run.borrow(),
+        [(b"same version package".to_vec(), true)]
+    );
+}

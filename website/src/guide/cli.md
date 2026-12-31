@@ -23,7 +23,8 @@ autostart was never set up.
 
 Launches the daemon as a detached background process. On success, a startup
 banner is printed showing the config directory, PID, and a usage tip. If a
-newer release is available on GitHub, an update notice is shown.
+newer version is available, an update notice is shown. On Windows the newest
+version is the one winget has.
 
 If the daemon is already running, the command reports the existing state
 instead of starting a second instance.
@@ -127,20 +128,26 @@ that did not ship it, run `mosaico update --force` to install it.
 
 ## `mosaico update`
 
-Checks GitHub for a newer release and installs it automatically, together with
-the settings app. If the daemon is running, it is stopped before the update and
-restarted afterward. An open settings window keeps running the old version
-until you close it.
+Checks for a newer version and installs it automatically, together with the
+settings app. On Windows the newest version is the one winget has, so a release
+that is not in winget yet is not offered. If the daemon is running, it is
+stopped before the update and restarted afterward. An open settings window
+keeps running the old version until you close it.
 
 When mosaico was installed with the MSI, by winget or the install script, the
-update downloads the release's MSI and runs it, so the installed version shown
-in **Installed apps** stays right. The command returns while the installer
-runs; the installer stops and restarts the daemon. A copy outside the
-installer's folder replaces its own files instead.
+update is done by winget, in a console window of its own, so the installed
+version shown in **Installed apps** stays right. If winget is not on the
+machine, the update downloads that version's MSI and runs it instead. The
+command returns while winget or the installer runs; they stop and restart the
+daemon. A copy outside the installer's folder, such as the portable zip,
+replaces its own files with those of the version winget has.
+
+A release that is not in winget yet can be downloaded from the
+[GitHub releases page](https://github.com/jmelosegui/mosaico/releases).
 
 ```sh
-mosaico update          # Update to the latest release
-mosaico update --force  # Reinstall even if already on the latest version
+mosaico update          # Update to the newest version
+mosaico update --force  # Reinstall even if already on the newest version
 ```
 
 The `--force` flag is useful for recovering a corrupted binary.

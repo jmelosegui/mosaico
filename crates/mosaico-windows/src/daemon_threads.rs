@@ -12,6 +12,7 @@ use mosaico_core::tray::TrayCommand;
 use mosaico_core::{community_rules, update};
 
 use crate::directory_watcher::WindowsDirectoryWatcher;
+use crate::install::RenameInstaller;
 
 use super::daemon_ipc;
 use super::daemon_types::DaemonMsg;
@@ -26,7 +27,8 @@ pub(super) fn spawn_version_check(http: impl HttpClient + Send + 'static) -> Arc
     let update_text: Arc<Mutex<String>> = Arc::new(Mutex::new(String::new()));
     let update_text_writer = update_text.clone();
     thread::spawn(move || {
-        if let Ok(Some(tag)) = update::newer_release(&http, env!("CARGO_PKG_VERSION"))
+        if let Ok(Some(tag)) =
+            update::newer_available(&http, &RenameInstaller, env!("CARGO_PKG_VERSION"))
             && let Ok(mut text) = update_text_writer.lock()
         {
             *text = format!("{tag} available");

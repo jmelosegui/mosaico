@@ -1,11 +1,13 @@
-//! Self-update command: downloads and installs the latest release.
+//! Self-update command: downloads and installs the newest version.
 //!
-//! Checks GitHub for a newer version, stops the daemon if running,
-//! downloads this platform's release archive, has the platform replace
-//! the settings app and the running binary with the ones in it, and
-//! restarts the daemon if it was running before the update. A mosaico
-//! installed by the platform's installer package is updated by running
-//! the release's package instead, see `update_package.rs`.
+//! The newest version is the one the platform's package catalog has, or
+//! the latest GitHub release when the platform has no catalog. The
+//! command stops the daemon if running, downloads that version's release
+//! archive, has the platform replace the settings app and the running
+//! binary with the ones in it, and restarts the daemon if it was running
+//! before the update. A mosaico installed by the platform's installer
+//! package is updated by the platform's package manager, or by running
+//! the release's package, instead, see `update_package.rs`.
 
 use std::fmt::Display;
 
@@ -17,11 +19,15 @@ use super::context::{Context, Exit, complain, say};
 pub fn execute(cx: &mut Context, force: bool) -> Exit {
     // 1. Check for update.
     let _ = write!(cx.out, "Checking for updates...");
-    let tag = match update::latest_tag(cx.http) {
+    let tag = match update::available_tag(cx.http, cx.installer) {
         Ok(t) => t,
         Err(_) => {
             say!(cx, " failed.");
-            complain!(cx, "Error: could not reach GitHub to check for updates.");
+            let source = match cx.installer.catalog_listing() {
+                Some(_) => "the package catalog on GitHub",
+                None => "GitHub",
+            };
+            complain!(cx, "Error: could not reach {source} to check for updates.");
             return Exit::Failure;
         }
     };
@@ -124,3 +130,7 @@ mod tests;
 #[cfg(test)]
 #[path = "tests/update_restart_tests.rs"]
 mod restart_tests;
+
+#[cfg(test)]
+#[path = "tests/update_catalog_tests.rs"]
+mod catalog_tests;

@@ -8,10 +8,14 @@
 //! the next daemon start deletes it through `remove_leftovers`.
 //!
 //! The release is also an MSI package, whose methods are in
-//! `install_package.rs`.
+//! `install_package.rs`. The newest version is the newest one winget
+//! has, and an MSI install is upgraded through winget, see
+//! `install_winget.rs`.
 
 #[path = "install_package.rs"]
 mod package;
+#[path = "install_winget.rs"]
+mod winget;
 
 use std::fs;
 use std::io;
@@ -81,6 +85,18 @@ impl Installer for RenameInstaller {
     /// Renames a running `exe` to `.exe.old`, as `replace` does.
     fn set_aside_if_running(&self, exe: &Path) -> Result<bool> {
         package::set_aside_if_running(exe)
+    }
+
+    /// The folder of the winget-pkgs repository with a folder per version
+    /// of mosaico that winget has accepted.
+    fn catalog_listing(&self) -> Option<&str> {
+        Some("/repos/microsoft/winget-pkgs/contents/manifests/j/jmelosegui/mosaico")
+    }
+
+    /// Starts `winget upgrade` in a console window of its own. Without
+    /// winget on the machine, the caller runs the MSI itself.
+    fn upgrade_with_manager(&self, version: &str) -> Result<bool> {
+        winget::upgrade(version)
     }
 }
 

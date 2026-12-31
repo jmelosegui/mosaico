@@ -61,6 +61,32 @@ use crate::{Error, Result};
 ///   [`Error::Unsupported`](crate::Error::Unsupported) from
 ///   `package_name` and `run_package`, no `package_folder`, and nothing
 ///   set aside.
+///
+/// # Package catalog
+///
+/// A platform may have a package catalog that lists the versions of
+/// mosaico its package manager can install. The catalog decides which
+/// version is the newest, since a release that is not in it yet cannot be
+/// installed through the package manager.
+///
+/// - `catalog_listing` is the path, on the GitHub API host
+///   (`api.github.com`), of the folder whose subfolders are named after
+///   the versions of mosaico the catalog has accepted, such as `0.13.1`.
+///   It is `None` when the platform has no catalog, and then the newest
+///   version is the latest GitHub release.
+/// - `upgrade_with_manager` asks the platform's package manager to
+///   upgrade mosaico to `version`, written without a `v`, and returns
+///   `Ok(true)` once the upgrade has started, without waiting for it. The
+///   upgrade replaces the executable the caller runs from, so the caller
+///   must exit right away. The manager shows its progress, and any
+///   failure, to the user itself.
+/// - `upgrade_with_manager` returns `Ok(false)` when there is no package
+///   manager on this system, so the caller installs the package itself
+///   with `run_package`. It fails with
+///   [`Error::Platform`](crate::Error::Platform) when the manager is there
+///   but could not be started.
+/// - A platform with no catalog keeps the default methods: no
+///   `catalog_listing`, and `Ok(false)` from `upgrade_with_manager`.
 pub trait Installer {
     /// The file name of this platform's release archive.
     fn asset_name(&self) -> Result<&str>;
@@ -99,6 +125,18 @@ pub trait Installer {
     /// Moves the file at `exe` out of an installer's way if a process
     /// runs from it, and says whether it did.
     fn set_aside_if_running(&self, _exe: &Path) -> Result<bool> {
+        Ok(false)
+    }
+
+    /// The path, on the GitHub API host, of the folder listing the
+    /// versions this platform's package catalog has.
+    fn catalog_listing(&self) -> Option<&str> {
+        None
+    }
+
+    /// Starts the package manager upgrading mosaico to `version`, without
+    /// waiting, and says whether there is a package manager.
+    fn upgrade_with_manager(&self, _version: &str) -> Result<bool> {
         Ok(false)
     }
 }

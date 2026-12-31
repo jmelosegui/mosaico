@@ -12,6 +12,10 @@
 //! once its own checks are done, which takes longer than the `mosaico
 //! update` that started it needs to exit, so the file that process runs
 //! from is free by then.
+//!
+//! That is the path when winget is not on the machine, or to reinstall the
+//! version that is installed. Otherwise winget upgrades the package, see
+//! `install_winget.rs`.
 
 use std::fs;
 use std::io;
