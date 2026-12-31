@@ -1,2 +1,8 @@
 [alias]
 xtask = "run --quiet --package xtask --"
+
+# Link the C runtime into the programs. Windows does not ship the Visual
+# C++ runtime, so a program that imports it fails to start on a machine
+# where no other program installed it. `cargo xtask imports` checks this.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

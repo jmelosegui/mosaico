@@ -92,6 +92,12 @@ every local check. To find what grew, use `cargo bloat --release -p mosaico --cr
 settings app runs from `target\release`, their executables are locked; set `CARGO_TARGET_DIR` to another folder to
 measure without stopping them.
 
+`cargo xtask imports` builds the release binaries and fails when one imports a library that does not ship with
+Windows, such as the Visual C++ runtime: such a binary installs and then fails to start on a machine where nothing
+else installed that library. The C runtime is linked statically for that reason (`.cargo/config.toml`). The
+installer job in CI also installs the MSI in a container of the bare Windows image and starts both programs
+(`.github/scripts/clean-windows.ps1`).
+
 ## Design for isolation
 
 Every component must be testable on its own: no desktop, network, real config directory or running daemon.
